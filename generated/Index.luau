@@ -66,7 +66,7 @@ return {
 			chunks = { "LotTypes" },
 		},
 		Lots = {
-			count = 243,
+			count = 244,
 			chunks = { "Lots" },
 		},
 		PinballArt = {

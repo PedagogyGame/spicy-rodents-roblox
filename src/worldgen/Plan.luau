@@ -14,6 +14,7 @@
 
 local BridgeTower = require("./Builders/BridgeTower")
 local Building = require("./Builders/Building")
+local Condo = require("./Builders/Condo")
 local Fitout = require("./Builders/Fitout")
 local Geometry = require("./Geometry")
 local Ground = require("./Builders/Ground")
@@ -154,6 +155,7 @@ end
 
 local FAMILIES: { [string]: (ctx: Spec.LotCtx) -> () } = {
 	Building = Building.plan,
+	Condo = Condo.plan,
 	House = House.plan,
 	Hospital = Hospital.plan,
 	PoliceStation = PoliceStation.plan,

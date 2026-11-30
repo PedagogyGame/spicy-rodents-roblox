@@ -54,6 +54,10 @@ export type Layout = {
 	windowSpan: { number }?, -- { base, top } of the window grid above the seat (default floorTop, wallH)
 	plinth: boolean?, -- the floor is the building's stone plinth, from the seat up to floorTop under the whole footprint
 	-- (Builders/Fitout: one part for both, where Building.dress draws a plinth and Shell a floor)
+	-- a storey above the ground floor (Builders/Condo): no floor, outer walls, roof or windows here (the building
+	-- draws its slab, and its ground storey the shell), only what stands inside on floorTop
+	upper: boolean?,
+	links: { Door }?, -- room-graph links that are no doorway (a storey's stairs, to "outside": the floor below)
 }
 
 -- What Shell.build hands back to the interior dressing (Builders/Furnish).
@@ -226,14 +230,15 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 	local pal = Building.look(ctx)
 	local WALL = pal.wall
 	local y0 = L.floorTop
-	if L.plinth then
+	-- (an upper storey has no floor here: Builders/Condo draws its slab)
+	if L.plinth and not L.upper then
 		ctx.list:add(ctx.frame, "Floor", 0, y0 / 2, 0, W, y0, D, {
 			color = Building.PLINTH,
 			role = "Floor",
 			material = "Concrete",
 			castShadow = false,
 		})
-	else
+	elseif not L.upper then
 		ctx.list:add(
 			ctx.frame,
 			"Floor",
@@ -262,89 +267,91 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 
 	-- exterior walls, inside the footprint
 	local h = L.wallH
-	wall(
-		ctx,
-		"WallFront",
-		"x",
-		-D / 2 + t / 2,
-		-W / 2,
-		W / 2,
-		gapsOn("x", -D / 2, t + EPS, -W / 2, W / 2),
-		y0,
-		h - y0,
-		L.doorH,
-		t,
-		WALL
-	)
-	wall(
-		ctx,
-		"WallBack",
-		"x",
-		D / 2 - t / 2,
-		-W / 2,
-		W / 2,
-		gapsOn("x", D / 2, t + EPS, -W / 2, W / 2),
-		y0,
-		h - y0,
-		L.doorH,
-		t,
-		WALL
-	)
-	wall(
-		ctx,
-		"WallLeft",
-		"z",
-		-W / 2 + t / 2,
-		-D / 2 + t,
-		D / 2 - t,
-		gapsOn("z", -W / 2, t + EPS, -D / 2, D / 2),
-		y0,
-		h - y0,
-		L.doorH,
-		t,
-		WALL
-	)
-	wall(
-		ctx,
-		"WallRight",
-		"z",
-		W / 2 - t / 2,
-		-D / 2 + t,
-		D / 2 - t,
-		gapsOn("z", W / 2, t + EPS, -D / 2, D / 2),
-		y0,
-		h - y0,
-		L.doorH,
-		t,
-		WALL
-	)
-	if L.roof == "flat" and L.roofInset then
-		ctx.list:add(ctx.frame, "Roof", 0, h - 0.3, 0, W - 2 * t, 0.6, D - 2 * t, {
-			color = pal.roof,
-			material = pal.roofMaterial,
-			role = "Roof",
-		})
-	elseif L.roof == "flat" then
-		ctx.list:add(
-			ctx.frame,
-			"Roof",
-			0,
-			h + 0.3,
-			0,
-			W,
-			0.6,
-			D,
-			{ color = pal.roof, material = pal.roofMaterial, role = "Roof" }
-		)
-	end
-	-- windows on the exterior walls, clear of the door openings; plinth, cornice, chimney
 	local avoid = Shell.avoid(ctx, L)
 	local grid: { Facade.Win } = {}
-	if L.windows == "bands" then
-		Building.bands(ctx, y0, h, avoid)
-	else
-		local span = L.windowSpan or { y0, h }
-		grid = Building.windows(ctx, span[1], span[2], avoid)
+	if not L.upper then
+		wall(
+			ctx,
+			"WallFront",
+			"x",
+			-D / 2 + t / 2,
+			-W / 2,
+			W / 2,
+			gapsOn("x", -D / 2, t + EPS, -W / 2, W / 2),
+			y0,
+			h - y0,
+			L.doorH,
+			t,
+			WALL
+		)
+		wall(
+			ctx,
+			"WallBack",
+			"x",
+			D / 2 - t / 2,
+			-W / 2,
+			W / 2,
+			gapsOn("x", D / 2, t + EPS, -W / 2, W / 2),
+			y0,
+			h - y0,
+			L.doorH,
+			t,
+			WALL
+		)
+		wall(
+			ctx,
+			"WallLeft",
+			"z",
+			-W / 2 + t / 2,
+			-D / 2 + t,
+			D / 2 - t,
+			gapsOn("z", -W / 2, t + EPS, -D / 2, D / 2),
+			y0,
+			h - y0,
+			L.doorH,
+			t,
+			WALL
+		)
+		wall(
+			ctx,
+			"WallRight",
+			"z",
+			W / 2 - t / 2,
+			-D / 2 + t,
+			D / 2 - t,
+			gapsOn("z", W / 2, t + EPS, -D / 2, D / 2),
+			y0,
+			h - y0,
+			L.doorH,
+			t,
+			WALL
+		)
+		if L.roof == "flat" and L.roofInset then
+			ctx.list:add(ctx.frame, "Roof", 0, h - 0.3, 0, W - 2 * t, 0.6, D - 2 * t, {
+				color = pal.roof,
+				material = pal.roofMaterial,
+				role = "Roof",
+			})
+		elseif L.roof == "flat" then
+			ctx.list:add(
+				ctx.frame,
+				"Roof",
+				0,
+				h + 0.3,
+				0,
+				W,
+				0.6,
+				D,
+				{ color = pal.roof, material = pal.roofMaterial, role = "Roof" }
+			)
+		end
+		-- windows on the exterior walls, clear of the door openings; plinth, cornice, chimney
+		if L.windows == "bands" then
+			Building.bands(ctx, y0, h, avoid)
+		else
+			local span = L.windowSpan or { y0, h }
+			grid = Building.windows(ctx, span[1], span[2], avoid)
+		end
 	end
 
 	-- what follows stands inside the shell (Spec.PartSpec.inside), but the exterior doors and their surrounds
@@ -539,6 +546,9 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 	for _, d in L.doors do
 		table.insert(doors, { id = d.id, a = d.a, b = d.b, at = { d.x, d.z } })
 	end
+	for _, d in L.links or {} do
+		table.insert(doors, { id = d.id, a = d.a, b = d.b, at = { d.x, d.z } })
+	end
 	local extras = {}
 	for _, e in L.extras do
 		table.insert(extras, { id = e.id, kind = e.kind, room = e.room, at = { e.x, e.z } })
@@ -552,7 +562,7 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 	})
 	for _, node in graph.nodes do
 		if node.id ~= "outside" then
-			table.insert(ctx.list.extras, {
+			ctx.list:extra({
 				kind = "Attachment",
 				part = "Nav",
 				name = node.id,

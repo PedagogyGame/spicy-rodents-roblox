@@ -503,6 +503,18 @@ MAKERS.nightstand = function(T, _o)
 	return p
 end
 
+-- The residents' mailboxes (owner D45: the condominium's lobby): a cabinet of twelve little brass-framed doors.
+MAKERS.mailboxes = function(T, _o)
+	local b = builder()
+	b.box("", 0, 0, 0.1, 5.6, 5.0, 1.0, T.woodDark, "Wood")
+	for row = 1, 3 do
+		for col = 1, 4 do
+			b.box(`Box{row}_{col}`, (col - 2.5) * 1.3, 1.6 + (row - 1) * 1.1, -0.43, 1.1, 0.9, 0.06, BRASS, "Metal")
+		end
+	end
+	return piece("mailboxes", 5.6, 1.2, 5.0, 1.6, true, b)
+end
+
 MAKERS.wardrobe = function(T, o)
 	local b = builder()
 	if (o.variant or 0) == 1 then

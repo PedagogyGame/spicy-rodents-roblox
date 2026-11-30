@@ -124,8 +124,8 @@ function W1.compile(ctx: Ctx): { modules: { Module } }
 		end
 	end
 	ctx.compare(
-		"lot types (one per v5.4 type in the data)",
-		74,
+		"lot types (one per v5.4 type in the data, and the D45 condominium)",
+		75,
 		(function()
 			local n = 0
 			for _ in lotTypes.types do

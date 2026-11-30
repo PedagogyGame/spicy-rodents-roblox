@@ -46,6 +46,50 @@
           }
         }
       }
+    },    "condo": {
+      "category": "building",
+      "builder": "Condo",
+      "heightU": 21,
+      "lod": "SLIM",
+      "streaming": "Atomic",
+      "skyline": "box",
+      "roof": "gable",
+      "door": true,
+      "paramSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "eaveU": {
+            "type": "number",
+            "x-unit": "u",
+            "minimum": 0.5,
+            "maximum": 40
+          },
+          "peakU": {
+            "type": "number",
+            "x-unit": "u",
+            "minimum": 0.5,
+            "maximum": 50
+          },
+          "roof": {
+            "enum": [
+              "gable",
+              "flat"
+            ]
+          },
+          "ridge": {
+            "enum": [
+              "x",
+              "z"
+            ]
+          },
+          "sign": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          }
+        }
+      }
     },
     "quay_building": {
       "category": "building",

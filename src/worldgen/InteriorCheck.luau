@@ -85,6 +85,9 @@ InteriorCheck.REQUIRED = {
 	parlour = { { kit = "till" }, { anyOf = { "waiting_row", "dining_set" } } },
 	foyer = { { kit = "waiting_row", attr = "Seats", min = 4 } },
 	chapel = { { kit = "sideboard" }, { kit = "waiting_row", attr = "Seats", min = 4 } },
+	-- the condominium (owner D45, Builders/Condo): the lobby's mailboxes; a landing holds the stairs only
+	condo_lobby = { { kit = "mailboxes" } },
+	landing = {},
 } :: { [string]: { Rule } }
 
 -- The room kinds a bathroom can be (toilet and basin; every fitted-out interior has one).
@@ -106,8 +109,8 @@ local function overlap(a: Box, b: Box, tol: number): boolean
 		and math.min(a.z1, b.z1) - math.max(a.z0, b.z0) > tol
 end
 
-function InteriorCheck.lot(plan: Spec.BuildPlan): { [string]: any }
-	local p = Spec.whole(plan)
+-- One storey (a building of one storey is its own).
+local function storey(p: Spec.BuildPlan): { [string]: any }
 	local failures: { string } = {}
 	local function fail(msg: string)
 		table.insert(failures, msg)
@@ -130,7 +133,24 @@ function InteriorCheck.lot(plan: Spec.BuildPlan): { [string]: any }
 		if s.name == "Floor" then
 			floor = s
 		elseif s.role == "Ceiling" then
-			ceiling = s
+			-- (cut round a stairwell, Builders/Condo: the pieces together)
+			local d0, d1, e0, e1, f0, f1 = Geometry.aabb(s :: any)
+			local c = ceiling
+			if c then
+				local a0, a1, b0, b1, c0, c1 = Geometry.aabb(c :: any)
+				d0, d1, e0, e1, f0, f1 =
+					math.min(a0, d0),
+					math.max(a1, d1),
+					math.min(b0, e0),
+					math.max(b1, e1),
+					math.min(c0, f0),
+					math.max(c1, f1)
+			end
+			local box = table.clone(s)
+			box.yaw, box.pitch, box.roll = 0, 0, nil
+			box.cx, box.cy, box.cz = (d0 + d1) / 2, (e0 + e1) / 2, (f0 + f1) / 2
+			box.sx, box.sy, box.sz = d1 - d0, e1 - e0, f1 - f0
+			ceiling = box
 		elseif s.name == "Nav" then
 			nav = s
 		elseif s.role == "Room" then
@@ -487,6 +507,25 @@ function InteriorCheck.lot(plan: Spec.BuildPlan): { [string]: any }
 		end
 	end
 	return { rooms = #rooms, lights = #lights, pieces = pieces, failures = failures }
+end
+
+function InteriorCheck.lot(plan: Spec.BuildPlan): { [string]: any }
+	local views = Spec.storeys(Spec.whole(plan))
+	if #views == 1 then
+		return storey(views[1])
+	end
+	-- a building of several storeys (Builders/Condo): each storey on its own floor, under its own ceiling
+	local out = { rooms = 0, lights = 0, pieces = 0, failures = {} :: { string } }
+	for k, v in views do
+		local r = storey(v)
+		out.rooms += r.rooms
+		out.lights += r.lights
+		out.pieces += r.pieces
+		for _, f in r.failures do
+			table.insert(out.failures, `storey {k}: {f}`)
+		end
+	end
+	return out
 end
 
 -- Every enterable lot of the town.

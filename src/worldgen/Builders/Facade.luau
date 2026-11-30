@@ -283,6 +283,10 @@ function Facade.style(ctx: Spec.LotCtx): Style
 			or string.find(id, "outer_home_", 1, true) ~= nil
 			or (string.find(id, "west_old_house_", 1, true) ~= nil and i % 2 == 0)
 		s.canopy = if porch then "porch" else "hood"
+	elseif t == "condo" then
+		-- the condominium (owner D45, Builders/Condo): the brick homes' window and door language, a portico
+		s.kind, s.lintel, s.corners, s.winW, s.winH = "brick", true, "quoins", 3.0, 4.8
+		s.glow, s.transom, s.canopy, s.columns = true, true, "portico", 2
 	elseif t == "estate_mansion" then
 		s.kind, s.lintel, s.courses, s.corners, s.canopy = "estate", true, true, "quoins", "portico"
 		s.columns, s.winW, s.winH, s.transom, s.glow = 4, 4.4, 6.4, true, true

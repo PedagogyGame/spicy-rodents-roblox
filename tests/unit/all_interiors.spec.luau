@@ -7,6 +7,9 @@
 -- (BuildPlan.inside -> Bake.interiors) and built on a client near the building only (Client/Render/InteriorView):
 -- in them nothing collides but the partitions and the ceilings, nothing that collides stands in a doorway, and the
 -- view builds at most MAX of them, the nearest, and lets go past FAR.
+-- The condominium (owner D45, Builders/Condo): three storeys up its stairs, four apartments a storey, each with its
+-- living room, kitchen, bedroom and shower room; a storey baked and built on its own, under 800 parts. And a laptop on
+-- the bedside table in every bedroom of the map (D45).
 local roblox = require("@lune/roblox")
 local Bake = require("@worldgen/Bake")
 local EnterCheck = require("@worldgen/EnterCheck")
@@ -53,8 +56,8 @@ return function(t)
 			end
 		end
 		print(`      {#buildings} buildings, {#fitted} fitted out ({homes} homes, {#fitted - homes} others)`)
-		t.eq(#buildings, 78)
-		t.eq(#fitted, 72)
+		t.eq(#buildings, 79)
+		t.eq(#fitted, 73)
 		t.eq(homes, 33)
 	end)
 
@@ -105,11 +108,11 @@ return function(t)
 	t.test("the walk in and the rooms: EnterCheck, InteriorCheck and the room graph pass on every building", function()
 		local e = EnterCheck.run(plans, Height.at)
 		t.eq(table.concat(e.failures, " | ", 1, math.min(#e.failures, 8)), "", `{#e.failures} enter failures`)
-		t.eq(e.lots, 78)
+		t.eq(e.lots, 79)
 		local r = InteriorCheck.run(plans)
 		print(`      {r.lots} buildings, {r.rooms} rooms, {r.pieces} pieces, {r.lights} lights`)
 		t.eq(table.concat(r.failures, " | ", 1, math.min(#r.failures, 8)), "", `{#r.failures} interior failures`)
-		t.eq(r.lots, 78)
+		t.eq(r.lots, 79)
 		for _, p in fitted do
 			t.eq(p.attributes.FurnishUnreached, 0, p.id)
 			local nav = nil
@@ -153,9 +156,129 @@ return function(t)
 			`      town {town} parts; {folder:GetAttribute("Lots")} insides, {folder:GetAttribute("PartCount")} parts (largest {sizes[1]}, the {InteriorView.MAX} largest at once {worst})`
 		)
 		t.truthy(town <= 27000, `town {town} parts`)
-		t.eq(folder:GetAttribute("Lots"), 72)
+		-- (72 fitted-out buildings, and the condominium's three storeys)
+		t.eq(folder:GetAttribute("Lots"), 75)
 		t.truthy(sizes[1] <= 1400, `largest inside {sizes[1]} parts`)
 		t.truthy(worst <= 3200, `the {InteriorView.MAX} largest insides at once: {worst} parts`)
+	end)
+
+	t.test("the condominium: three storeys up its stairs, four apartments a storey, each with its bathroom", function()
+		local condo = byId.outer_condo_hazel_court
+		t.truthy(condo ~= nil, "the condominium is in the town")
+		t.eq(condo.attributes.LotType, "condo")
+		t.eq(condo.attributes.Enterable, true)
+		t.eq(condo.attributes.Storeys, 3)
+		t.truthy((condo.attributes.StoreyH :: number) >= 11.5, "a storey is a room and a slab high")
+		local w = Spec.whole(condo)
+		-- every room is walked to from the street, up the stairs (EnterCheck reaches a room on its own storey)
+		local e = EnterCheck.lot(condo, Height.at)
+		t.eq(table.concat(e.failures, " | "), "")
+		t.eq(e.rooms, 51) -- 3 x (the hall and 4 x 4 rooms)
+		-- each apartment: living room, kitchen, bedroom and a shower room with its toilet, basin and shower
+		local apartments: { [string]: { [string]: boolean } } = {}
+		local roomKind: { [string]: string } = {}
+		for _, s in w.parts do
+			local a: any = s.attrs or {}
+			if s.role == "Room" then
+				roomKind[a.RoomId] = a.RoomKind
+				local apt = string.match(a.RoomId, "^(s%d_a%d)_")
+				if apt then
+					apartments[apt] = apartments[apt] or {}
+					apartments[apt][a.RoomKind] = true
+				end
+			end
+		end
+		local fixtures: { [string]: { [string]: boolean } } = {}
+		for _, s in w.parts do
+			local a: any = s.attrs or {}
+			if a.Kit and a.Room and InteriorCheck.BATHROOMS[roomKind[a.Room] or ""] then
+				fixtures[a.Room] = fixtures[a.Room] or {}
+				fixtures[a.Room][a.Kit] = true
+			end
+		end
+		local n = 0
+		for apt, kinds in apartments do
+			n += 1
+			for _, k in { "living_small", "kitchen_small", "bedroom", "shower" } do
+				t.truthy(kinds[k], `{apt} has its {k}`)
+			end
+			local f = fixtures[apt .. "_bath"] or {}
+			t.truthy(f.toilet and f.basin and (f.shower or f.bathtub), `{apt}: toilet, basin and shower`)
+		end
+		t.eq(n, 12)
+		-- the lobby's mailboxes, and a flight of stairs to each storey above, every step one a body takes
+		local mail, treads = false, 0
+		for _, s in w.parts do
+			local a: any = s.attrs or {}
+			mail = mail or (a.Kit == "mailboxes" and a.Room == "s1_hall")
+			if s.role == "Stair" then
+				treads += 1
+				t.truthy(s.canCollide and s.inside ~= true, `{s.name} is the town's and collides`)
+			end
+		end
+		t.truthy(mail, "the lobby has the mailboxes")
+		t.truthy(treads >= 2 * 16, `{treads} treads`)
+		t.truthy((condo.attributes.StoreyH :: number) / (treads / 2 + 1) <= EnterCheck.STEP, "each step under STEP")
+		-- baked one storey a Model, each under 800 parts, with its band of heights
+		local f = Factory.new({
+			Instance = roblox.Instance,
+			Vector3 = roblox.Vector3,
+			CFrame = roblox.CFrame,
+			Color3 = roblox.Color3,
+			Enum = roblox.Enum,
+			UDim2 = roblox.UDim2,
+			ColorSequence = roblox.ColorSequence,
+		})
+		local folder = Bake.interiors({ condo }, data.lots, f)
+		local models = folder:GetChildren()
+		t.eq(#models, 3)
+		for _, m in models do
+			local k = m:GetAttribute("Storey")
+			t.eq(m.Name, `outer_condo_hazel_court_F{k}`)
+			t.truthy(#m:GetChildren() <= 800, `storey {k}: {#m:GetChildren()} parts`)
+			t.truthy(m:GetAttribute("Y1") > m:GetAttribute("Y0"), `storey {k} has its heights`)
+		end
+		print(`      the condominium: {#condo.parts} town parts, {#condo.inside.parts} inside ({treads} treads)`)
+	end)
+
+	t.test("a laptop on the bedside table in every bedroom of the map: open, lit, four parts", function()
+		local bedrooms, laptops = 0, 0
+		for _, p in plans do
+			if p.kind == "lot" and p.attributes.Enterable == true then
+				local w = Spec.whole(p)
+				local byName: { [string]: Spec.PartSpec } = {}
+				for _, s in w.parts do
+					byName[s.name] = s
+				end
+				for _, s in w.parts do
+					local a: any = s.attrs or {}
+					if s.role == "Room" and a.RoomKind == "bedroom" then
+						bedrooms += 1
+						local ok = false
+						for _, r in w.parts do
+							local ra: any = r.attrs or {}
+							if ra.Kit == "nightstand" and ra.Room == a.RoomId and ra.Laptop == true then
+								local screen = byName[r.name .. "_LaptopScreen"]
+								local n = 0
+								for _, part in { "LaptopBase", "LaptopKeys", "LaptopLid", "LaptopScreen" } do
+									if byName[r.name .. "_" .. part] then
+										n += 1
+									end
+								end
+								ok = ok or (screen ~= nil and screen.material == "Neon" and n == 4)
+							end
+						end
+						t.truthy(ok, `{p.id}: the bedroom {a.RoomId} has its laptop`)
+						if ok then
+							laptops += 1
+						end
+					end
+				end
+			end
+		end
+		print(`      {bedrooms} bedrooms, {laptops} laptops`)
+		t.truthy(bedrooms >= 50, `{bedrooms} bedrooms`)
+		t.eq(laptops, bedrooms)
 	end)
 
 	t.test("the insides collide only where no body can stand, and nothing that collides blocks a doorway", function()
@@ -220,5 +343,14 @@ return function(t)
 		add = InteriorView.choose(entries, 350, 0, {}, C)
 		t.deepEq(add, { "b3", "b4" })
 		t.near(InteriorView.distance(entries[1], 100, 5), 0, 1e-9, "inside the footprint")
+		-- a storey (the condominium): VERT studs a stud of height away from its band
+		local storey = { id = "c_F2", x = 0, z = 0, hw = 10, hd = 10, template = nil, y0 = 20, y1 = 32 }
+		t.near(InteriorView.distance(storey, 0, 0, 25), 0, 1e-9, "on the storey")
+		t.near(InteriorView.distance(storey, 0, 0, 10), 10 * InteriorView.VERT, 1e-9, "under it")
+		t.near(InteriorView.distance(storey, 0, 0), 0, 1e-9, "no height: the footprint alone")
+		add = InteriorView.choose({ storey }, 0, 0, {}, C, 5)
+		t.deepEq(add, {}, "from the street the storey above is out of reach")
+		add = InteriorView.choose({ storey }, 0, 0, {}, C, 24)
+		t.deepEq(add, { "c_F2" })
 	end)
 end

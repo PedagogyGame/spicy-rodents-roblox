@@ -11,11 +11,14 @@
 --     has these parts, and its movement checks only ever see fewer walls than the client: Server/Movement/ValidatorWorld);
 --   * Render/DoorView opens its inner doors and Render/TownLights lights its rooms at night, as for the town's lots
 --     (both watch FOLDER).
+-- A building of several storeys (the condominium, Builders/Condo) is one Model a storey (Bake.interiors: Y0 and Y1, the
+-- storey's heights): a storey counts VERT studs further for every stud the camera is above or below it, so from the
+-- street its ground floor is built and the storeys above as the camera climbs the stairs.
 -- Cost: a fitted-out home is about 250 parts and 5 lights, a shop or an office 150 to 300, the galleria about 900;
 -- MAX of them at a time. The look is a distance per building every PERIOD (72 boxes), nothing per frame.
 -- Started by Render/TownView.start. No service access at require time (Lune tests require this).
 -- Interface: FOLDER, NEAR, FAR, MAX, PERIOD; entries(templates) -> { Entry }; distance(e, x, z) -> studs;
---   choose(entries, x, z, shown, C?) -> (add: { id }, drop: { id }) (pure); start() -> (folder, stop)
+--   choose(entries, x, z, shown, C?, y?) -> (add: { id }, drop: { id }) (pure); start() -> (folder, stop)
 
 local InteriorView = {}
 
@@ -24,8 +27,18 @@ InteriorView.NEAR = 120 -- studs from the camera to a building's footprint: its 
 InteriorView.FAR = 150 -- and past this it is destroyed
 InteriorView.MAX = 4 -- insides built at once
 InteriorView.PERIOD = 0.5 -- seconds between looks
+InteriorView.VERT = 10 -- studs of distance per stud of height between the camera and a storey
 
-export type Entry = { id: string, x: number, z: number, hw: number, hd: number, template: any }
+export type Entry = {
+	id: string,
+	x: number,
+	z: number,
+	hw: number,
+	hd: number,
+	template: any,
+	y0: number?, -- a storey's band of heights
+	y1: number?,
+}
 export type Config = { NEAR: number, FAR: number, MAX: number }
 
 -- The lots' insides from the Interiors folder (each Model carries LotId, CX, CZ, HW, HD).
@@ -34,17 +47,32 @@ function InteriorView.entries(templates: any): { Entry }
 	for _, m in templates:GetChildren() do
 		local x, z, hw, hd = m:GetAttribute("CX"), m:GetAttribute("CZ"), m:GetAttribute("HW"), m:GetAttribute("HD")
 		if type(x) == "number" and type(z) == "number" and type(hw) == "number" and type(hd) == "number" then
-			table.insert(out, { id = m.Name, x = x, z = z, hw = hw, hd = hd, template = m })
+			local y0, y1 = m:GetAttribute("Y0"), m:GetAttribute("Y1")
+			table.insert(out, {
+				id = m.Name,
+				x = x,
+				z = z,
+				hw = hw,
+				hd = hd,
+				template = m,
+				y0 = if type(y0) == "number" then y0 else nil,
+				y1 = if type(y1) == "number" then y1 else nil,
+			})
 		end
 	end
 	return out
 end
 
--- Studs from (x, z) to the building's footprint (0 inside it).
-function InteriorView.distance(e: Entry, x: number, z: number): number
+-- Studs from (x, z) to the building's footprint (0 inside it); for a storey, VERT more a stud of height from y to it.
+function InteriorView.distance(e: Entry, x: number, z: number, y: number?): number
 	local dx = math.max(math.abs(x - e.x) - e.hw, 0)
 	local dz = math.max(math.abs(z - e.z) - e.hd, 0)
-	return math.sqrt(dx * dx + dz * dz)
+	local d = math.sqrt(dx * dx + dz * dz)
+	local y0, y1 = e.y0, e.y1
+	if y and y0 and y1 then
+		d += InteriorView.VERT * math.max(y0 - y, y - y1, 0)
+	end
+	return d
 end
 
 -- Which insides to build and which to destroy for a camera at (x, z), `shown` being the ids built now: the MAX
@@ -55,12 +83,13 @@ function InteriorView.choose(
 	x: number,
 	z: number,
 	shown: { [string]: boolean },
-	C: Config?
+	C: Config?,
+	y: number?
 ): ({ string }, { string })
 	local cfg: Config = C or InteriorView :: any
 	local near: { { d: number, e: Entry } } = {}
 	for _, e in entries do
-		local d = InteriorView.distance(e, x, z)
+		local d = InteriorView.distance(e, x, z, y)
 		if d <= cfg.FAR then
 			table.insert(near, { d = d, e = e })
 		end
@@ -125,7 +154,7 @@ function InteriorView.start(): (Instance, () -> ())
 				return
 			end
 			local p = cam.CFrame.Position
-			local add, drop = InteriorView.choose(entries, p.X, p.Z, shown)
+			local add, drop = InteriorView.choose(entries, p.X, p.Z, shown, nil, p.Y)
 			for _, id in drop do
 				local m = built[id]
 				if m then

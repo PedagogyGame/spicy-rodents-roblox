@@ -115,6 +115,9 @@ export type PartList = {
 	extras: { ExtraSpec },
 	names: { [string]: boolean },
 	inside: boolean?, -- while true, every part added is marked `inside` (Shell, Furnish)
+	-- while set, every part added is named with this in front, and every extra added names its part so (a storey of
+	-- a building above its ground floor: Builders/Condo, Spec.storeyOf)
+	prefix: string?,
 	add: (
 		self: PartList,
 		f: Geometry.Frame,
@@ -134,6 +137,9 @@ export type PartList = {
 local GREY = { 200, 200, 200 }
 
 local function world(self: PartList, spec: PartSpec): PartSpec
+	if self.prefix then
+		spec.name = self.prefix .. spec.name
+	end
 	if self.names[spec.name] then
 		error("Spec: duplicate part name " .. spec.name)
 	end
@@ -184,6 +190,9 @@ local function add(
 end
 
 local function extra(self: PartList, e: ExtraSpec)
+	if self.prefix then
+		e.part = self.prefix .. e.part
+	end
 	table.insert(self.extras, e)
 end
 
@@ -228,6 +237,58 @@ function Spec.whole(plan: BuildPlan): BuildPlan
 	table.move(inside.extras, 1, #inside.extras, #extras + 1, extras)
 	local out = table.clone(plan)
 	out.parts, out.extras, out.inside = parts, extras, nil
+	return out
+end
+
+-- A building of several storeys (Builders/Condo; attribute Storeys): the parts and extras of storey k >= 2 are named
+-- with Spec.storeyPrefix(k) in front (PartList.prefix); the ground storey's and the shell's are not.
+function Spec.storeyPrefix(k: number): string
+	return `F{k}_`
+end
+
+-- The storey a part's name puts it on (1 without a storey prefix).
+function Spec.storeyOf(name: string): number
+	local k = string.match(name, "^F(%d+)_")
+	return if k then tonumber(k) :: number else 1
+end
+
+-- One plan per storey, for the checks that read one floor at a time (WorldGen/InteriorCheck): the ground storey is
+-- every part without a storey prefix; storey k >= 2 is its own parts and extras with the prefix taken off (so its
+-- floor slab is "Floor", its nav anchor "Nav") and the shell's outer walls. A plan of one storey is returned as it is.
+function Spec.storeys(plan: BuildPlan): { BuildPlan }
+	local n = plan.attributes.Storeys
+	if type(n) ~= "number" or n < 2 then
+		return { plan }
+	end
+	local out: { BuildPlan } = {}
+	for k = 1, n do
+		local parts: { PartSpec } = {}
+		local extras: { ExtraSpec } = {}
+		local pre = Spec.storeyPrefix(k)
+		for _, s in plan.parts do
+			local on = Spec.storeyOf(s.name)
+			local outerWall = s.role == "Wall" and s.canCollide and string.sub(s.name, 1, 4) == "Wall"
+			if on == k and k > 1 then
+				local c = table.clone(s)
+				c.name = string.sub(s.name, #pre + 1)
+				table.insert(parts, c)
+			elseif on == k or (on == 1 and outerWall) then
+				table.insert(parts, s)
+			end
+		end
+		for _, e in plan.extras or Spec.NO_EXTRAS do
+			if Spec.storeyOf(e.part) == k then
+				local c = table.clone(e)
+				if k > 1 then
+					c.part = string.sub(e.part, #pre + 1)
+				end
+				table.insert(extras, c)
+			end
+		end
+		local v = table.clone(plan)
+		v.parts, v.extras, v.inside = parts, extras, nil
+		table.insert(out, v)
+	end
 	return out
 end
 
