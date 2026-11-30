@@ -24,6 +24,8 @@
 --   leanTarget(yawRate, speed) -> rad; grip(kind) -> studs/s^2; wrap(a) -> rad in (-pi, pi]
 -- Pure; studs; HTML yaw. No side effects on require.
 
+local VehicleKinds = require("./VehicleKinds")
+
 local Handling = {}
 
 Handling.C = table.freeze({
@@ -56,20 +58,8 @@ Handling.C = table.freeze({
 })
 local C = Handling.C
 
--- (the parameters each curve reads; VehicleKinds.Kind has them all)
-type KindLike = {
-	maxSpeed: number,
-	reverseSpeed: number,
-	accel: number,
-	brake: number,
-	drag: number,
-	maxSteer: number,
-	steerRate: number,
-	wheelbase: number,
-	motor: string,
-	grip: number?,
-	slide: number?,
-}
+-- (the curves read a kind's parameters)
+type KindLike = VehicleKinds.Kind
 
 -- wrap(a): the angle in (-pi, pi]
 function Handling.wrap(a: number): number

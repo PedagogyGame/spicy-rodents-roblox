@@ -195,11 +195,8 @@ function DroneMotor.step(s: State, input: Input, dt: number, world: World, p: Pa
 		local room = if up < 0 then s.y - floor else P.ceiling - s.y
 		ty *= math.max(DroneMotor.CUSHION_MIN, smooth(room / DroneMotor.CUSHION))
 	else
-		local hold = s.hold
-		if hold == nil then
-			hold = math.max(P.clearance, s.y - g0)
-			s.hold = hold
-		end
+		local hold: number = s.hold or math.max(P.clearance, s.y - g0)
+		s.hold = hold
 		if hold <= P.follow and hv > DroneMotor.FOLLOW_MOVING then
 			local want = math.max(g0, ahead) + hold
 			ty = math.clamp((want - s.y) * P.followRate, -P.vertical * 0.5, P.vertical)
