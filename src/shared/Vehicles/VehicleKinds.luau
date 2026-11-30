@@ -41,6 +41,10 @@ export type Kind = {
 	maxSteer: number, -- radians at the front wheels
 	steerRate: number, -- rad/s
 	wheelbase: number, -- studs
+	-- owner D46 (Vehicles/Handling): the sideways acceleration it turns at, at most (studs/s^2: the lock narrows with
+	-- speed to stay under it), and how fast its travel follows its heading (1/s: lower slides more)
+	grip: number?,
+	slide: number?,
 	access: "anyone" | "humanDriver" | "police" | "rental" | "doctor",
 	fleet: boolean, -- in the fatal fleet (traffic tests squirrels against it)
 	fleetMaxSpeed: number?, -- the fleet speed cap for carts
@@ -92,6 +96,8 @@ local KINDS: { [string]: Kind } = {
 		maxSteer = 0.6,
 		steerRate = 2.6,
 		wheelbase = 2.8 * st,
+		grip = 85,
+		slide = 10,
 		access = "police",
 		fleet = true,
 		wheels = 4,
@@ -114,6 +120,8 @@ local KINDS: { [string]: Kind } = {
 		maxSteer = 0.65,
 		steerRate = 3,
 		wheelbase = 1.7 * st,
+		grip = 55,
+		slide = 12,
 		access = "anyone",
 		shared = true,
 		seats = 2, -- the driver and one beside them on the bench (owner D30)
@@ -135,6 +143,8 @@ local KINDS: { [string]: Kind } = {
 		maxSteer = 0.75,
 		steerRate = 3.5,
 		wheelbase = 1.1 * st,
+		grip = 70,
+		slide = 16,
 		access = "anyone",
 		fleet = false,
 		wheels = 2,
@@ -153,6 +163,8 @@ local KINDS: { [string]: Kind } = {
 		maxSteer = 0.55,
 		steerRate = 2.4,
 		wheelbase = 3.3 * st,
+		grip = 70,
+		slide = 9,
 		access = "humanDriver",
 		fleet = true,
 		wheels = 4,
@@ -170,6 +182,8 @@ local KINDS: { [string]: Kind } = {
 		maxSteer = 0.55,
 		steerRate = 2.4,
 		wheelbase = 3.0 * st,
+		grip = 72,
+		slide = 9,
 		access = "humanDriver",
 		fleet = true,
 		wheels = 4,
@@ -187,6 +201,8 @@ local KINDS: { [string]: Kind } = {
 		maxSteer = 0.9,
 		steerRate = 3,
 		wheelbase = 1.6 * st,
+		grip = 45,
+		slide = 3.5, -- (on the water it slides)
 		access = "rental",
 		fleet = false,
 		wheels = 0,
@@ -210,6 +226,8 @@ KINDS.moped = make({
 	maxSteer = 0.7,
 	steerRate = 3.4,
 	wheelbase = 2.65,
+	grip = 70,
+	slide = 16,
 	access = "anyone",
 	shared = true,
 	fleet = false,
@@ -229,6 +247,8 @@ KINDS.escooter = make({
 	maxSteer = 0.85,
 	steerRate = 4.5,
 	wheelbase = 2.3,
+	grip = 60,
+	slide = 16,
 	access = "anyone",
 	shared = true,
 	stand = true,
@@ -252,6 +272,8 @@ KINDS.ambulance = make({
 	maxSteer = 0.58,
 	steerRate = 2.5,
 	wheelbase = 2.8 * st,
+	grip = 75,
+	slide = 9,
 	access = "doctor",
 	fleet = true,
 	wheels = 4,

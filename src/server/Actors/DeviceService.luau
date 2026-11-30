@@ -141,9 +141,28 @@ local function buildDrone(name: string): Model
 	local cam = Instance.new("Attachment")
 	cam.Name = "Camera"
 	cam.Parent = root
+	-- owner D46: the drone holds itself up between being handed to its pilot and the pilot's controller starting (it
+	-- dropped a little at every launch); the pilot's client switches this off on its own copy while it flies
+	-- (Client/Controllers/Drone), whose BodyDriver holds it up instead
+	local hover = Instance.new("VectorForce")
+	hover.Name = "HoverForce"
+	hover.Attachment0 = cam
+	hover.RelativeTo = Enum.ActuatorRelativeTo.World
+	hover.ApplyAtCenterOfMass = true
+	hover.Force = Vector3.new(0, root:GetMass() * workspace.Gravity, 0)
+	hover.Parent = root
 	m.PrimaryPart = root
 	m:SetAttribute("VehicleKind", "drone")
 	return m
+end
+
+-- The drone set level where it landed (owner D46: it banks and pitches in flight; parked it sits flat).
+local function level(root: BasePart)
+	local look = root.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude > 1e-3 then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + flat)
+	end
 end
 
 local function remote(parent: Instance, name: string): RemoteEvent
@@ -264,6 +283,7 @@ function DeviceService.start(opts: Opts): Service
 				if drones[current] then
 					flying[player] = nil
 					player.ReplicationFocus = nil
+					level(root)
 				else
 					PlayerVehicles.setMotion(fleet, current, 0, root.Position.X, root.Position.Z)
 					PlayerVehicles.exit(fleet, player.UserId)
