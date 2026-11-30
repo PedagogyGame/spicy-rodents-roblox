@@ -41,8 +41,10 @@ export type Options = {
 	plinth: boolean, -- the floor is the stone plinth (Shell.Layout.plinth), its top at floorTop (default PLINTH_TOP)
 	homeDesk: boolean, -- a house without a study or a den gets the desk computer in its DESK_ROOM
 	floorTop: number?, -- above the seat (with plinth)
+	deskRoom: string?, -- where homeDesk puts the desk (default DESK_ROOM)
 }
 
+Interior.DOOR_MIN = 6.5 -- studs: the lowest a raised floor's street door gets (Building.DOOR_MIN)
 Interior.PLINTH_TOP = 0.6 -- the fitted-out floors' least height: a plinth one step high (the way in is one step up)
 
 local function assemble(ctx: Spec.LotCtx, tpl: any, o: Options)
@@ -76,20 +78,31 @@ local function assemble(ctx: Spec.LotCtx, tpl: any, o: Options)
 	local gable = peak > eave + 0.05
 	local floorTop = if o.plinth then o.floorTop or Interior.PLINTH_TOP else (tpl.floorU or 0.13) * spu
 	local thick = tpl.wallU * spu
-	-- a flat roof is a slab whose top is the eave (where the solid body's top was: roofs are landed on)
-	local wallH = if gable then eave else eave - 0.6
+	-- a flat roof is a slab whose top is the eave (where the solid body's top was: roofs are landed on); the FRB
+	-- homes' gables only. A fitted-out building's walls rise to the eave round the slab (Shell.Layout.roofInset).
+	local wallH = if gable or o.plinth then eave else eave - 0.6
+	-- (a raised floor keeps the door's head near where Building.door had it, under the shop bands and hoods)
 	local doorH = math.min(tpl.doorHeightU * spu, wallH - floorTop - 0.8)
+	if o.plinth then
+		doorH = math.min(doorH, math.max(Interior.DOOR_MIN, tpl.doorHeightU * spu + 0.6 - floorTop))
+		-- and under the ceiling (a low building: the storage units)
+		local partH = if gable then wallH - floorTop else wallH - 0.6 - floorTop
+		doorH = math.min(doorH, partH - 0.8)
+	end
 	local layout: Shell.Layout = {
 		rooms = rooms,
 		doors = doors,
 		wallH = wallH,
-		partH = wallH - floorTop,
+		partH = if gable then wallH - floorTop else wallH - 0.6 - floorTop,
 		doorH = doorH,
 		thick = thick,
 		floorTop = floorTop,
 		roof = if gable then "none" else "flat",
 		extras = {},
 		plinth = o.plinth,
+		roofInset = o.plinth,
+		-- the windows where Building.plan draws them on a solid body (the street sees the same building)
+		windowSpan = if o.plinth then { 0.6, eave - 0.6 } else nil,
 	}
 
 	-- the rooms are laid out first: the room graph needs to know where the hide spots end up
@@ -114,26 +127,47 @@ local function assemble(ctx: Spec.LotCtx, tpl: any, o: Options)
 	end
 	-- every home has a desk computer (owner D30: a player withdraws Spicy Stock Options at their home computer;
 	-- Shared/World/PlayerHomes): a house without a study or a den gets the desk in its bedroom
-	local extra: { [string]: { Furnish.Item } }? = nil
+	-- the rooms the desk computer may go in, the first where it fits (a fitted-out home tries the others in turn)
+	local deskRooms: { { string }? } = { nil }
 	if o.homeDesk and not hasDesk then
-		extra = { [Interior.DESK_ROOM] = { { kind = "desk", pref = "B" } } }
+		deskRooms = { { o.deskRoom or Interior.DESK_ROOM, "B" } }
+		if o.plinth then
+			for _, r in { "bedroom", "living", "kitchen" } do
+				table.insert(deskRooms, { r, "corner" })
+			end
+		end
 	end
-	local plan = Furnish.plan(ctx, {
-		building = o.building,
-		tones = o.tones,
-		rooms = infoRooms,
-		doors = doors,
-		thick = thick,
-		partition = math.max(thick * 0.6, 0.3),
-		floorTop = floorTop,
-		ceiling = math.min(Furnish.CEILING, wallH - floorTop - 0.5),
-		doorH = doorH,
-		grid = Shell.grid(ctx, layout),
-		pins = pins,
-		discs = {},
-		extra = extra,
-		retry = o.plinth,
-	})
+	local function furnish(desk: { string }?): Furnish.Plan
+		return Furnish.plan(ctx, {
+			building = o.building,
+			tones = o.tones,
+			rooms = infoRooms,
+			doors = doors,
+			thick = thick,
+			partition = math.max(thick * 0.6, 0.3),
+			floorTop = floorTop,
+			ceiling = math.min(Furnish.CEILING, layout.partH - 0.5),
+			doorH = doorH,
+			grid = Shell.grid(ctx, layout),
+			pins = pins,
+			discs = {},
+			extra = if desk then { [desk[1]] = { { kind = "desk", pref = desk[2] } } } else nil,
+			retry = true,
+		})
+	end
+	local plan = furnish(deskRooms[1])
+	for k = 2, #deskRooms do
+		local placed = false
+		for _, res in plan.layouts do
+			for _, pc in res.placed do
+				placed = placed or pc.kind == "desk"
+			end
+		end
+		if placed then
+			break
+		end
+		plan = furnish(deskRooms[k])
+	end
 	local hides = Furnish.hideSpots(plan)
 	for _, h in hides do
 		table.insert(

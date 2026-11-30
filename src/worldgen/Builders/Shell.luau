@@ -50,7 +50,9 @@ export type Layout = {
 	extras: { { id: string, kind: string, room: string, x: number, z: number } },
 	windows: string?, -- "bands" (ribbon windows, hospital) or nil (window grid)
 	plainFront: boolean?, -- the building draws its own front entrance surrounds (hospital)
-	plinth: boolean?, -- the floor is the building's stone plinth, from the seat up to floorTop and 0.2 proud all round
+	roofInset: boolean?, -- a flat roof slab sits inside the walls, its top at wallH (the walls' faces reach the eave)
+	windowSpan: { number }?, -- { base, top } of the window grid above the seat (default floorTop, wallH)
+	plinth: boolean?, -- the floor is the building's stone plinth, from the seat up to floorTop under the whole footprint
 	-- (Builders/Fitout: one part for both, where Building.dress draws a plinth and Shell a floor)
 }
 
@@ -215,7 +217,8 @@ function Shell.grid(ctx: Spec.LotCtx, L: Layout): { Facade.Win }
 	if L.windows == "bands" then
 		return {}
 	end
-	return Facade.windowGrid(ctx, L.floorTop, L.wallH, Shell.avoid(ctx, L), Facade.style(ctx), nil)
+	local span = L.windowSpan or { L.floorTop, L.wallH }
+	return Facade.windowGrid(ctx, span[1], span[2], Shell.avoid(ctx, L), Facade.style(ctx), nil)
 end
 
 function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
@@ -224,7 +227,7 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 	local WALL = pal.wall
 	local y0 = L.floorTop
 	if L.plinth then
-		ctx.list:add(ctx.frame, "Floor", 0, y0 / 2, 0, W + 0.4, y0, D + 0.4, {
+		ctx.list:add(ctx.frame, "Floor", 0, y0 / 2, 0, W, y0, D, {
 			color = Building.PLINTH,
 			role = "Floor",
 			material = "Concrete",
@@ -315,7 +318,13 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 		t,
 		WALL
 	)
-	if L.roof == "flat" then
+	if L.roof == "flat" and L.roofInset then
+		ctx.list:add(ctx.frame, "Roof", 0, h - 0.3, 0, W - 2 * t, 0.6, D - 2 * t, {
+			color = pal.roof,
+			material = pal.roofMaterial,
+			role = "Roof",
+		})
+	elseif L.roof == "flat" then
 		ctx.list:add(
 			ctx.frame,
 			"Roof",
@@ -334,7 +343,8 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 	if L.windows == "bands" then
 		Building.bands(ctx, y0, h, avoid)
 	else
-		grid = Building.windows(ctx, y0, h, avoid)
+		local span = L.windowSpan or { y0, h }
+		grid = Building.windows(ctx, span[1], span[2], avoid)
 	end
 
 	-- what follows stands inside the shell (Spec.PartSpec.inside), but the exterior doors and their surrounds

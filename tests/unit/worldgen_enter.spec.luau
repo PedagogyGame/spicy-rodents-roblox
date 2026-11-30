@@ -24,10 +24,15 @@ return function(t)
 	end
 	local byId: { [string]: any } = {}
 	local shells: { any } = {}
+	-- the six finished buildings (the fitted-out ones, owner D44, are tests/unit/all_interiors.spec's)
+	local finished: { any } = {}
 	for _, p in plans do
 		byId[p.id] = p
-		if p.kind == "lot" and p.attributes.Enterable == true then
+		if p.kind == "lot" and p.attributes.Enterable == true and not p.attributes.StreamedInterior then
 			table.insert(shells, p)
+		end
+		if not (p.kind == "lot" and p.attributes.StreamedInterior) then
+			table.insert(finished, p)
 		end
 	end
 	local function find(parts: { any }, name: string): any
@@ -168,7 +173,9 @@ return function(t)
 				end
 			end
 		end
-		t.truthy(raised >= 13, `{raised} doors raised to the ground on their uphill side`)
+		-- every building is a shell now (owner D44, Builders/Fitout): no plain front door is left, and the
+		-- fitted-out ones' street doors stand on floors raised over the ground with steps down (DoorSill above)
+		t.eq(raised, 0, `{raised} plain doors raised to the ground on their uphill side`)
 		-- without the level site the hospital's staff exit is under the grass again (the check has teeth
 		-- on the real town)
 		local natural = DoorSill.run(plans, Height.natural)
@@ -192,7 +199,8 @@ return function(t)
 		end
 		local enterable = 0
 		for _, p in plans do
-			if p.kind == "lot" and p.attributes.Enterable == true then
+			-- (the fitted-out buildings raise their floors over the ground instead: Builders/Fitout.floorTop)
+			if p.kind == "lot" and p.attributes.Enterable == true and not p.attributes.StreamedInterior then
 				enterable += 1
 				local lot = lots[p.id]
 				local seat = p.attributes.SeatY :: number
@@ -216,11 +224,11 @@ return function(t)
 	end)
 
 	t.test("EnterCheck: a body walks from every building's door into each of its rooms and out at the back", function()
-		local r = EnterCheck.run(plans, Height.at)
+		local r = EnterCheck.run(finished, Height.at)
 		print(`      {r.lots} buildings, {r.doors} exterior doors, {r.rooms} rooms, {r.cells} cells walked`)
 		t.eq(table.concat(r.failures, "; "), "")
 		t.eq(r.lots, 6)
-		t.eq(r.rooms, 31)
+		t.eq(r.rooms, 34, "31 and a bathroom in each of three FRB homes (owner D44)")
 		t.eq(r.doors, 11, "two for each house and the hospital, one for the station")
 		-- the body is the game's own: the step a walking body takes and its width (Client/World/ClientWorld)
 		local ClientWorld = require("@client/World/ClientWorld")
@@ -390,13 +398,9 @@ return function(t)
 				t.eq(p.attributes.AutoDoors, n, p.id)
 			end
 			print(`      {doors} doorways: {slides} leaves slide into the wall, {swings} swing`)
-			t.eq(doors, 37)
+			t.eq(doors, 40, "37 and the three FRB bathroom doors (owner D44)")
 			t.eq(slides, 14, "the hospital's ten and the station's four")
-			t.eq(swings, 23, "the house doors")
-			-- a plain building's front door is on a solid body: it stays a wall, shut
-			local shop = find(byId.east_corner_shops.parts, "Door")
-			t.eq(shop.canCollide, true)
-			t.eq(shop.attrs.Auto, nil)
+			t.eq(swings, 26, "the house doors")
 		end
 	)
 end

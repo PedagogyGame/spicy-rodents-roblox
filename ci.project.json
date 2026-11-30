@@ -13,6 +13,9 @@
       },
       "Assets": {
         "$path": "assets"
+      },
+      "Interiors": {
+        "$path": { "optional": "build/Interiors.rbxm" }
       }
     },
 

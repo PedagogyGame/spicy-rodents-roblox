@@ -590,6 +590,7 @@ Furnish.RETRY = {
 	coffee_table = { pref = "centre" },
 	rug = { pref = "centre", w = 7 },
 	till = { w = 4.5, pref = "any" },
+	desk = { variant = 1, pref = "far" },
 } :: { [string]: { [string]: any } }
 
 function Furnish.layout(room: Room, recipe: { Item }, tones: Furniture.Tones, retry: boolean?): LayoutResult

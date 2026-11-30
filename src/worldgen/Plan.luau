@@ -337,6 +337,16 @@ function Plan.plan(lot: Lot, lotType: string, ctx: Ctx): BuildPlan
 	}
 	if attributes.StreamedInterior then
 		Spec.splitInside(out)
+		-- the town's own lit parts (its windows); the rooms' lights are the inside's (Bake.interiors counts them)
+		local lit = 0
+		for _, s in out.parts do
+			if s.attrs and s.attrs.NightLight then
+				lit += 1
+			end
+		end
+		attributes.NightLights = lit
+		attributes.InsideLights = attributes.RoomLights or 0
+		attributes.RoomLights = 0
 	end
 	return out
 end

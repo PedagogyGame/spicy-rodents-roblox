@@ -47,6 +47,9 @@ local Facade = {}
 -- them in this order if the count runs over: rails, shutters, flowerBoxes, quoinsPerCorner, barge.
 Facade.KNOBS = {
 	rails = "front", -- sash meeting rails: "all" faces, "front" only, or "none"
+	-- the sash's vertical glazing bar: "all" faces, or "notBack" (owner D44: the parts every building's inside costs
+	-- were found here, on the faces seldom seen)
+	mullions = "notBack",
 	shutters = true, -- two boards beside the front windows of every third timber-clad house
 	flowerBoxes = true, -- under the upper front windows of the quay houses
 	quoinsPerCorner = 6,
@@ -484,7 +487,9 @@ function Facade.windows(ctx: Spec.LotCtx, grid: { Win }, style: Style)
 		else
 			board(ctx, f, "Frame" .. id, w.c, w.y, w.w + 0.7, w.h + 0.7, 0.12, pal.trim, nil, win)
 			board(ctx, f, "Win" .. id, w.c, w.y, w.w, w.h, 0.18, pal.window, "Glass", glass, 0.02)
-			board(ctx, f, "Mull" .. id, w.c, w.y, 0.18, w.h, 0.3, pal.trim)
+			if knobs.mullions == "all" or w.face ~= "B" then
+				board(ctx, f, "Mull" .. id, w.c, w.y, 0.18, w.h, 0.3, pal.trim)
+			end
 			if style.rail and (knobs.rails == "all" or (knobs.rails == "front" and w.face == "F")) then
 				board(ctx, f, "Rail" .. id, w.c, w.y, w.w, 0.18, 0.24, pal.trim)
 			end

@@ -518,7 +518,7 @@ MAKERS.till = function(T, o)
 	local b = builder()
 	local w = o.w or 7
 	b.box("", 0, 0, 0.05, w, 3.0, 2.2, T.woodDark, "Wood")
-	b.box("Top", 0, 3.0, 0, w + 0.2, 0.2, 2.4, T.wood, "Wood")
+	b.box("Top", 0, 3.0, 0, w, 0.2, 2.4, T.wood, "Wood")
 	b.box("Front", 0, 0.3, -1.08, w - 0.4, 2.4, 0.06, T.accent)
 	b.box("Register", -w / 4, 3.2, 0.2, 1.8, 0.7, 1.4, BLACK)
 	b.box("Screen", -w / 4, 3.9, 0.5, 1.4, 0.6, 0.12, { 60, 90, 100 }, "Glass")
@@ -570,8 +570,18 @@ MAKERS.shoe_bench = function(T, _o)
 	return piece("shoe_bench", 3.6, 1.2, 1.52, 0.6, true, b)
 end
 
-MAKERS.desk = function(T, _o)
+MAKERS.desk = function(T, o)
 	local b = builder()
+	if (o.variant or 0) == 1 then
+		-- a compact writing desk with its computer (a small home's, owner D44)
+		b.box("", 0, 2.3, 0.9, 3.8, 0.25, 2.0, T.wood, "Wood")
+		b.box("Leg", -1.75, 0, 0.9, 0.3, 2.3, 1.9, T.woodDark, "Wood")
+		b.box("Leg2", 1.75, 0, 0.9, 0.3, 2.3, 1.9, T.woodDark, "Wood")
+		b.cyl("MonitorNeck", 0.4, 2.55, 1.4, 0.3, 0.5, BLACK, "Metal")
+		b.box("Monitor", 0.4, 3.0, 1.4, 2.0, 1.3, 0.15, BLACK, "Glass")
+		chair(b, "", 0, -1.1, -1, false, T)
+		return piece("desk", 3.8, 4.0, 4.3, 0.4, true, b)
+	end
 	b.box("", 0, 2.3, 1.1, 5.2, 0.25, 2.5, T.wood, "Wood")
 	b.box("Drawers", -1.7, 0, 1.1, 1.5, 2.3, 2.3, T.woodDark, "Wood")
 	b.box("Leg", 2.4, 0, 1.1, 0.3, 2.3, 2.3, T.woodDark, "Wood")

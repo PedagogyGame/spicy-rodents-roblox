@@ -69,6 +69,28 @@ local function solidBoxes(plans: { Plan.BuildPlan }): { any }
 	local out = {}
 	for _, p in plans do
 		if p.kind == "lot" and p.category ~= "plate" then
+			if p.attributes.StreamedInterior then
+				-- a fitted-out building (Builders/Fitout) is a shell: lamps keep clear of its whole footprint, as
+				-- of the solid body it replaced
+				local f = p.parts[1]
+				local h = p.attributes.EaveY :: number
+				local seat = p.attributes.SeatY :: number
+				table.insert(out, {
+					name = "Massing",
+					cx = f.cx,
+					cy = seat + h / 2,
+					cz = f.cz,
+					yaw = f.yaw,
+					pitch = 0,
+					sx = f.sx,
+					sy = h,
+					sz = f.sz,
+					color = f.color,
+					material = f.material,
+					canCollide = true,
+					transparency = 1,
+				})
+			end
 			for _, s in p.parts do
 				-- door steps and indoor ceilings do not push lamps about (they keep their pinned places)
 				if s.canCollide and s.role ~= "Step" and s.role ~= "Ceiling" then

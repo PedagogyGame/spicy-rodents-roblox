@@ -13,10 +13,13 @@
 --     home windows of the streamed-in lots glow at night.
 --   * Doors: Render/DoorView (started and stopped here) opens the leaves of the enterable buildings as a
 --     body comes up to them.
+--   * Insides: Render/InteriorView (started and stopped here) builds the fitted-out buildings' insides near the
+--     camera (owner D44); the lights and the doors there are TownLights' and DoorView's too.
 -- Started by Render/VehicleView.start (Main's single client script stays the only script).
 -- Interface: start() -> stop(); nearest(points, x, z, max, radius) -> { index } (pure); level() -> 0..1
 
 local DoorView = require("./DoorView")
+local InteriorView = require("./InteriorView")
 local TownLights = require("./TownLights")
 
 local TownView = {}
@@ -66,13 +69,19 @@ function TownView.start(): () -> ()
 	local lights: { PointLight } = {}
 	-- room fixtures and home windows of the lots themselves (its own wait for the town; a failure
 	-- there leaves the baked look and never stops the street lamps)
-	local okLights, stopLights = pcall(TownLights.start)
+	-- the insides of the fitted-out buildings near the camera (owner D44; a failure there leaves their shells empty)
+	local okInside, insideFolder, stopInside = pcall(InteriorView.start)
+	if not okInside then
+		warn("TownView: the buildings' insides did not start: " .. tostring(insideFolder))
+		insideFolder = nil
+	end
+	local okLights, stopLights = pcall(TownLights.start, insideFolder)
 	if not okLights then
 		warn("TownView: building lights did not start: " .. tostring(stopLights))
 	end
 	-- the doors of the buildings a body can walk into open as one comes near (a failure there leaves
 	-- them drawn shut: they never collide, so the way in stays open all the same)
-	local okDoors, stopDoors = pcall(DoorView.start)
+	local okDoors, stopDoors = pcall(DoorView.start, insideFolder)
 	if not okDoors then
 		warn("TownView: the doors did not start: " .. tostring(stopDoors))
 	end
@@ -217,6 +226,9 @@ function TownView.start(): () -> ()
 	end)
 	return function()
 		alive = false
+		if okInside and type(stopInside) == "function" then
+			stopInside()
+		end
 		if okLights and type(stopLights) == "function" then
 			stopLights()
 		end

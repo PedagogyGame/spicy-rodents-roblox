@@ -278,7 +278,11 @@ local function homePins(tpl: { [string]: any })
 			id = "bed",
 			room = "bedroom",
 			kit = "bed",
-			at = { round((bedroom[1] + bedroom[2]) / 2), round(bedroom[3] + (bedroom[4] - bedroom[3]) * 0.35) },
+			-- (off the middle of the back wall: the rest of it takes the desk computer)
+			at = {
+				round(bedroom[1] + (bedroom[2] - bedroom[1]) * 0.62),
+				round(bedroom[3] + (bedroom[4] - bedroom[3]) * 0.35),
+			},
 			size = { 4, 1.2, 6 },
 			hide = "under",
 		})
@@ -320,8 +324,10 @@ local function home(ctx: Spec.LotCtx): { [string]: any }
 		local v = pick(id, 4)
 		local living = room("living", "Living Room", "living_small", 0.55)
 		local kitchen = room("kitchen", "Kitchen", "kitchen_small", 0.45)
-		local bed = room("bedroom", "Bedroom", "bedroom", 0.6)
-		local bath = bathroom("bath", 0.4)
+		-- (the pocket house, the shallowest, gives its bedroom more of the back so the desk computer fits beside the bed)
+		local wide = ctx.lot.type == "shelter_house"
+		local bed = room("bedroom", "Bedroom", "bedroom", if wide then 0.7 else 0.6)
+		local bath = bathroom("bath", if wide then 0.3 else 0.4)
 		local front = if v % 2 == 1 then { living, kitchen } else { kitchen, living }
 		local back = if v <= 2 then { bed, bath } else { bath, bed }
 		tpl = Fitout.rows(id, W, D, front, back, 0.52)
@@ -484,7 +490,15 @@ function Fitout.programme(ctx: Spec.LotCtx): ({ [string]: any }, Interior.Option
 	local t: string = ctx.lot.type
 	local W, D, id = ctx.W, ctx.D, ctx.lot.id
 	if HOME_TYPES[t] then
-		return home(ctx), { building = "house", tones = HOME_TONES[pick(id, 4)], plinth = true, homeDesk = true }
+		return home(ctx),
+			{
+				building = "house",
+				tones = HOME_TONES[pick(id, 4)],
+				plinth = true,
+				homeDesk = true,
+				-- (a small home's bedroom has no room for it: the desk computer stands in the living room)
+				deskRoom = if W < Fitout.SMALL_HOME and W < 120 then "living" else nil,
+			}
 	end
 	local opts: Interior.Options = { building = t, tones = "bungalow", plinth = true, homeDesk = false }
 	if t == "mall" then
@@ -574,6 +588,13 @@ end
 -- the sign.
 function Fitout.build(ctx: Spec.LotCtx)
 	local tpl, opts = Fitout.programme(ctx)
+	-- the street door as wide as Building.door made it (so the windows beside it stand where they stood); a home's
+	-- no wider than a leaf that swings (Shell.SLIDE_MIN)
+	for _, d in tpl.doors do
+		if d.id == "front" then
+			d.width = math.min(if opts.building == "house" then 2.8 else 3, ctx.W * 0.5 / SPU)
+		end
+	end
 	opts.floorTop = Fitout.floorTop(ctx)
 	ctx.attributes.FloorTop = opts.floorTop
 	Interior.fit(ctx, tpl, opts)

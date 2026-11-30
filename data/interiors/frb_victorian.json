@@ -43,6 +43,16 @@
       "name": "Kitchen",
       "rect": [
         0,
+        0.32,
+        0,
+        0.45
+      ]
+    },
+    {
+      "id": "bath",
+      "name": "Bathroom",
+      "rect": [
+        0.32,
         0.5,
         0,
         0.45
@@ -94,11 +104,22 @@
       "lockable": false
     },
     {
-      "id": "hall_kitchen",
+      "id": "hall_bath",
       "a": "hall",
-      "b": "kitchen",
+      "b": "bath",
       "at": [
         0.425,
+        0.45
+      ],
+      "width": 1.8,
+      "lockable": false
+    },
+    {
+      "id": "living_kitchen",
+      "a": "living",
+      "b": "kitchen",
+      "at": [
+        0.16,
         0.45
       ],
       "width": 2,

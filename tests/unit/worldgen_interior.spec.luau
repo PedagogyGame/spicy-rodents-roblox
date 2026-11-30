@@ -23,10 +23,15 @@ return function(t)
 	local plans = Bake.plans(data)
 	local shells: { any } = {}
 	local byId: { [string]: any } = {}
+	-- the six finished buildings (the fitted-out ones, owner D44, are tests/unit/all_interiors.spec's)
+	local finished: { any } = {}
 	for _, p in plans do
-		if p.kind == "lot" and p.attributes.Enterable == true then
+		if p.kind == "lot" and p.attributes.Enterable == true and not p.attributes.StreamedInterior then
 			table.insert(shells, p)
 			byId[p.id] = p
+		end
+		if not (p.kind == "lot" and p.attributes.StreamedInterior) then
+			table.insert(finished, p)
 		end
 	end
 	local T = Furniture.TONES.bungalow
@@ -294,11 +299,11 @@ return function(t)
 
 	t.test("town: all six enterable buildings pass the interior check", function()
 		t.eq(#shells, 6)
-		local r = InteriorCheck.run(plans)
+		local r = InteriorCheck.run(finished)
 		print(`      {r.lots} buildings, {r.rooms} rooms, {r.pieces} pieces, {r.lights} lights`)
 		t.eq(table.concat(r.failures, " | ", 1, math.min(#r.failures, 8)), "", `{#r.failures} interior failures`)
 		t.eq(r.lots, 6)
-		t.eq(r.rooms, 19 + 8 + 4)
+		t.eq(r.rooms, 22 + 8 + 4, "a bathroom in every FRB home (owner D44)")
 		t.truthy(r.pieces >= 280, `{r.pieces} pieces`)
 		t.truthy(r.lights >= 19 + 20 + 6, `{r.lights} lights`)
 		for _, p in shells do
@@ -350,7 +355,8 @@ return function(t)
 				for _, k in { "counter_run", "fridge", "dining_set" } do
 					t.truthy(kitchen[k], `{id} kitchen: {k}`)
 				end
-				t.truthy(kitchen.dining_set >= 4, `{id}: chairs at the kitchen table`)
+				-- (the Victorian kitchen gave its end to the bathroom, owner D44: a table for two there)
+				t.truthy(kitchen.dining_set >= 2, `{id}: chairs at the kitchen table`)
 				for _, k in { "bed", "nightstand", "wardrobe", "rug" } do
 					t.truthy(bedroom[k], `{id} bedroom: {k}`)
 				end
@@ -403,7 +409,8 @@ return function(t)
 						skirts += 1
 					end
 				end
-				t.truthy(curtains >= 8 and rails * 2 == curtains, `{id}: {curtains} curtains on {rails} rails`)
+				-- (the cottage's pantry gave a window to its bathroom, owner D44)
+				t.truthy(curtains >= 4 and rails * 2 == curtains, `{id}: {curtains} curtains on {rails} rails`)
 				t.truthy(pictures >= 4, `{id}: {pictures} pictures`)
 				t.truthy(liners >= 20 and skirts >= 16, `{id}: {liners} wall linings, {skirts} skirting boards`)
 				-- the living room keeps a curtain rail (the template's squirrel route socket)
