@@ -57,6 +57,7 @@ export type PartDef = {
 	shape: string?,
 	roll: number?,
 	yaw: number?,
+	pitch: number?, -- about the piece's own x after its turn (a laptop's lid)
 	solid: boolean?, -- collides although it is not the root
 	hidden: boolean?, -- an invisible collider
 }
@@ -254,6 +255,29 @@ local function chair(b: Builder, tag: string, x: number, z: number, face: number
 	else
 		b.box("Chair" .. tag .. "Back", x, 1.5, z + face * 0.69, 1.5, 1.9, 0.2, T.wood, "Wood")
 	end
+end
+
+-- An open laptop (owner D45) with its base's centre at (x, z) on a top at y0, facing the piece's front (-z): the base,
+-- its keyboard deck, the lid hinged at the base's back edge and tilted back LAPTOP_TILT, and the lit screen on the
+-- lid's face (Neon). Four parts.
+Furniture.LAPTOP_TILT = math.rad(12)
+local LAPTOP_SHELL = { 186, 190, 196 }
+local LAPTOP_KEYS = { 46, 50, 56 }
+local LAPTOP_SCREEN = { 132, 182, 232 }
+function Furniture.laptop(b: Builder, x: number, y0: number, z: number)
+	local w, d, t = 1.12, 0.8, 0.06
+	b.box("LaptopBase", x, y0, z, w, t, d, LAPTOP_SHELL, "Metal")
+	b.box("LaptopKeys", x, y0 + t, z - 0.04, w - 0.14, 0.02, d * 0.5, LAPTOP_KEYS)
+	-- the lid: hinged at the base's back edge, its top leaning toward the back (+z)
+	local tilt, h, lt = Furniture.LAPTOP_TILT, 0.76, 0.05
+	local hz, hy = z + d / 2 - lt / 2, y0 + t
+	local c, s = math.cos(tilt), math.sin(tilt)
+	local lid = b.box("LaptopLid", x, 0, hz + h / 2 * s, w, h, lt, LAPTOP_SHELL, "Metal")
+	lid.y, lid.pitch = hy + h / 2 * c, tilt
+	-- the screen on the lid's front face (its normal is (0, s, -c) once tilted)
+	local off = lt / 2 + 0.012
+	local screen = b.box("LaptopScreen", x, 0, hz + h / 2 * s - off * c, w - 0.1, h - 0.12, 0.02, LAPTOP_SCREEN, "Neon")
+	screen.y, screen.pitch = hy + h / 2 * c + off * s, tilt
 end
 
 type Opts = { w: number?, seats: number?, variant: number? }
@@ -464,13 +488,19 @@ MAKERS.bed = function(T, o)
 	return piece("bed", w, 7.8, 3.6, 1.6, true, b)
 end
 
+-- A bedside table with its lamp in the back corner and an open laptop beside it (owner D45: "a nice looking laptop
+-- in every bedroom on the map"): a thin aluminium base with its dark keyboard deck, the lid tilted back 12 degrees and
+-- a lit screen on its face. The laptop is four parts, none of them collides (Laptop on the root).
 MAKERS.nightstand = function(T, _o)
 	local b = builder()
 	b.box("", 0, 0, 0, 1.9, 2.0, 1.7, T.wood, "Wood")
 	b.box("Drawer", 0, 1.1, -0.86, 1.6, 0.6, 0.06, T.woodDark, "Wood")
-	b.cyl("LampStem", 0, 2.0, 0.2, 0.14, 0.7, T.metal, "Metal")
-	b.cyl("LampShade", 0, 2.7, 0.2, 0.9, 0.7, CREAM, "Fabric")
-	return piece("nightstand", 1.9, 1.7, 3.4, 0.8, true, b)
+	b.cyl("LampStem", -0.55, 2.0, 0.42, 0.12, 0.6, T.metal, "Metal")
+	b.cyl("LampShade", -0.55, 2.6, 0.42, 0.7, 0.6, CREAM, "Fabric")
+	Furniture.laptop(b, 0.36, 2.0, -0.12)
+	local p = piece("nightstand", 1.9, 1.7, 3.4, 0.8, true, b)
+	p.attrs = { Laptop = true } :: Spec.Attrs
+	return p
 end
 
 MAKERS.wardrobe = function(T, o)
@@ -852,6 +882,7 @@ local function place(
 	opts.material = def.m
 	opts.shape = def.shape
 	opts.yaw = a + (def.yaw or 0)
+	opts.pitch = def.pitch
 	opts.roll = def.roll
 	if def.hidden then
 		opts.transparency = 1
