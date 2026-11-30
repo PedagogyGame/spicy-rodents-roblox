@@ -6,7 +6,8 @@
 -- runs in Lune (tools/bake -> build/Town.rbxm) and in the engine (tests/engine/WorldBuild, BakeParity).
 -- Interface (BUILD_PLAN §1.4, D6):
 --   data() -> Data (every generated module the bake reads, via Import.generated)
---   run(data, factory) -> Town Model     data = { lots, roads, routes?, lighting? }
+--   run(data, factory) -> (Town Model, plans)     data = { lots, roads, routes?, lighting? }
+--   interiors(plans, lots, factory) -> Folder (the streamed interiors, ReplicatedStorage.Interiors)
 --   plans(data) -> { BuildPlan }; hash(plans) -> hex; instanceHash(town) -> hex
 -- BakeHash hashes the plan with every number rounded to 1e-3 studs, so libm ulp differences
 -- between Lune and the engine cannot flip it. InstanceHash hashes the built Instances' structure
@@ -68,6 +69,28 @@ local function solidBoxes(plans: { Plan.BuildPlan }): { any }
 	local out = {}
 	for _, p in plans do
 		if p.kind == "lot" and p.category ~= "plate" then
+			if p.attributes.StreamedInterior then
+				-- a fitted-out building (Builders/Fitout) is a shell: lamps keep clear of its whole footprint, as
+				-- of the solid body it replaced
+				local f = p.parts[1]
+				local h = p.attributes.EaveY :: number
+				local seat = p.attributes.SeatY :: number
+				table.insert(out, {
+					name = "Massing",
+					cx = f.cx,
+					cy = seat + h / 2,
+					cz = f.cz,
+					yaw = f.yaw,
+					pitch = 0,
+					sx = f.sx,
+					sy = h,
+					sz = f.sz,
+					color = f.color,
+					material = f.material,
+					canCollide = true,
+					transparency = 1,
+				})
+			end
 			for _, s in p.parts do
 				-- door steps and indoor ceilings do not push lamps about (they keep their pinned places)
 				if s.canCollide and s.role ~= "Step" and s.role ~= "Ceiling" then
@@ -200,11 +223,11 @@ function Bake.serialize(plans: { Plan.BuildPlan }): string
 			table.insert(attrs, k .. "=" .. attrString(p.attributes[k], "%.3f"))
 		end
 		table.insert(lines, `{p.kind}|{p.id}|{p.category}|{p.lod}|{p.streaming}|{table.concat(attrs, ",")}`)
-		for _, s in p.parts do
+		local function partLine(prefix: string, s: Spec.PartSpec)
 			table.insert(
 				lines,
 				table.concat({
-					" " .. s.name,
+					prefix .. s.name,
 					q(s.cx, "%.3f"),
 					q(s.cy, "%.3f"),
 					q(s.cz, "%.3f"),
@@ -226,7 +249,19 @@ function Bake.serialize(plans: { Plan.BuildPlan }): string
 				}, "|")
 			)
 		end
-		for _, e in p.extras or Spec.NO_EXTRAS do
+		for _, s in p.parts do
+			partLine(" ", s)
+		end
+		local extras = p.extras or Spec.NO_EXTRAS
+		if p.inside then
+			-- a streamed interior (Spec.BuildPlan.inside) is hashed too: its parts after the shell's, marked ~
+			for _, s in p.inside.parts do
+				partLine(" ~", s)
+			end
+			extras = table.clone(extras)
+			table.move(p.inside.extras, 1, #p.inside.extras, #extras + 1, extras)
+		end
+		for _, e in extras do
 			local nums: { string } = {}
 			if e.offset then
 				for _, v in e.offset do
@@ -258,7 +293,7 @@ end
 
 local FOLDER = { lot = "Lots", road = "Roads", props = "Props", lamps = "Lamps" }
 
-function Bake.run(data: Data, factory: Factory.Factory): any
+function Bake.run(data: Data, factory: Factory.Factory): (any, { Plan.BuildPlan })
 	local plans = Bake.plans(data)
 	local town = factory.instance("Model", "Town")
 	local folders: { [string]: any } = {}
@@ -291,7 +326,82 @@ function Bake.run(data: Data, factory: Factory.Factory): any
 	town:SetAttribute("PartCount", partCount)
 	town:SetAttribute("LightCount", lightCount)
 	town:SetAttribute("InstanceHash", Bake.instanceHash(town))
-	return town
+	return town, plans
+end
+
+-- The streamed interiors (owner D44, Builders/Fitout): a Folder "Interiors" with one Model per lot whose interior
+-- is streamed (BuildPlan.inside), named after the lot, for ReplicatedStorage.Interiors (tools/bake/main writes
+-- build/Interiors.rbxm). A client clones a lot's Model into the Workspace only while it is near the building
+-- (Client/Render/InteriorView). Collision there is the client's alone (the server never has these parts), so only
+-- what a body can never stand on collides: the partitions (they rise through the ceiling) and the ceiling; the
+-- furniture, the room dressing and the doors' leaves do not, nor take queries. The room volumes and the nav anchor
+-- (and its attachments) are data for the checks and the server-side room graph, not drawn: they are left out.
+-- Each Model carries LotId, CX, CZ, HW, HD (the lot's footprint, world studs), AutoDoors (Client/Render/DoorView)
+-- and NightLights (Client/Render/TownLights), and the folder carries Lots and PartCount.
+Bake.INTERIOR_COLLIDES = { Wall = true, Ceiling = true } :: { [string]: boolean }
+
+function Bake.interiors(plans: { Plan.BuildPlan }, lots: { Plan.Lot }, factory: Factory.Factory): any
+	local folder = factory.instance("Folder", "Interiors")
+	local byId: { [string]: Plan.Lot } = {}
+	for _, l in lots do
+		byId[l.id] = l
+	end
+	local n, parts = 0, 0
+	for _, p in plans do
+		local inside = p.inside
+		if p.kind == "lot" and inside then
+			local keep: { Spec.PartSpec } = {}
+			local names: { [string]: boolean } = {}
+			local doors, lights = 0, 0
+			for _, s in inside.parts do
+				if s.role ~= "Room" and s.role ~= "Anchor" then
+					local c = table.clone(s)
+					c.inside = nil
+					if not Bake.INTERIOR_COLLIDES[s.role or ""] then
+						c.canCollide = false
+						c.canQuery = false
+					end
+					if s.role == "Door" and s.attrs and s.attrs.Auto then
+						doors += 1
+					end
+					if s.attrs and s.attrs.NightLight then
+						lights += 1
+					end
+					table.insert(keep, c)
+					names[s.name] = true
+				end
+			end
+			local extras: { Spec.ExtraSpec } = {}
+			for _, e in inside.extras do
+				if names[e.part] then
+					table.insert(extras, e)
+				end
+			end
+			local attributes: Spec.Attrs = { LotId = p.id, AutoDoors = doors, NightLights = lights }
+			local lot = byId[p.id]
+			if lot then
+				local w, d = Plan.footprint(lot)
+				attributes.CX, attributes.CZ, attributes.HW, attributes.HD = lot.x, lot.z, w / 2, d / 2
+			end
+			local model = Greybox.build({
+				kind = "interior",
+				id = p.id,
+				category = "interior",
+				lod = "Disabled",
+				streaming = "Default",
+				attributes = attributes,
+				parts = keep,
+				extras = extras,
+			}, factory)
+			model.Parent = folder
+			n += 1
+			parts += #keep
+			Yield.breathe()
+		end
+	end
+	folder:SetAttribute("Lots", n)
+	folder:SetAttribute("PartCount", parts)
+	return folder
 end
 
 -- Structural hash of the built Instances (engine or Lune): one line per BasePart / Model, sorted.

@@ -50,6 +50,10 @@ export type Layout = {
 	extras: { { id: string, kind: string, room: string, x: number, z: number } },
 	windows: string?, -- "bands" (ribbon windows, hospital) or nil (window grid)
 	plainFront: boolean?, -- the building draws its own front entrance surrounds (hospital)
+	roofInset: boolean?, -- a flat roof slab sits inside the walls, its top at wallH (the walls' faces reach the eave)
+	windowSpan: { number }?, -- { base, top } of the window grid above the seat (default floorTop, wallH)
+	plinth: boolean?, -- the floor is the building's stone plinth, from the seat up to floorTop under the whole footprint
+	-- (Builders/Fitout: one part for both, where Building.dress draws a plinth and Shell a floor)
 }
 
 -- What Shell.build hands back to the interior dressing (Builders/Furnish).
@@ -213,7 +217,8 @@ function Shell.grid(ctx: Spec.LotCtx, L: Layout): { Facade.Win }
 	if L.windows == "bands" then
 		return {}
 	end
-	return Facade.windowGrid(ctx, L.floorTop, L.wallH, Shell.avoid(ctx, L), Facade.style(ctx), nil)
+	local span = L.windowSpan or { L.floorTop, L.wallH }
+	return Facade.windowGrid(ctx, span[1], span[2], Shell.avoid(ctx, L), Facade.style(ctx), nil)
 end
 
 function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
@@ -221,17 +226,26 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 	local pal = Building.look(ctx)
 	local WALL = pal.wall
 	local y0 = L.floorTop
-	ctx.list:add(
-		ctx.frame,
-		"Floor",
-		0,
-		y0 - 0.2,
-		0,
-		W,
-		0.4,
-		D,
-		{ color = FLOOR, role = "Floor", material = "Concrete" }
-	)
+	if L.plinth then
+		ctx.list:add(ctx.frame, "Floor", 0, y0 / 2, 0, W, y0, D, {
+			color = Building.PLINTH,
+			role = "Floor",
+			material = "Concrete",
+			castShadow = false,
+		})
+	else
+		ctx.list:add(
+			ctx.frame,
+			"Floor",
+			0,
+			y0 - 0.2,
+			0,
+			W,
+			0.4,
+			D,
+			{ color = FLOOR, role = "Floor", material = "Concrete" }
+		)
+	end
 
 	-- doors onto each wall line
 	local function gapsOn(axis: string, fixed: number, tol: number, a: number, b: number): { Facade.Gap }
@@ -304,7 +318,13 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 		t,
 		WALL
 	)
-	if L.roof == "flat" then
+	if L.roof == "flat" and L.roofInset then
+		ctx.list:add(ctx.frame, "Roof", 0, h - 0.3, 0, W - 2 * t, 0.6, D - 2 * t, {
+			color = pal.roof,
+			material = pal.roofMaterial,
+			role = "Roof",
+		})
+	elseif L.roof == "flat" then
 		ctx.list:add(
 			ctx.frame,
 			"Roof",
@@ -323,9 +343,13 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 	if L.windows == "bands" then
 		Building.bands(ctx, y0, h, avoid)
 	else
-		grid = Building.windows(ctx, y0, h, avoid)
+		local span = L.windowSpan or { y0, h }
+		grid = Building.windows(ctx, span[1], span[2], avoid)
 	end
 
+	-- what follows stands inside the shell (Spec.PartSpec.inside), but the exterior doors and their surrounds
+	local wasInside = ctx.list.inside
+	ctx.list.inside = true
 	-- partitions between adjacent interior rooms
 	local inner: { Room } = {}
 	for _, r in L.rooms do
@@ -454,8 +478,11 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 			local dir = if runHi >= runLo then 1 else -1
 			motion = { kind = "slide", sign = dir * (if axis == "x" then 1 else -1), run = d.w }
 		end
+		ctx.list.inside = not exterior
 		doorLeaf(ctx, dd, axis, y0, L.doorH, if exterior then t else pt, not exterior, motion)
+		ctx.list.inside = true
 		if exterior then
+			ctx.list.inside = wasInside
 			-- the way in from outside: surround, knob and panels, steps down to the ground, and over the
 			-- main entrance the style's canopy
 			local face = if onX then (if d.z < 0 then "F" else "B") else (if d.x < 0 then "L" else "R")
@@ -473,7 +500,9 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 				surround = not (L.plainFront and face == "F"),
 				canopy = face == "F" and not L.plainFront,
 				slide = motion.kind == "slide",
+				fitSteps = L.plinth,
 			}, Facade.style(ctx))
+			ctx.list.inside = true
 		end
 	end
 	ctx.attributes.AutoDoors = #placed
@@ -532,6 +561,7 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 			})
 		end
 	end
+	ctx.list.inside = wasInside
 	return { grid = grid, partition = pt }
 end
 

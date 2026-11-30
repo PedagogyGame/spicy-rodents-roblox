@@ -39,10 +39,20 @@
       ]
     },
     {
+      "id": "bath",
+      "name": "Bathroom",
+      "rect": [
+        0.55,
+        0.75,
+        0,
+        0.45
+      ]
+    },
+    {
       "id": "pantry",
       "name": "Pantry",
       "rect": [
-        0.55,
+        0.75,
         1,
         0,
         0.45
@@ -88,18 +98,29 @@
       "a": "kitchen",
       "b": "pantry",
       "at": [
-        0.78,
+        0.88,
         0.45
       ],
       "width": 2,
       "lockable": false
     },
     {
+      "id": "kitchen_bath",
+      "a": "kitchen",
+      "b": "bath",
+      "at": [
+        0.65,
+        0.45
+      ],
+      "width": 1.8,
+      "lockable": true
+    },
+    {
       "id": "back",
       "a": "pantry",
       "b": "outside",
       "at": [
-        0.78,
+        0.88,
         0
       ],
       "width": 2.2,

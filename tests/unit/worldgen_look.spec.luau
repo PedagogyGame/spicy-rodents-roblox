@@ -65,7 +65,8 @@ return function(t)
 
 	t.test("buildings: wall colour, windows, gable wedges, cornice, timber, chimney", function()
 		local mansion = byId.estate_0_mansion
-		t.eq(str(parts(mansion, "Body")[1].color), rgb("#ad7964"))
+		-- (a fitted-out shell, owner D44: its walls in the body's colour)
+		t.eq(str(parts(mansion, "WallBack")[1].color), rgb("#ad7964"))
 		t.truthy(#parts(mansion, "Win") >= 8, "mansion windows")
 		t.eq(#parts(mansion, "Cornice"), 4)
 		for _, w in parts(mansion, "Win") do
@@ -305,7 +306,8 @@ return function(t)
 			end
 		end
 		t.truthy(
-			bodies >= 70 and walls >= 100 and foundations >= 30,
+			-- every building is a shell since owner D44 (Builders/Fitout): walls, no bodies
+			bodies == 0 and walls >= 700 and foundations >= 30,
 			`{bodies} bodies, {walls} walls and roofs, {foundations} foundations`
 		)
 		t.eq(table.concat(open, ", ", 1, math.min(#open, 8)), "", `{#open} parts a body could pass through`)

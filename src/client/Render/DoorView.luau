@@ -18,7 +18,7 @@
 -- arrives, each leaf's baked pose remembered as its closed pose, and forgotten when the lot leaves.
 -- Started by Render/TownView.start. No service access at require time (Lune tests require this).
 -- Interface: gather(model) -> { Entry }; nearest(entry, bodies) -> (dist, sign); step(entries, bodies,
---   dt, C) -> moved; apply(entry, C); start() -> stop(); PERIOD
+--   dt, C) -> moved; apply(entry, C); start(extra?) -> stop() (extra: the streamed interiors' folder, Render/InteriorView); PERIOD
 
 local Import = require("../Import")
 local DoorMotion = Import.shared("World/DoorMotion") :: typeof(require("../../shared/World/DoorMotion"))
@@ -146,7 +146,7 @@ function DoorView.step(entries: { Entry }, bodies: { Body }?, dt: number, C: any
 	return moved
 end
 
-function DoorView.start(): () -> ()
+function DoorView.start(extra: Instance?): () -> ()
 	local RunService = game:GetService("RunService")
 	local alive = true
 	local conns: { RBXScriptConnection } = {}
@@ -167,26 +167,33 @@ function DoorView.start(): () -> ()
 		if not alive or folder == nil then
 			return -- no town: no doors to show (they are open to walk through all the same)
 		end
-		for _, m in folder:GetChildren() do
-			scan(m)
+		-- the town's lots, and the streamed interiors (Render/InteriorView builds them near the camera: `extra`)
+		local folders: { Instance } = { folder }
+		if extra then
+			table.insert(folders, extra)
 		end
-		table.insert(
-			conns,
-			folder.ChildAdded:Connect(function(m: Instance)
-				-- an Atomic model arrives whole; one frame's grace for its descendants all the same
-				task.defer(function()
-					if alive and m.Parent == folder then
-						scan(m)
-					end
+		for _, f in folders do
+			for _, m in f:GetChildren() do
+				scan(m)
+			end
+			table.insert(
+				conns,
+				f.ChildAdded:Connect(function(m: Instance)
+					-- an Atomic model arrives whole; one frame's grace for its descendants all the same
+					task.defer(function()
+						if alive and m.Parent == f then
+							scan(m)
+						end
+					end)
 				end)
-			end)
-		)
-		table.insert(
-			conns,
-			folder.ChildRemoved:Connect(function(m: Instance)
-				lots[m] = nil
-			end)
-		)
+			)
+			table.insert(
+				conns,
+				f.ChildRemoved:Connect(function(m: Instance)
+					lots[m] = nil
+				end)
+			)
+		end
 		local acc = DoorView.PERIOD
 		local seen: { Body } = {}
 		table.insert(

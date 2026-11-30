@@ -85,9 +85,11 @@ return function(t)
 		-- re-pinned 2026-11-22: D29 joined streets that stopped short and trimmed strips that lay on others
 		-- re-pinned 2026-11-22: D32 tree shapes (data/tree_shapes.json): grown boughs on ten trees, three planted trees,
 		-- and the invisible bark proxies under a tree mesh in pieces of up to 24 studs (Builders/Trees.PROXY_PIECE)
+		-- re-pinned 2026-11-30: the storage units stand on a level site (owner D44: an inside for every building;
+		-- World/Height.SITES), which flattened five segments of their slab road by up to 0.1 st
 		t.eq(
 			Bake.fnv(table.concat(props, "\n")),
-			"04ac3aa9f61fcf33",
+			"d6c77136d417df94",
 			"props or roads moved: re-pin only on purpose (D41: the start tree keeps 5 boughs)"
 		)
 	end)
@@ -110,13 +112,20 @@ return function(t)
 		-- re-pinned 2026-11-11: the pergolas, doghouses, market stalls, gazebo and towers have shapes of
 		-- their own (Builders/Fixtures) in place of one block each
 		-- 881 since 2026-11-18: the hollow log lot's greybox no longer collides (the log's own boards do: HollowShell)
-		t.eq(#lines, 881, "collidable massing parts")
+		-- 1267 since 2026-11-30 (owner D44, Builders/Fitout): every building without an inside became an enterable
+		-- shell (floor, walls with the street door's opening, a flat roof slab or its gable), the three FRB homes'
+		-- bathrooms added partitions, and the storage units' slab road was levelled with their site
+		t.eq(#lines, 1267, "collidable massing parts")
 		-- re-pinned 2026-11-11: 16 front door leaves moved up to the ground on their lot's uphill side
 		-- (Building.door; they stood 0.3 to 3.6 st under the grass), and the 37 leaves above left the
 		-- list. Nothing else moved.
 		-- re-pinned 2026-11-18: the hollow log lot's greybox left the list (it no longer collides)
-		t.eq(Bake.fnv(table.concat(lines, "\n")), "4d733f19bd3ca65b", "massing moved: re-pin only on purpose")
-		t.eq(Bake.fnv(table.concat(firsts, "\n")), "89066c7454a584aa", "a lot's first part changed")
+		t.eq(Bake.fnv(table.concat(lines, "\n")), "0b6043171926f6bd", "massing moved: re-pin only on purpose")
+		t.eq(
+			Bake.fnv(table.concat(firsts, "\n")),
+			"ff8c93722f915e00",
+			"a lot's first part changed (D44: a fitted-out shell starts with its Floor)"
+		)
 	end)
 
 	t.test("engine parity: every Ball is uniform and every Cylinder is round", function()

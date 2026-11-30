@@ -135,12 +135,16 @@ return function(t)
 					t.truthy(glass > casing + 0.03, `{p.id}.{s.name}: glass in front of its casing`)
 					t.eq(s.material, "Glass", s.name)
 					local bar = parts["Mull" .. id] or parts["Transom" .. id]
-					t.truthy(bar, `{p.id}.{s.name}: a glazing bar`)
-					t.truthy(reach(bar) > glass + 0.03, `{p.id}.{s.name}: bar in front of the glass`)
+					-- (no glazing bar on the back faces: Facade.KNOBS.mullions, owner D44's part budget)
+					local barless = face == "B" and Facade.KNOBS.mullions == "notBack"
+					t.truthy(bar or barless, `{p.id}.{s.name}: a glazing bar`)
+					if bar then
+						t.truthy(reach(bar) > glass + 0.03, `{p.id}.{s.name}: bar in front of the glass`)
+					end
 					local floor = string.match(rest, "^(%d+)_")
 					local sill = parts["Sill" .. id] or parts["Stall" .. id] or parts["Course" .. face .. floor]
 					t.truthy(sill, `{p.id}.{s.name}: a sill, stall riser or sill course`)
-					if parts["Sill" .. id] then
+					if parts["Sill" .. id] and bar then
 						t.truthy(reach(sill) > reach(bar) + 0.03, `{p.id}.{s.name}: sill proud of the bar`)
 						t.truthy(sill.cy < s.cy - s.sy / 2, `{p.id}.{s.name}: sill under the pane`)
 					end
@@ -148,7 +152,7 @@ return function(t)
 						displays += 1
 						t.truthy(s.sx > 4 or s.sz > 4, `{p.id}.{s.name}: a display pane is wide`)
 					end
-					for _, part in { s, frame, bar, sill } do
+					for _, part in { s, frame, sill, bar } do
 						t.eq(part.canCollide, false, part.name)
 						t.eq(part.canQuery, false, part.name)
 					end
@@ -482,11 +486,15 @@ return function(t)
 			local lot = lots[p.id]
 			local look = Palette.forLot(lot, Kits.get(lot.type))
 			local style = Facade.style(ctxOf(p.id))
-			if parts.Deck then
+			-- (a fitted-out building's roof slab is its deck: Builders/Interior, owner D44)
+			local deck = parts.Deck or (if p.attributes.StreamedInterior then parts.Roof else nil)
+			if deck then
 				flats += 1
-				t.deepEq(parts.Deck.color, look.roof, p.id)
-				t.eq(parts.Deck.material, look.roofMaterial, p.id)
-				t.eq(parts.Deck.canQuery, false, p.id) -- a ground ray lands on the roof itself
+				t.deepEq(deck.color, look.roof, p.id)
+				t.eq(deck.material, look.roofMaterial, p.id)
+				if parts.Deck then
+					t.eq(deck.canQuery, false, p.id) -- a ground ray lands on the roof itself
+				end
 				for _, f in { "F", "B", "L", "R" } do
 					t.deepEq(parts["Parapet" .. f].color, look.wall, p.id)
 					t.eq(parts["Parapet" .. f].material, look.material, p.id)

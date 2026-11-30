@@ -116,8 +116,14 @@ local function isTree(p: BakedWorld.Part): boolean
 	return string.find(p.path, "Tree_", 1, true) ~= nil or p.name == "Limb" or p.name == "Trunk"
 end
 
+-- a door's steps are walked up, not into (owner D44: the fitted-out buildings' raised floors have steps down to
+-- the walks that end at their doors)
+local function isStep(p: BakedWorld.Part): boolean
+	return string.match(p.name, "_Step%d+$") ~= nil
+end
+
 function WallAudit.wall(p: BakedWorld.Part): boolean
-	if not p.collide or isTree(p) then
+	if not p.collide or isTree(p) or isStep(p) then
 		return false
 	end
 	return p.x1 - p.x0 > WallAudit.PROP or p.z1 - p.z0 > WallAudit.PROP

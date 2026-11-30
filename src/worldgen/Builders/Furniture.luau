@@ -394,8 +394,14 @@ MAKERS.counter_run = function(T, o)
 	return p
 end
 
-MAKERS.fridge = function(T, _o)
+MAKERS.fridge = function(T, o)
 	local b = builder()
+	if (o.variant or 0) == 1 then
+		-- an under-counter fridge (it may stand under a window)
+		b.box("", 0, 0, 0.15, 2.6, 3.0, 2.4, T.white, "Metal")
+		b.cyl("Handle", 0.95, 1.4, -1.15, 0.14, 1.2, STEEL, "Metal")
+		return piece("fridge", 2.6, 2.7, 3.0, 2.2, true, b)
+	end
 	b.box("", 0, 0, 0.15, 2.6, 6.4, 2.4, T.white, "Metal")
 	b.box("Seam", 0, 4.2, -1.06, 2.5, 0.08, 0.04, T.metal, "Metal")
 	b.cyl("Handle", 0.95, 1.2, -1.15, 0.14, 2.6, STEEL, "Metal")
@@ -405,6 +411,17 @@ end
 MAKERS.dining_set = function(T, o)
 	local b = builder()
 	local seats = o.seats or 4
+	if seats <= 2 then
+		-- a small kitchen table for two (the smaller homes, owner D44)
+		b.box("", 0, 2.25, 0, 3.6, 0.28, 3.0, T.wood, "Wood")
+		b.box("Pedestal", 0, 0, 0, 0.6, 2.25, 0.6, T.woodDark, "Wood")
+		b.box("Foot", 0, 0, 0, 2.0, 0.2, 1.6, T.woodDark, "Wood")
+		chair(b, "1", 0, -2.45, -1, false, T)
+		chair(b, "2", 0, 2.45, 1, false, T)
+		local small = piece("dining_set", 3.6, 6.6, 3.4, 0.6, true, b)
+		small.attrs = { Seats = 2 } :: Spec.Attrs
+		return small
+	end
 	b.box("", 0, 2.25, 0, 6.4, 0.28, 3.6, T.wood, "Wood")
 	for k, s in { -1, 1 } do
 		b.box(`Trestle{k}`, s * 2.4, 0, 0, 0.5, 2.25, 2.6, T.woodDark, "Wood")
@@ -456,8 +473,16 @@ MAKERS.nightstand = function(T, _o)
 	return piece("nightstand", 1.9, 1.7, 3.4, 0.8, true, b)
 end
 
-MAKERS.wardrobe = function(T, _o)
+MAKERS.wardrobe = function(T, o)
 	local b = builder()
+	if (o.variant or 0) == 1 then
+		-- a chest of drawers (it may stand under a window)
+		b.box("", 0, 0, 0.15, 4.6, 3.6, 2.1, T.woodDark, "Wood")
+		for k = 1, 3 do
+			b.box(`Drawer{k}`, 0, 0.3 + (k - 1) * 1.1, -0.92, 4.2, 0.9, 0.06, T.wood, "Wood")
+		end
+		return piece("wardrobe", 4.6, 2.4, 3.6, 2.2, true, b)
+	end
 	b.box("", 0, 0, 0.15, 4.6, 7.4, 2.1, T.woodDark, "Wood")
 	for k, s in { -1, 1 } do
 		b.box(`Door{k}`, s * 1.12, 0.5, -0.92, 2.1, 6.5, 0.06, T.wood, "Wood")
@@ -472,6 +497,34 @@ MAKERS.bathtub = function(T, _o)
 	b.box("Water", 0, 1.98, 0, 5.5, 0.05, 2.2, WATER, "Glass")
 	b.cyl("Tap", -2.7, 2.0, 1.05, 0.2, 0.7, STEEL, "Metal")
 	return piece("bathtub", 6.2, 2.9, 2.7, 1.6, true, b)
+end
+
+-- A shower in a corner or against a wall: a tray, a glass screen on its open side and a head on the wall (the
+-- small bathrooms and the restrooms, owner D44: "make sure to include bathrooms").
+MAKERS.shower = function(T, _o)
+	local b = builder()
+	b.box("", 0, 0, 0, 3.4, 0.35, 3.4, T.white)
+	b.box("Screen", 0, 0.35, -1.62, 3.4, 6.2, 0.12, { 178, 204, 210 }, "Glass")
+	b.box("Back", 0, 0.35, 1.62, 3.4, 6.2, 0.12, { 214, 226, 226 }, "CeramicTiles")
+	b.cyl("Pipe", 0.9, 0.35, 1.45, 0.16, 6.0, STEEL, "Metal")
+	b.cyl("Head", 0.9, 6.0, 1.1, 0.7, 0.16, STEEL, "Metal")
+	local p = piece("shower", 3.4, 3.4, 6.6, 1.6, true, b)
+	p.attrs = { Water = true } :: Spec.Attrs
+	return p
+end
+
+-- A shop's till counter: a cabinet with a wooden top, a register and a little card reader (no coins: FREE PLAY).
+MAKERS.till = function(T, o)
+	local b = builder()
+	local w = o.w or 7
+	b.box("", 0, 0, 0.05, w, 3.0, 2.2, T.woodDark, "Wood")
+	b.box("Top", 0, 3.0, 0, w, 0.2, 2.4, T.wood, "Wood")
+	b.box("Front", 0, 0.3, -1.08, w - 0.4, 2.4, 0.06, T.accent)
+	b.box("Register", -w / 4, 3.2, 0.2, 1.8, 0.7, 1.4, BLACK)
+	b.box("Screen", -w / 4, 3.9, 0.5, 1.4, 0.6, 0.12, { 60, 90, 100 }, "Glass")
+	local p = piece("till", w, 2.4, 4.5, 2.4, true, b)
+	p.attrs = { Till = true } :: Spec.Attrs
+	return p
 end
 
 MAKERS.toilet = function(T, _o)
@@ -517,8 +570,18 @@ MAKERS.shoe_bench = function(T, _o)
 	return piece("shoe_bench", 3.6, 1.2, 1.52, 0.6, true, b)
 end
 
-MAKERS.desk = function(T, _o)
+MAKERS.desk = function(T, o)
 	local b = builder()
+	if (o.variant or 0) == 1 then
+		-- a compact writing desk with its computer (a small home's, owner D44)
+		b.box("", 0, 2.3, 0.9, 3.8, 0.25, 2.0, T.wood, "Wood")
+		b.box("Leg", -1.75, 0, 0.9, 0.3, 2.3, 1.9, T.woodDark, "Wood")
+		b.box("Leg2", 1.75, 0, 0.9, 0.3, 2.3, 1.9, T.woodDark, "Wood")
+		b.cyl("MonitorNeck", 0.4, 2.55, 1.4, 0.3, 0.5, BLACK, "Metal")
+		b.box("Monitor", 0.4, 3.0, 1.4, 2.0, 1.3, 0.15, BLACK, "Glass")
+		chair(b, "", 0, -1.1, -1, false, T)
+		return piece("desk", 3.8, 4.0, 4.3, 0.4, true, b)
+	end
 	b.box("", 0, 2.3, 1.1, 5.2, 0.25, 2.5, T.wood, "Wood")
 	b.box("Drawers", -1.7, 0, 1.1, 1.5, 2.3, 2.3, T.woodDark, "Wood")
 	b.box("Leg", 2.4, 0, 1.1, 0.3, 2.3, 2.3, T.woodDark, "Wood")

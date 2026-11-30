@@ -127,14 +127,16 @@ return function(t)
 		-- outer homes (review 2026-11-09): the v5.4 gable to the harvested peak, body to the eave
 		local outer = byId.outer_home_05
 		t.eq(outer.attributes.Roof, "gable")
-		local body = part(outer, "Body")
 		local outerLot
 		for _, l in lots do
 			if l.id == "outer_home_05" then
 				outerLot = l
 			end
 		end
-		t.near(body.sy, outerLot.params.eaveU * 2.5, 1e-6)
+		-- (a fitted-out shell, owner D44: its walls rise to the eave where the solid body's top was)
+		t.near(outer.attributes.EaveY :: number, outerLot.params.eaveU * 2.5, 1e-6)
+		local wall = part(outer, "WallBack_1")
+		t.near(wall.cy + wall.sy / 2 - (outer.attributes.SeatY :: number), outerLot.params.eaveU * 2.5, 1e-6)
 		t.near(outer.attributes.PeakY :: number, outerLot.params.peakU * 2.5, 1e-6)
 		t.truthy(part(outer, "RoofA") and part(outer, "RoofB"), "outer home roof plates")
 	end)
@@ -220,7 +222,7 @@ return function(t)
 		function()
 			local n = 0
 			for _, p in plans do
-				if p.kind == "lot" and p.attributes.Interior then
+				if p.kind == "lot" and p.attributes.Interior and not p.attributes.StreamedInterior then
 					n += 1
 					t.eq(part(p, "Nav").attrs.NavUnreached, 0, p.id)
 					local front, back, hides = part(p, "Door_front"), part(p, "Door_back"), 0

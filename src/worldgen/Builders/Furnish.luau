@@ -26,7 +26,7 @@
 -- Interface:
 --   roomKind(buildingId, roomId) -> kind;  RECIPES[kind];  FINISH[kind];  KNOBS (part budget)
 --   withExtra(recipe, extra) -> recipe (a building's own pieces after the required ones: Info.extra)
---   layout(room, recipe, tones) -> { placed, skipped, unreached }     one room (pure, tested directly)
+--   layout(room, recipe, tones, retry?) -> { placed, skipped, unreached }     one room (pure, tested directly)
 --   plan(ctx, info) -> Plan;  emit(ctx, plan);  hideSpots(plan) -> { { id, room, x, z } }
 -- Pure (adds PartSpecs/ExtraSpecs to ctx.list).
 
@@ -61,6 +61,7 @@ export type Item = {
 	w: number?,
 	seats: number?,
 	variant: number?,
+	again: boolean?, -- this is the RETRY of a piece that did not fit
 }
 
 export type DoorIn = { id: string, x: number, z: number, w: number, wall: number }
@@ -390,6 +391,121 @@ Furnish.RECIPES.lockers = compose(
 	{ kind = "plant", pref = "corner" }
 )
 
+-- The rooms of the fitted-out buildings (owner D44, Builders/Fitout: "an inside for every building ... even if just
+-- empty office space ... make sure to include bathrooms"): a small home's shower room, public restrooms, open-plan
+-- offices and their meeting rooms, shop floors with their back rooms, cafes and dining rooms, foyers and a chapel.
+Furnish.RECIPES.shower = {
+	{ kind = "shower", pref = "corner", req = true },
+	{ kind = "toilet", pref = "corner", req = true },
+	{ kind = "basin", pref = "A", req = true },
+	{ kind = "mirror", pref = "above:basin", req = true },
+	{ kind = "plant", pref = "corner" },
+}
+Furnish.RECIPES.restroom = {
+	{ kind = "toilet", pref = "corner", req = true },
+	{ kind = "basin", pref = "A", req = true },
+	{ kind = "mirror", pref = "above:basin", req = true },
+	{ kind = "toilet", pref = "corner" },
+	{ kind = "basin", pref = "A", frac = 0.8 },
+	{ kind = "plant", pref = "corner" },
+}
+-- the smaller homes' living room and kitchen (the outer homes are 25 to 40 st across, the FRB homes 43 to 49): the
+-- same rooms with fewer pieces, a table for two in the kitchen
+Furnish.RECIPES.living_small = {
+	{ kind = "sofa", pref = "A", req = true },
+	{ kind = "tv_stand", pref = "facing:sofa" },
+	{ kind = "armchair", pref = "corner", req = true },
+	{ kind = "rug", pref = "under:sofa", shift = 1.0, w = 8 },
+	{ kind = "coffee_table", pref = "front:sofa", dist = 1.5 },
+	{ kind = "floor_lamp", pref = "near:sofa" },
+	{ kind = "bookshelf", pref = "corner" },
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "picture", pref = "hang" },
+}
+Furnish.RECIPES.kitchen_small = {
+	{ kind = "fridge", pref = "corner", req = true },
+	{ kind = "counter_run", pref = "near:fridge", w = 7, req = true },
+	{ kind = "dining_set", pref = "far", seats = 2 },
+	{ kind = "plant", pref = "corner" },
+	{ kind = "picture", pref = "hang", variant = 3 },
+}
+-- a cafe's or a restaurant's kitchen: the counter run with its sink and hob, the fridge, shelves
+Furnish.RECIPES.galley = compose(
+	{ kind = "counter_run", pref = "A", req = true },
+	{ kind = "fridge", pref = "near:counter_run", req = true },
+	{ kind = "counter_run", pref = "B", variant = 1 },
+	spread("pantry_shelf", "C", 2, false, 9),
+	{ kind = "fridge", pref = "corner" }
+)
+Furnish.RECIPES.office = compose(
+	{ kind = "desk", pref = "A", frac = 0.25, req = true },
+	{ kind = "desk", pref = "A", frac = 0.75, req = true },
+	spread("desk", "C", 2),
+	{ kind = "desk", pref = "B" },
+	{ kind = "bookshelf", pref = "corner" },
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "plant", pref = "corner" },
+	{ kind = "notice_board", pref = "hang" },
+	{ kind = "picture", pref = "hang", variant = 2 }
+)
+-- (the long table where it fits, else a table for four)
+Furnish.RECIPES.meeting = {
+	{ kind = "dining_set", pref = "centre", seats = 6 },
+	{ kind = "dining_set", pref = "centre", seats = 4, req = true },
+	{ kind = "notice_board", pref = "hang", req = true },
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "picture", pref = "hang", variant = 3 },
+}
+Furnish.RECIPES.shop = compose(
+	{ kind = "till", pref = "B", req = true },
+	spread("pantry_shelf", "A", 2, true, 2),
+	spread("pantry_shelf", "A", 2, false, 4),
+	spread("pantry_shelf", "C", 2, false, 6),
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "notice_board", pref = "hang", variant = 1 }
+)
+Furnish.RECIPES.storeroom = compose(
+	spread("pantry_shelf", "A", 3, true, 9),
+	spread("pantry_shelf", "B", 3, false, 10),
+	spread("pantry_shelf", "C", 2, false, 11),
+	{ kind = "desk", pref = "D" }
+)
+Furnish.RECIPES.cafe = compose(
+	{ kind = "till", pref = "B", req = true },
+	{ kind = "dining_set", pref = "centre", req = true },
+	spread("dining_set", "A", 2),
+	{ kind = "dining_set", pref = "C" },
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "plant", pref = "corner" },
+	{ kind = "picture", pref = "hang", variant = 1 },
+	{ kind = "picture", pref = "hang", variant = 4 }
+)
+-- a little ice cream parlour: the till, a bench along the wall, a table where it fits
+Furnish.RECIPES.parlour = {
+	{ kind = "till", pref = "B", req = true },
+	{ kind = "waiting_row", pref = "far", seats = 2, req = true },
+	{ kind = "dining_set", pref = "far", seats = 2 },
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "picture", pref = "hang", variant = 4 },
+}
+Furnish.RECIPES.foyer = compose(
+	spread("waiting_row", "C", 2, true),
+	spread("waiting_row", "D", 2),
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "plant", pref = "corner" },
+	{ kind = "notice_board", pref = "hang" },
+	{ kind = "picture", pref = "hang", variant = 2 }
+)
+Furnish.RECIPES.chapel = compose(
+	{ kind = "sideboard", pref = "A", req = true },
+	spread("waiting_row", "C", 2, true, nil, 4),
+	spread("waiting_row", "D", 2, false, nil, 4),
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "picture", pref = "hang", variant = 0 }
+)
+
 export type Finish = { floor: { number }, floorMaterial: string, wall: { number }, skirt: { number } }
 
 local function fin(floor: { number }, material: string, wall: { number }, skirt: { number }?): Finish
@@ -419,6 +535,19 @@ Furnish.FINISH = {
 	briefing = fin({ 110, 126, 136 }, "Carpet", { 206, 212, 214 }, { 52, 72, 82 }),
 	dispatch = fin({ 96, 108, 116 }, "Carpet", { 196, 204, 208 }, { 52, 72, 82 }),
 	lockers = fin({ 160, 162, 158 }, "Concrete", { 204, 208, 206 }, { 52, 72, 82 }),
+	living_small = fin({ 172, 134, 94 }, "WoodPlanks", { 224, 216, 196 }),
+	kitchen_small = fin({ 210, 204, 192 }, "CeramicTiles", { 216, 222, 204 }),
+	galley = fin({ 196, 198, 194 }, "CeramicTiles", { 228, 232, 228 }, { 120, 132, 130 }),
+	shower = fin({ 200, 210, 206 }, "CeramicTiles", { 232, 236, 228 }),
+	restroom = fin({ 190, 200, 198 }, "CeramicTiles", { 226, 232, 226 }, { 120, 132, 130 }),
+	office = fin({ 128, 136, 140 }, "Carpet", { 222, 220, 210 }, { 82, 88, 92 }),
+	meeting = fin({ 112, 120, 128 }, "Carpet", { 214, 210, 198 }, { 82, 88, 92 }),
+	shop = fin({ 168, 132, 96 }, "WoodPlanks", { 230, 224, 206 }),
+	storeroom = fin({ 160, 160, 154 }, "Concrete", { 208, 206, 198 }, { 120, 120, 114 }),
+	cafe = fin({ 150, 108, 76 }, "WoodPlanks", { 226, 210, 186 }),
+	parlour = fin({ 236, 222, 226 }, "CeramicTiles", { 246, 236, 238 }, { 150, 196, 214 }),
+	foyer = fin({ 208, 200, 182 }, "Marble", { 232, 226, 210 }, { 150, 132, 96 }),
+	chapel = fin({ 140, 104, 74 }, "WoodPlanks", { 218, 212, 196 }),
 	generic = fin({ 170, 164, 150 }, "Concrete", { 226, 222, 210 }),
 } :: { [string]: Finish }
 
@@ -450,7 +579,21 @@ local NO_LANES: { { number } } = table.freeze({})
 local WALL_Q = { 0, 1, 2, 3 } -- wall 1 back (+z), 2 right (+x), 3 front (-z), 4 left (-x)
 
 -- Lays one room out. Pure and deterministic.
-function Furnish.layout(room: Room, recipe: { Item }, tones: Furniture.Tones): LayoutResult
+-- What a fitted-out building (Builders/Fitout; Info.retry) tries when a piece does not fit: a low fridge or chest
+-- (they may stand under a window), a table for two, the mirror on any free wall, the coffee table and the rug in the
+-- middle of the room, a short till on any wall.
+Furnish.RETRY = {
+	fridge = { variant = 1 },
+	wardrobe = { variant = 1 },
+	dining_set = { seats = 2 },
+	mirror = { pref = "hang" },
+	coffee_table = { pref = "centre" },
+	rug = { pref = "centre", w = 7 },
+	till = { w = 4.5, pref = "any" },
+	desk = { variant = 1, pref = "far" },
+} :: { [string]: { [string]: any } }
+
+function Furnish.layout(room: Room, recipe: { Item }, tones: Furniture.Tones, retry: boolean?): LayoutResult
 	local CELL, OFF, BODY = Furnish.CELL, Furnish.OFF, Furnish.BODY
 	local x0, x1, z0, z1 = room.x0, room.x1, room.z0, room.z1
 	local nx = math.max(1, math.ceil((x1 - x0) / CELL - 1e-6))
@@ -1126,7 +1269,11 @@ function Furnish.layout(room: Room, recipe: { Item }, tones: Furniture.Tones): L
 		return best
 	end
 
-	for _, item in recipe do
+	local items = table.clone(recipe)
+	local at = 0
+	while at < #items do
+		at += 1
+		local item = items[at]
 		if (hasPinned[item.kind] or 0) > 0 then
 			-- the template already put one here
 			hasPinned[item.kind] -= 1
@@ -1357,7 +1504,18 @@ function Furnish.layout(room: Room, recipe: { Item }, tones: Furniture.Tones): L
 			end)
 		end
 		if not ok then
-			table.insert(skipped, item.kind)
+			local again = if retry and not item.again then Furnish.RETRY[item.kind] else nil
+			if again then
+				-- the fitted-out buildings' second try, right away: a smaller piece or another place for it
+				local alt: Item = table.clone(item)
+				for k, v in again do
+					(alt :: any)[k] = v
+				end
+				alt.again = true
+				table.insert(items, at + 1, alt)
+			else
+				table.insert(skipped, item.kind)
+			end
 		end
 	end
 
@@ -1385,6 +1543,7 @@ export type Info = {
 	-- pieces one building adds to a room's recipe, by room id, placed right after the recipe's required pieces
 	-- (Builders/Interior: the home computer's desk in a house that has no study or den)
 	extra: { [string]: { Item } }?,
+	retry: boolean?, -- a piece that does not fit gets its Furnish.RETRY (the fitted-out buildings, Builders/Fitout)
 }
 export type Plan = {
 	info: Info,
@@ -1532,7 +1691,7 @@ function Furnish.plan(ctx: Spec.LotCtx, info: Info): Plan
 			if extra then
 				recipe = Furnish.withExtra(recipe, extra)
 			end
-			local res = Furnish.layout(room, recipe, tones)
+			local res = Furnish.layout(room, recipe, tones, info.retry)
 			layouts[r.id] = res
 			for _, k in res.skipped do
 				table.insert(skipped, r.id .. "." .. k)
@@ -1574,6 +1733,9 @@ function Furnish.emit(ctx: Spec.LotCtx, plan: Plan)
 	local tones = Furniture.TONES[info.tones] or Furniture.TONES.bungalow
 	local knobs = Furnish.KNOBS
 	local lights, pieces = 0, 0
+	-- every piece of the dressing stands inside the shell (Spec.PartSpec.inside)
+	local wasInside = list.inside
+	list.inside = true
 
 	local function deco(
 		name: string,
@@ -1875,6 +2037,15 @@ function Furnish.emit(ctx: Spec.LotCtx, plan: Plan)
 		else
 			local gx = math.max(1, math.floor(rw / 45 + 0.5))
 			local gz = math.max(1, math.floor(rd / 45 + 0.5))
+			-- at least one panel per 2,500 st2 (a long narrow room: the galleria's atrium)
+			local need = math.ceil(rw * rd / 2500)
+			if gx * gz < need then
+				if rd >= rw then
+					gz = math.ceil(need / gx)
+				else
+					gx = math.ceil(need / gz)
+				end
+			end
 			local n = 0
 			for j = 1, gz do
 				for i = 1, gx do
@@ -1944,6 +2115,7 @@ function Furnish.emit(ctx: Spec.LotCtx, plan: Plan)
 		end
 	end
 
+	list.inside = wasInside
 	ctx.attributes.Furnished = pieces
 	ctx.attributes.RoomLights = lights
 	Spec.bump(ctx.attributes, "NightLights", lights)

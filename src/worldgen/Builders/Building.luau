@@ -20,6 +20,7 @@ local Building = {}
 local SIGN = { 48, 76, 68 }
 Building.SIGN_TEAL = { 51, 95, 103 } -- v5.4 hospital sign #335f67
 local PLINTH = { 170, 166, 151 }
+Building.PLINTH = PLINTH
 local CHIMNEY = { 132, 92, 78 }
 local PLATE = 0.4
 
@@ -303,7 +304,8 @@ function Building.sign(ctx: Spec.LotCtx, text: string, y: number, width: number?
 	local w = math.min(width or ctx.W * 0.6, 24)
 	local pal = Building.look(ctx)
 	-- proud of the cornice (0.3 out): a face on the cornice's own plane flickers against it
-	ctx.list:add(ctx.frame, "SignBoard", 0, y, -ctx.D / 2 - 0.2, w, 2.2, 0.4, {
+	-- (its back 0.04 off the wall: on the wall's plane it shared a face with the cornice's back)
+	ctx.list:add(ctx.frame, "SignBoard", 0, y, -ctx.D / 2 - 0.22, w, 2.2, 0.36, {
 		color = if pal.timber then pal.accent else SIGN,
 		canCollide = false,
 		role = "Sign",

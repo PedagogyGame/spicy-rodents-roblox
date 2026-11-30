@@ -43,6 +43,16 @@
       "name": "Bedroom",
       "rect": [
         0,
+        0.42,
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "bath",
+      "name": "Bathroom",
+      "rect": [
+        0.42,
         0.6,
         0,
         0.4
@@ -94,11 +104,22 @@
       "lockable": false
     },
     {
-      "id": "hall_bedroom",
+      "id": "hall_bath",
       "a": "hall",
+      "b": "bath",
+      "at": [
+        0.51,
+        0.4
+      ],
+      "width": 1.8,
+      "lockable": true
+    },
+    {
+      "id": "living_bedroom",
+      "a": "living",
       "b": "bedroom",
       "at": [
-        0.5,
+        0.21,
         0.4
       ],
       "width": 2,

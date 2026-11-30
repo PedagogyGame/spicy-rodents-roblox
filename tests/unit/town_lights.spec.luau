@@ -74,6 +74,7 @@ return function(t)
 						t.eq(e.material, roblox.Enum.Material.Glass, e.part.Name)
 					end
 				end
+				-- (a fitted-out building's room lights are in its streamed inside, owner D44: InsideLights)
 				t.eq(fixtures, model:GetAttribute("RoomLights") or 0, p.id)
 				if p.id ~= "hospital_main" then
 					t.truthy(windows >= 4, `{p.id}: {windows} windows glow`)

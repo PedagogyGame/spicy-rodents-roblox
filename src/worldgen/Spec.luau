@@ -5,7 +5,7 @@
 -- extras (SurfaceGui signs, ProximityPrompt placeholders, Attachments, Beams, PointLights). Factory
 -- turns it into Instances in Lune or the engine; Bake hashes it (BakeParity).
 -- Interface: list() -> PartList; PartList:add(frame, name, mx, my, mz, sx, sy, sz, opts) -> PartSpec;
---   PartList:world(name, spec) ; PartList:extra(ExtraSpec)
+--   PartList:world(name, spec) ; PartList:extra(ExtraSpec); whole(plan) -> BuildPlan; splitInside(plan)
 -- Pure: no Instances, no side effects on require.
 
 local Geometry = require("./Geometry")
@@ -49,6 +49,7 @@ export type PartSpec = {
 	canQuery: boolean?, -- default: transparency < 1
 	attrs: Attrs?,
 	mesh: MeshSpec?, -- a MeshPart instead of a Part (shape is ignored)
+	inside: boolean?, -- drawn inside an enterable shell (partitions, room dressing): see BuildPlan.inside
 }
 
 -- Non-part instances, parented to the named part of the same model.
@@ -86,6 +87,11 @@ export type BuildPlan = {
 	attributes: Attrs,
 	parts: { PartSpec },
 	extras: { ExtraSpec }?,
+	-- A streamed interior (owner D44; Builders/Fitout): the parts drawn inside the shell (partitions, interior doors,
+	-- room volumes, the nav anchor and every room's dressing) and their extras, kept out of the town and baked on
+	-- their own (Bake.interiors -> ReplicatedStorage.Interiors), built on a client only near the building
+	-- (Client/Render/InteriorView). `parts` then holds the shell alone. Spec.whole(plan) puts the two together.
+	inside: { parts: { PartSpec }, extras: { ExtraSpec } }?,
 }
 
 export type Opts = {
@@ -108,6 +114,7 @@ export type PartList = {
 	parts: { PartSpec },
 	extras: { ExtraSpec },
 	names: { [string]: boolean },
+	inside: boolean?, -- while true, every part added is marked `inside` (Shell, Furnish)
 	add: (
 		self: PartList,
 		f: Geometry.Frame,
@@ -131,6 +138,9 @@ local function world(self: PartList, spec: PartSpec): PartSpec
 		error("Spec: duplicate part name " .. spec.name)
 	end
 	self.names[spec.name] = true
+	if self.inside then
+		spec.inside = true
+	end
 	table.insert(self.parts, spec)
 	return spec
 end
@@ -203,6 +213,41 @@ Spec.NO_EXTRAS = table.freeze({}) :: { ExtraSpec }
 function Spec.bump(attributes: Attrs, key: string, n: number)
 	local have = attributes[key]
 	attributes[key] = (if type(have) == "number" then have else 0) + n
+end
+
+-- The whole plan of a lot whose interior is streamed (BuildPlan.inside): the shell's parts and extras followed by
+-- the inside's, as one plan (what the interior checks read). Any other plan is returned as it is.
+function Spec.whole(plan: BuildPlan): BuildPlan
+	local inside = plan.inside
+	if inside == nil then
+		return plan
+	end
+	local parts = table.clone(plan.parts)
+	table.move(inside.parts, 1, #inside.parts, #parts + 1, parts)
+	local extras = table.clone(plan.extras or Spec.NO_EXTRAS)
+	table.move(inside.extras, 1, #inside.extras, #extras + 1, extras)
+	local out = table.clone(plan)
+	out.parts, out.extras, out.inside = parts, extras, nil
+	return out
+end
+
+-- Moves the parts marked `inside` (and the extras on them) out of `plan.parts` into `plan.inside`.
+function Spec.splitInside(plan: BuildPlan)
+	local keep, moved, names = {}, {}, {}
+	for _, s in plan.parts do
+		if s.inside then
+			table.insert(moved, s)
+			names[s.name] = true
+		else
+			table.insert(keep, s)
+		end
+	end
+	local keepX, movedX = {}, {}
+	for _, e in plan.extras or Spec.NO_EXTRAS do
+		table.insert(if names[e.part] then movedX else keepX, e)
+	end
+	plan.parts, plan.extras = keep, keepX
+	plan.inside = { parts = moved, extras = movedX }
 end
 
 function Spec.list(): PartList

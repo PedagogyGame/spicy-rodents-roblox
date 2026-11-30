@@ -15,6 +15,19 @@ local Skyline = {}
 
 local ORIGIN = Geometry.frame(0, 0, 0, 0)
 
+-- A massing box's colour: its lot's first part (a building's body), or a fitted-out building's first wall
+-- (Builders/Fitout: its first part is the floor).
+function Skyline.colour(p: Spec.BuildPlan): { number }
+	if p.attributes.StreamedInterior then
+		for _, s in p.parts do
+			if s.role == "Wall" then
+				return s.color
+			end
+		end
+	end
+	return p.parts[1].color
+end
+
 function Skyline.plan(
 	lotPlans: { Spec.BuildPlan },
 	lamps: { LampPlan.Lamp },
@@ -43,7 +56,7 @@ function Skyline.plan(
 					canQuery = false,
 					transparency = 1,
 					castShadow = false,
-					color = p.parts[1].color,
+					color = Skyline.colour(p),
 					role = "Skyline",
 					attrs = { Lot = p.id } :: Spec.Attrs,
 				})

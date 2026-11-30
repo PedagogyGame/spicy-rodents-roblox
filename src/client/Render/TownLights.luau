@@ -20,7 +20,7 @@
 -- it leaves. A change of state is a few hundred property writes, twice per 12-minute day.
 -- Started by Render/TownView.start. No service access at require time (Lune tests require this).
 -- Interface: next(night, level) -> night; look(night, kind) -> { neon, scale, warm };
---   gather(model) -> { Entry }; apply(entry, night, env); start() -> stop()
+--   gather(model) -> { Entry }; apply(entry, night, env); start(extra?) -> stop() (extra: the streamed interiors' folder, Render/InteriorView)
 
 local TownLights = {}
 
@@ -146,7 +146,7 @@ function TownLights.apply(e: Entry, night: boolean, env: Env)
 	end
 end
 
-function TownLights.start(): () -> ()
+function TownLights.start(extra: Instance?): () -> ()
 	local RunService = game:GetService("RunService")
 	local Lighting = game:GetService("Lighting")
 	local env: Env = { Enum = Enum, Color3 = Color3 }
@@ -182,26 +182,33 @@ function TownLights.start(): () -> ()
 		if not alive or folder == nil then
 			return -- no town: nothing to light (the baked look stands)
 		end
-		for _, m in folder:GetChildren() do
-			scan(m)
+		-- the town's lots, and the streamed interiors (Render/InteriorView builds them near the camera: `extra`)
+		local folders: { Instance } = { folder }
+		if extra then
+			table.insert(folders, extra)
 		end
-		table.insert(
-			conns,
-			folder.ChildAdded:Connect(function(m: Instance)
-				-- an Atomic model arrives whole; one frame's grace for its descendants all the same
-				task.defer(function()
-					if alive and m.Parent == folder then
-						scan(m)
-					end
+		for _, f in folders do
+			for _, m in f:GetChildren() do
+				scan(m)
+			end
+			table.insert(
+				conns,
+				f.ChildAdded:Connect(function(m: Instance)
+					-- an Atomic model arrives whole; one frame's grace for its descendants all the same
+					task.defer(function()
+						if alive and m.Parent == f then
+							scan(m)
+						end
+					end)
 				end)
-			end)
-		)
-		table.insert(
-			conns,
-			folder.ChildRemoved:Connect(function(m: Instance)
-				lots[m] = nil
-			end)
-		)
+			)
+			table.insert(
+				conns,
+				f.ChildRemoved:Connect(function(m: Instance)
+					lots[m] = nil
+				end)
+			)
+		end
 		local acc = TownLights.PERIOD
 		table.insert(
 			conns,
