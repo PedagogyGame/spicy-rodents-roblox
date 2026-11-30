@@ -232,5 +232,12 @@ Owner D17: one sound per move, played once at the squirrel by every client that 
 | `AirTrick.Roll` | a squirrel's barrel roll in the air | Cloth Whooshes Soft 1: a soft whoosh going past (9113842150) |
 | `AirTrick.Wiggle` | a squirrel's twitch-and-wiggle in the air | Swish, Paddle Swish, Soft (9119702970) |
 
+### The ambulance (`src/client/Render/Beacons.luau` `SOUNDS`; owner D46: "improve ambulence and hospital scenes")
+Heard at the ambulance, 160 studs at most. Both sounds were already in the game: no new sound and no upload (D46's rule for this work). The library has no siren the game uses, so the horn stands in for one; a real two-tone siren would be an upload (the lead's call).
+| Cue | When it fires | Sound (id) |
+|---|---|---|
+| `Ambulance.Horn` | every 7 s while an ambulance drives out on a call or home with its patient (its light bar flashing) | the corner store's horn, Horn Blow Long Bursts 7 (9114822511) |
+| `Ambulance.Doors` | the rear doors shut as it pulls away after standing 4 s or more (the patient loaded, the crew aboard) | Airstream Door Latch 5 (9113076465), the telescope's click |
+
 ## To hear first in Studio
 All of the above were chosen without being heard. The ones most likely to need a swap: the duel's two voices; `Items.SodaFizz` (a gulp, not a can opening); `sewer.footEcho` and `sewer.rung` at their volumes; `SkyLift.CableHum` (a building's lift motor, not a rope); and the two upload candidates.
