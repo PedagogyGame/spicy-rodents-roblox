@@ -756,9 +756,10 @@ function PartList.dressing(venue: any?): { Part }
 		local A = Annex
 		local X0, X6, Z4, Z10 = A.colX(0), A.colX(6), A.rowZ(4), A.rowZ(10)
 		local S = A.SOUTH
-		-- the plinth: under the bar and under the stem, from the ground floor's underside down
-		add("Outside", "AnnexPlinth", X0 - 1.5, deep, Z4 - 1.5, -X0 + 1.5, -1, S + 1.5, DARK, "Concrete")
-		add("Outside", "AnnexPlinth", X6 - 1.5, deep, Z10 - 1.5, -X6 + 1.5, -1, Z4 - 1.5, DARK, "Concrete")
+		-- the plinth: under the bar and under the stem, from the ground floor's underside down (Annex.FOOT)
+		for _, f in A.FOOT do
+			add("Outside", "AnnexPlinth", f[1], deep, f[2], f[3], -1, f[4], DARK, "Concrete")
+		end
 		-- the parapet, on the outer walls' tops all round
 		local R0, R1 = top + 1, top + 2.5
 		add("Outside", "AnnexParapet", X0 - 1, R0, S, -X0 + 1, R1, S + 1, CONCRETE, "Concrete")

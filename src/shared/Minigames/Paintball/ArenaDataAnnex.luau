@@ -33,8 +33,8 @@
 -- wall. Nothing else opens: the combined volume (the station, VOLUMES) is sealed, and nobody gets in but through the
 -- station's gate.
 -- Pure. Interface: add(plan, LOOK) (appends to the plan's lists), VOLUMES (the annex's and the walkways' air, as
---   Arena.Room), BRIDGES, CELL, SOUTH, RUN, DOOR_WIDTH, BRIDGE_HEIGHT, NAME, colX(c), rowZ(r),
---   cellAt(storey, x, z) -> the plan's cell there ("." outside the grid)
+--   Arena.Room), FOOT (the plinth's outline), BRIDGES, CELL, SOUTH, RUN, DOOR_WIDTH, BRIDGE_HEIGHT, NAME, colX(c),
+--   rowZ(r), cellAt(storey, x, z) -> the plan's cell there ("." outside the grid)
 
 local Arena = require("./Arena")
 local Cells = require("./ArenaDataAnnexCells")
@@ -150,6 +150,14 @@ do
 	end
 	Annex.VOLUMES = table.freeze(volumes)
 end
+
+-- THE FOOT: the plinth the annex stands on, from its ground storey down to the ground, a stud and a half round its
+-- outer walls: the bar's and the stem's { x0, z0, x1, z1 } in the arena frame. tools/games/paintball/arena/PartList
+-- draws it; World/WalkWay boxes it for the town's walkers (it is outside the venue's footprint).
+Annex.FOOT = table.freeze({
+	table.freeze({ Annex.colX(0) - 1.5, Annex.rowZ(4) - 1.5, Annex.colX(COLS) + 1.5, Annex.SOUTH + 1.5 }),
+	table.freeze({ Annex.colX(6) - 1.5, Annex.rowZ(ROWS) - 1.5, Annex.colX(12) + 1.5, Annex.rowZ(4) - 1.5 }),
+})
 
 local function cellOf(storey: number, c: number, r: number): string
 	local s = Cells.storeys[storey + 1]
