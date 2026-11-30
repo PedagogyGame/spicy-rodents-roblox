@@ -1884,7 +1884,7 @@
       "facing": "+Z",
       "yaw": 0,
       "footprint": { "w": 120, "d": 150 },
-      "site": { "x0": -100, "x1": 100, "d0": -91, "d1": 100 },
+      "site": { "x0": -100, "x1": 100, "d0": -91, "d1": 190 },
       "storeys": 5,
       "height": 72,
       "floorY": 8.6,
@@ -1927,7 +1927,7 @@
         "squirrels_excluded"
       ],
       "partBudget": 3500,
-      "notes": "Lobby annex D -75..-45; the tower D -45..75 holds the arena volume (Layout: half 60, so local X -60..60, D -45..75). Squirrels excluded."
+      "notes": "Lobby annex D -75..-45; the tower D -45..75 holds the arena volume (Layout: half 60, so local X -60..60, D -45..75). D46: the office annex behind it (D 94..187, X -84..84, Shared/Minigames/Paintball/ArenaDataAnnex), joined by walkways on the first and third floors (D 76..93). Squirrels excluded."
     },
     {
       "id": "f3_hilltop",

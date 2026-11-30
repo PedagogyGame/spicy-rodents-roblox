@@ -1,7 +1,10 @@
 --!strict
 -- ReplicatedStorage.Shared.Minigames.Paintball.ArenaData
 -- The arena as data (checklist PB-5, decision D3, the ground PB-10 walks on): WBLW Channel 7, the
--- abandoned five-storey TV station. OWNED BY THE ARENA LANE; `build` keeps its name and signature.
+-- abandoned five-storey TV station, and (decision D46) its office annex to the north, joined to it by enclosed
+-- walkways on the first and third floors. OWNED BY THE ARENA LANE; `build` keeps its name and signature.
+--   ArenaDataAnnex  the annex and the walkways (from the owner's plan, ArenaDataAnnexCells), which the
+--                   plan adds after the station's own boxes.
 --   ArenaDataPlan   the building: every solid box with its kind and its look, the stair ramps, the two
 --                   spawn rooms with their curtains, the way out, and what the bake dresses (signs,
 --                   lamps, which boxes are monitors). Its header describes the storeys.

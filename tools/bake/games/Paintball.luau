@@ -1,6 +1,7 @@
 --!strict
 -- tools/bake/games/Paintball: the paintball arena's place in the world (brief v2 §13; checklist PB-5): WBLW
--- Channel 7, the abandoned five-storey TV station on site "f3_tv_station" (the venue's frame in generated/Expansion).
+-- Channel 7, the abandoned five-storey TV station on site "f3_tv_station" (the venue's frame in generated/Expansion),
+-- with its office annex north of it and the walkways between (decision D46: the same plan, the same storey models).
 -- OWNED BY THE ARENA LANE of the paintball contract (src/shared/Minigames/Paintball/Contract). The building is DATA
 -- (ArenaDataPlan through ArenaData.plan()); tools/games/paintball/arena/PartList turns that data into a list of
 -- parts, one for each collision box, the same size in the same place, and this file only makes the Instances:

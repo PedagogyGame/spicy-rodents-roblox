@@ -8,6 +8,7 @@
 local roblox = require("@lune/roblox")
 local AlleyLayout = require("@shared/Attractions/AlleyLayout")
 local Games = require("@shared/Minigames/Games")
+local Annex = require("@shared/Minigames/Paintball/ArenaDataAnnex")
 local Arena = require("@shared/Minigames/Paintball/Arena")
 local ArenaData = require("@shared/Minigames/Paintball/ArenaData")
 local ArenaDataPlan = require("@shared/Minigames/Paintball/ArenaDataPlan")
@@ -484,22 +485,35 @@ return function(t)
 				lit[l.box] = true
 			end
 			local perStorey: { [number]: number } = {}
+			local annexLit: { [number]: number } = {}
 			for _, i in byLook.bulkhead or {} do
 				local k = (i - 1) * 6
 				local level = math.floor(b[k + 2] / Arena.FLOOR_HEIGHT)
-				perStorey[level] = (perStorey[level] or 0) + 1
 				t.truthy(lit[i], "a bulkhead light is lit")
 				t.truthy(
 					b[k + 2] - level * Arena.FLOOR_HEIGHT >= ArenaDataPlan.DOOR + 1,
 					"over the door, over every head"
 				)
-				local z = math.abs((b[k + 3] + b[k + 6]) / 2)
+				local z = (b[k + 3] + b[k + 6]) / 2
+				if z < -Arena.HALF then
+					-- the annex's (D46): in its two cores, on every storey
+					annexLit[level] = (annexLit[level] or 0) + 1
+					t.truthy(Annex.cellAt(level, (b[k + 1] + b[k + 4]) / 2, z) == (if b[k + 1] < 0 then "1" else "2"))
+					continue
+				end
+				perStorey[level] = (perStorey[level] or 0) + 1
 				t.truthy(
-					z > 22 and z < 30 and math.abs(b[k + 1]) <= Arena.ATRIUM and math.abs(b[k + 4]) <= Arena.ATRIUM
+					math.abs(z) > 22
+						and math.abs(z) < 30
+						and math.abs(b[k + 1]) <= Arena.ATRIUM
+						and math.abs(b[k + 4]) <= Arena.ATRIUM
 				)
 			end
 			for level = 1, Arena.FLOORS - 1 do
 				t.eq(perStorey[level], 2, `storey {level}: a light in each core`)
+			end
+			for level = 0, Arena.FLOORS - 1 do
+				t.eq(annexLit[level], 2, `storey {level} of the annex: a light in each core`)
 			end
 			-- the test card: seven bars side by side on each core's front, on the third storey
 			local span: { { number } } = { { math.huge, -math.huge }, { math.huge, -math.huge } }

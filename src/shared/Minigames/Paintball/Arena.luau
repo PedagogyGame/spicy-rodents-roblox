@@ -219,7 +219,8 @@ Arena.KIND = table.freeze({ slab = 1, wall = 2, pillar = 3, cover = 4, rail = 5,
 
 -- THE VOLUME (decision D46): the station's air, then the annex's (ArenaDataAnnex: its bar along the station's north
 -- face, its stem running north, on the owner's 9.14-stud grid) and the four walkways' (the first and third floors,
--- x 19.5 to 28.5 either side of the axis, from the annex's south wall to the station's north wall). The arena
+-- x 19.5 to 28.5 either side of the axis, through the annex's south wall and the station's north wall, so that a
+-- body in a doorway is in the volume). The arena
 -- spec pins these to ArenaDataAnnex.VOLUMES.
 local function volume(minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number): Room
 	return table.freeze({ minX = minX, minY = minY, minZ = minZ, maxX = maxX, maxY = maxY, maxZ = maxZ })
@@ -229,12 +230,12 @@ Arena.VOLUMES = table.freeze({
 	volume(-60, 0, -60, 60, 70, 60), -- the station
 	volume((0 - 9) * CELL, 0, -79 - 4 * CELL, (18 - 9) * CELL, 70, -79), -- the annex's bar
 	volume((6 - 9) * CELL, 0, -79 - 10 * CELL, (12 - 9) * CELL, 70, -79 - 4 * CELL), -- its stem
-	volume(-28.5, 14, -78, -19.5, 24, -61), -- the walkways, first floor
-	volume(19.5, 14, -78, 28.5, 24, -61),
-	volume(-28.5, 42, -78, -19.5, 52, -61), -- third floor
-	volume(19.5, 42, -78, 28.5, 52, -61),
+	volume(-28.5, 14, -79, -19.5, 24, -60), -- the walkways, first floor
+	volume(19.5, 14, -79, 28.5, 24, -60),
+	volume(-28.5, 42, -79, -19.5, 52, -60), -- third floor
+	volume(19.5, 42, -79, 28.5, 52, -60),
 }) :: { Room }
-Arena.EXTENT = 79 + 10 * CELL + 1 -- the annex's far outer wall: 172.4 studs north of the origin
+Arena.EXTENT = 79 + 10 * CELL + 1 -- the annex's far outer wall: 171.4 studs north of the origin
 
 -- The arena_origin anchor of f3_tv_station in the site's frame (data/expansion.json: at [0, 0, 15]).
 Arena.ORIGIN = table.freeze({ x = 0, y = 0, d = 15 })

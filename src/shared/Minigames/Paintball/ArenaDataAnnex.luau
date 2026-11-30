@@ -20,9 +20,11 @@
 -- cell's edge where the template has one, under a lintel at ArenaDataPlan.DOOR); outer walls stand outside the
 -- grid, a stair core's walls outside the core. A cell the template leaves to a service pocket or riser is one solid
 -- box. Floors are two layers (the ceiling below, the floor on top); the atrium (the template's, columns 7-10 of
--- rows 4-5) is open from the first floor to a glass roof, railed at Arena.RAIL_HEIGHT with a gap to drop through.
+-- rows 4-5) is open from the first floor to a glass roof, behind a parapet of low cover (Arena.COVER_HEIGHT: a
+-- crouched body behind it is hidden from across the atrium, a standing eye sees over) with a gap to drop through.
+-- (The station's rails are its own; the contract's rail rules are the station's.)
 -- THE STAIR CORES are the template's two (columns 3-5 and 12-14 of row 2): a switchback of straight flights in two
--- strips like the station's (RUN studs, 28 steps of half a stud, a landing at each end), the doorway on each storey
+-- strips inside its walls like the station's (RUN studs, 28 steps of half a stud, a landing at each end), the doorway on each storey
 -- at its landing's end (both ends on the ground). In the rooms: at each inner corner of a room in turn a desk (low
 -- cover, Arena.COVER_HEIGHT), a filing cabinet (tall) or a desk the other way round, never in a doorway's way; a
 -- strip light in the larger rooms.
@@ -49,7 +51,6 @@ export type Sign = {
 	h: number?,
 	bg: string?,
 }
-export type Mark = { box: number, face: string, at: { number }, w: number, h: number, tone: string, text: string? }
 export type Lamp = { box: number, range: number, brightness: number, tone: string }
 export type Flight = { f: number, side: number, dir: number, z: number, x: number?, reach: number? }
 export type Doorway = { level: number, ax: number, az: number, bx: number, bz: number }
@@ -62,7 +63,6 @@ export type Into = {
 	flights: { Flight },
 	doorways: { Doorway },
 	signs: { Sign },
-	marks: { Mark },
 	lamps: { Lamp },
 }
 export type Bridge = {
@@ -138,13 +138,14 @@ do
 		},
 	}
 	for _, b in bridges do
+		-- (through the two walls it joins, so that a body in either doorway is in the volume)
 		table.insert(volumes, {
 			minX = b.x0,
 			minY = b.level * H,
-			minZ = b.z0,
+			minZ = b.z0 - 1,
 			maxX = b.x1,
 			maxY = b.level * H + Annex.BRIDGE_HEIGHT,
-			maxZ = b.z1,
+			maxZ = b.z1 + 1,
 		})
 	end
 	Annex.VOLUMES = table.freeze(volumes)
@@ -181,7 +182,7 @@ end
 
 function Annex.add(plan: Into, LOOK: { [string]: number })
 	local KIND = Arena.KIND
-	local RAIL, COVER = Arena.RAIL_HEIGHT, Arena.COVER_HEIGHT
+	local COVER = Arena.COVER_HEIGHT
 	local boxes, kinds, looks = plan.boxes, plan.kinds, plan.looks
 	local TOP = FLOORS * H
 	local X, Z = Annex.colX, Annex.rowZ
@@ -304,29 +305,19 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 
 	-- THE WALLS, storey by storey. Every cell edge between two different things is one of: "outer" (a room and the
 	-- outside: the wall stands outside), "wall" (two rooms: on the line; a doorway where the template has one),
-	-- "core" (a core and a room: the wall stands on the room's side; a doorway at the landing's end), "rail" (a
-	-- floor and the atrium: on the floor's side). A run of edges of one kind along one grid line is one wall with
-	-- its doorways. `out` is the side of the line the wall stands on: -1 the first cell's (west, or towards the
+	-- "core" (a core and a room: the wall stands inside the core, from the slab's underside so that no seam shows
+	-- between storeys; a doorway at the landing's end), "parapet" (a floor and the atrium: low cover on the floor's
+	-- side, cut round any wall that meets it). A run of edges of one kind along one grid line is one wall with its
+	-- doorways. `out` is the side of the line the wall stands on: -1 the first cell's (west, or towards the
 	-- station), 1 the second's, 0 on the line.
 	type Edge = { kind: string, out: number, door: boolean }
 	type Run = { kind: string, out: number, from: number, to: number, doors: { number } }
-	-- the outer walls' full-height pieces, for the windows painted on them from outside: the box (west of the axis
-	-- or across it), the face looking out, the plane, along x (dir 1) or z, from a to b, the storey
-	type Outer = {
-		box: number,
-		twin: number,
-		face: string,
-		plane: number,
-		dir: number,
-		a: number,
-		b: number,
-		storey: number,
-	}
-	local outers: { Outer } = {}
 	local nameBox: number? = nil
 	for storey = 0, FLOORS - 1 do
 		local y = storey * H
 		local top = y + ceilingOf(storey)
+		local first = #kinds + 1 -- this storey's boxes start here (the parapets are cut round them)
+		local parapets: { { number } } = {} -- { x0, z0, x1, z1 } of each, before it is cut
 		local doors: { [string]: boolean } = {}
 		for _, d in Cells.storeys[storey + 1].doors do
 			doors[d] = true
@@ -340,7 +331,7 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 				return { kind = "outer", out = if a == "." then -1 else 1, door = false }
 			end
 			if a == "~" or b == "~" then
-				return { kind = "rail", out = if a == "~" then 1 else -1, door = false }
+				return { kind = "parapet", out = if a == "~" then 1 else -1, door = false }
 			end
 			local core = if a == "1" or a == "2" then a elseif b == "1" or b == "2" then b else nil
 			if core ~= nil then
@@ -354,7 +345,7 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 					atEnd = 1
 				end
 				local open = atEnd ~= 0 and (storey == 0 or atEnd == landingEnd(n, storey))
-				return { kind = "core", out = if a == core then 1 else -1, door = open }
+				return { kind = "core", out = if a == core then -1 else 1, door = open }
 			end
 			return { kind = "wall", out = 0, door = doors[key] == true }
 		end
@@ -399,18 +390,26 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 					if run.kind == "wall" then
 						w0, w1 = c - 0.5, c + 0.5
 					else
-						local thick = if run.kind == "rail" then 0.5 else 1
+						local thick = if run.kind == "parapet" then 0.5 else 1
 						w0, w1 = math.min(c, c + s * thick), math.max(c, c + s * thick)
 					end
-					-- a wall along x covers the corners it meets: a wall's and a rail's by half a stud, a core's by its
-					-- thickness, an outer wall's by its thickness where the corner is convex (the outside on both sides)
-					if dir == 1 then
+					if run.kind == "parapet" then
+						if dir == 1 then
+							table.insert(parapets, { p0, w0, p1, w1 })
+						else
+							table.insert(parapets, { w0, p0, w1, p1 })
+						end
+						continue
+					end
+					-- a wall along x covers the corners it meets: a wall's by half a stud, an outer wall's by its
+					-- thickness where the corner is convex (the outside on both sides); a core's stands inside it
+					if dir == 1 and run.kind ~= "core" then
 						local function grow(k: number): number
 							if run.kind == "outer" then
 								local inLine = if run.out == -1 then line - 1 else line
 								return if cellOf(storey, k, inLine) == "." then 1 else 0
 							end
-							return if run.kind == "core" then 1 else 0.5
+							return 0.5
 						end
 						p0 -= grow(run.from - 1)
 						p1 += grow(run.to)
@@ -418,9 +417,8 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 					local look = if run.kind == "outer"
 						then "shell"
 						elseif run.kind == "core" then "core"
-						elseif run.kind == "rail" then "rail"
 						else `wall{storey}`
-					local function piece(a: number, b: number, h0: number, h1: number, kind: number): number?
+					local function piece(a: number, b: number, h0: number, h1: number): number?
 						if b - a < 1e-6 then
 							return nil
 						end
@@ -433,21 +431,9 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 						if x0 >= -E and x1 > E then
 							return nil -- east of the axis: made as a west one's twin
 						end
-						return (twin(kind, look, x0, h0, z0, x1, h1, z1))
+						return (twin(KIND.wall, look, x0, h0, z0, x1, h1, z1))
 					end
-					if run.kind == "rail" then
-						-- a gap to drop through in the middle of a long side: the one nearer the station on odd
-						-- storeys, the far one on even storeys
-						if dir == 1 and ((storey % 2 == 1) == (run.out == 1)) then
-							local m = (p0 + p1) / 2
-							piece(p0, m - 2, y, y + RAIL, KIND.rail)
-							piece(m + 2, p1, y, y + RAIL, KIND.rail)
-						else
-							piece(p0, p1, y, y + RAIL, KIND.rail)
-						end
-						continue
-					end
-					local h0 = if run.kind == "outer" then y - 1 else y
+					local h0 = if run.kind == "outer" or (run.kind == "core" and storey > 0) then y - 1 else y
 					local h1 = if run.kind == "outer" then (if storey == FLOORS - 1 then TOP + 1 else top) else top
 					local centres: { number } = {}
 					for _, k in run.doors do
@@ -463,39 +449,15 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 					table.sort(centres)
 					local cursor = p0
 					local half = Annex.DOOR_WIDTH / 2
-					-- a full-height piece; an outer one is remembered for its windows
-					local function full(a: number, b: number): number?
-						local i = piece(a, b, h0, h1, KIND.wall)
-						if i ~= nil and run.kind == "outer" then
-							local face = if dir == 1
-								then (if s > 0 then "+z" else "-z")
-								else (if s > 0 then "+x" else "-x")
-							local plane = if s > 0 then w1 else w0
-							local lo, hi = a, b
-							if dir == 1 and b > E then
-								hi = math.min(b, 0) -- across the axis: its west half (the east is the mirror)
-							end
-							table.insert(outers, {
-								box = i,
-								twin = if dir == 1 and b > E then i else i + 1,
-								face = face,
-								plane = plane,
-								dir = dir,
-								a = lo,
-								b = hi,
-								storey = storey,
-							})
-						end
-						return i
-					end
+					local named = storey == FLOORS - 1 and dir == 2 and line == 0
 					for _, m in centres do
-						local first = full(cursor, m - half)
-						if first ~= nil and nameBox == nil and storey == FLOORS - 1 and dir == 2 and line == 0 then
-							nameBox = first
+						local i = piece(cursor, m - half, h0, h1)
+						if named and nameBox == nil then
+							nameBox = i
 						end
-						piece(m - half, m + half, y + DOOR, h1, KIND.wall)
+						piece(m - half, m + half, y + DOOR, h1)
 						if h0 < y then
-							piece(m - half, m + half, h0, y, KIND.wall) -- the threshold over the slab's edge
+							piece(m - half, m + half, h0, y) -- the threshold over the slab's edge
 						end
 						-- a waypoint either side (the mirror's made with it; one on the axis once)
 						local off = 2.6 + (w1 - w0) / 2
@@ -507,9 +469,9 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 						end
 						cursor = m + half
 					end
-					local rest = full(cursor, p1)
-					if rest ~= nil and nameBox == nil and storey == FLOORS - 1 and dir == 2 and line == 0 then
-						nameBox = rest
+					local i = piece(cursor, p1, h0, h1)
+					if named and nameBox == nil then
+						nameBox = i
 					end
 				end
 			end
@@ -522,13 +484,60 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 				end
 			end
 		end
+		-- the parapets round the atrium: low cover, cut round every wall of the storey that stands in their way, with
+		-- a gap to drop through in the middle of a long side (the far side on odd storeys, the near on even ones)
+		local last = #kinds
+		for _, p in parapets do
+			local alongX = p[3] - p[1] > p[4] - p[2]
+			local lo, hi = if alongX then p[1] else p[2], if alongX then p[3] else p[4]
+			local cuts: { { number } } = {}
+			for i = first, last do
+				local k = (i - 1) * 6
+				local bx0, bz0, bx1, bz1 = boxes[k + 1], boxes[k + 3], boxes[k + 4], boxes[k + 6]
+				if bx0 < p[3] - E and bx1 > p[1] + E and bz0 < p[4] - E and bz1 > p[2] + E then
+					table.insert(cuts, if alongX then { bx0, bx1 } else { bz0, bz1 })
+				end
+			end
+			if alongX then
+				local far = p[2] < (Z(4) + Z(6)) / 2
+				if far == (storey % 2 == 1) then
+					local m = (lo + hi) / 2
+					table.insert(cuts, { m - 2, m + 2 })
+				end
+			end
+			table.sort(cuts, function(u: { number }, v: { number }): boolean
+				return u[1] < v[1]
+			end)
+			local cursor = lo
+			local function emit(a: number, b: number)
+				if b - a < 1 then
+					return
+				end
+				local x0, z0, x1, z1 = p[1], p[2], p[3], p[4]
+				if alongX then
+					x0, x1 = a, b
+				else
+					z0, z1 = a, b
+				end
+				if x0 >= -E and x1 > E then
+					return -- the twin of a west one
+				end
+				twin(KIND.cover, "parapet", x0, y, z0, x1, y + COVER, z1)
+			end
+			for _, cut in cuts do
+				emit(cursor, cut[1])
+				cursor = math.max(cursor, cut[2])
+			end
+			emit(cursor, hi)
+		end
 	end
 
 	-- THE STAIR CORES (written for the west one; the east is its mirror)
 	local RUN = Annex.RUN
 	local STEPS = 28
-	local zFar, zMid, zNear = Z(CORE_ROW + 1), (Z(CORE_ROW + 1) + Z(CORE_ROW)) / 2, Z(CORE_ROW)
-	local x0, x1 = X(CORE_COLS[1]), X(CORE_COLS[1] + 3)
+	-- (inside the core's walls: they stand a stud inside its cells)
+	local zFar, zMid, zNear = Z(CORE_ROW + 1) + 1, (Z(CORE_ROW + 1) + Z(CORE_ROW)) / 2, Z(CORE_ROW) - 1
+	local x0, x1 = X(CORE_COLS[1]) + 1, X(CORE_COLS[1] + 3) - 1
 	local cx = (x0 + x1) / 2
 	local reach = (RUN / 2 + (x1 - x0) / 2) / 2 -- from the middle of the core to the middle of a landing
 	for f = 0, FLOORS - 2 do
@@ -557,7 +566,10 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 			-- solid down to the floor, the others are slabs in the air
 			local xa = cx - dir * RUN / 2 + dir * run * k
 			local stepTop = y0 + k * rise
-			twin(KIND.step, "step", xa, if f == 0 then 0 else stepTop - 1, za, xa + dir * run, stepTop, zb)
+			-- (held inside the ramp's own rectangle, against the sums' rounding)
+			local a0 = math.max(math.min(xa, xa + dir * run), cx - RUN / 2)
+			local a1 = math.min(math.max(xa, xa + dir * run), cx + RUN / 2)
+			twin(KIND.step, "step", a0, if f == 0 then 0 else stepTop - 1, za, a1, stepTop, zb)
 		end
 		-- the landing at the head, across both strips: the foot of the next flight too
 		local la, lb = cx + dir * RUN / 2, if dir > 0 then x1 else x0
@@ -573,9 +585,12 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 		lamp(b, 28, 1.0, "cold")
 	end
 
+	local fittings = 0
 	-- THE ROOMS' FURNITURE: at each inner corner of a room (a grid point whose four cells are all that room), in
-	-- turn a desk, a filing cabinet, a desk the other way round; one on the axis is a desk across it. A strip light
-	-- under the ceiling of each room of four cells or more.
+	-- turn a desk, a bank of filing cabinets (tall, 6 long), a desk the other way round, cabinets the other way round;
+	-- one on the axis is a desk across it. A desk is 5 by
+	-- 3: wider than a crouched body every way, so it hides one from straight out whichever face it is behind. A
+	-- strip fitting under the ceiling of each room of six cells or more, one in three of them still working.
 	for storey = 0, FLOORS - 1 do
 		local y = storey * H
 		local n = 0
@@ -602,33 +617,48 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 				end
 				local px, pz = X(c), Z(r)
 				if c == MID then
-					twin(KIND.cover, "desk", -2, y, pz - 1, 2, y + COVER, pz + 1)
+					twin(KIND.cover, "desk", -2.5, y, pz - 1.5, 2.5, y + COVER, pz + 1.5)
 					continue
 				end
 				n += 1
-				local pick = n % 3
+				local pick = n % 4
 				if pick == 1 then
-					twin(KIND.cover, "desk", px - 2, y, pz - 1, px + 2, y + COVER, pz + 1)
+					twin(KIND.cover, "desk", px - 2.5, y, pz - 1.5, px + 2.5, y + COVER, pz + 1.5)
 				elseif pick == 2 then
-					twin(KIND.prop, "cabinet", px - 1, y, pz - 1, px + 1, y + 7, pz + 1)
+					twin(KIND.prop, "cabinet", px - 1, y, pz - 3, px + 1, y + 7, pz + 3)
+				elseif pick == 3 then
+					twin(KIND.cover, "desk", px - 1.5, y, pz - 2.5, px + 1.5, y + COVER, pz + 2.5)
 				else
-					twin(KIND.cover, "desk", px - 1, y, pz - 2, px + 1, y + COVER, pz + 2)
+					twin(KIND.prop, "cabinet", px - 3, y, pz - 1, px + 3, y + 7, pz + 1)
 				end
-				if not lit[ch] and (size[ch] or 0) >= 4 then
+				if not lit[ch] and (size[ch] or 0) >= 6 then
+					-- (abandoned like the station: one fitting in three still works, dimly; the rest are dead)
 					lit[ch] = true
+					fittings += 1
 					local ceiling = y + ceilingOf(storey)
-					local a, b =
-						twin(KIND.prop, "ceiling_light", px - 3, ceiling - 0.4, pz - 0.4, px + 3, ceiling, pz + 0.4)
-					local tone = if storey % 2 == 0 then "tired" else "cold"
-					lamp(a, 26, 0.9, tone)
-					lamp(b, 26, 0.9, tone)
+					local working = fittings % 3 == 1
+					local a, b = twin(
+						KIND.prop,
+						if working then "ceiling_light" else "ceiling_dead",
+						px - 3,
+						ceiling - 0.4,
+						pz - 0.4,
+						px + 3,
+						ceiling,
+						pz + 0.4
+					)
+					if working then
+						local tone = if storey % 2 == 0 then "tired" else "cold"
+						lamp(a, 30, 0.9, tone)
+						lamp(b, 30, 0.9, tone)
+					end
 				end
 			end
 		end
 	end
 
-	-- THE WALKWAYS: floor, walls with a band of glass, roof; a strip light inside; a waypoint either side of the
-	-- station's doorway (the annex's is with its wall's)
+	-- THE WALKWAYS: a floor, walls on it with a band of glass, a roof on them; a strip light inside; a waypoint either
+	-- side of the station's doorway (the annex's is with its wall's)
 	for _, b in bridges do
 		if b.side > 0 then
 			continue -- made as the west one's twin
@@ -638,44 +668,15 @@ function Annex.add(plan: Into, LOOK: { [string]: number })
 		twin(KIND.slab, `floor{b.level}`, b.x0 - 1, y - 1, b.z0, b.x1 + 1, y, b.z1)
 		twin(KIND.slab, "roof", b.x0 - 1, roof, b.z0, b.x1 + 1, roof + 1, b.z1)
 		for _, w in { { b.x0 - 1, b.x0 }, { b.x1, b.x1 + 1 } } do
-			twin(KIND.wall, "shell", w[1], y - 1, b.z0, w[2], y + 3, b.z1)
+			twin(KIND.wall, "shell", w[1], y, b.z0, w[2], y + 3, b.z1)
 			twin(KIND.wall, "glass", w[1], y + 3, b.z0, w[2], y + 7, b.z1)
-			twin(KIND.wall, "shell", w[1], y + 7, b.z0, w[2], roof + 1, b.z1)
+			twin(KIND.wall, "shell", w[1], y + 7, b.z0, w[2], roof, b.z1)
 		end
 		local mx, mz = (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2
 		local l1, l2 = twin(KIND.prop, "ceiling_light", mx - 0.4, roof - 0.4, mz - 3, mx + 0.4, roof, mz + 3)
 		lamp(l1, 20, 0.8, "cold")
 		lamp(l2, 20, 0.8, "cold")
 		doorway(b.level, b.door, -Arena.HALF + 2.6, b.door, -Arena.HALF - 3.6)
-	end
-
-	-- THE WINDOWS, from outside: a dark pane on the outer walls in the middle of each cell's width, on every
-	-- storey (paint on the wall a ball stops on: the wall is whole, as the station's boarded windows are)
-	local function mark(box: number, face: string, at: { number }, w: number, h: number, tone: string)
-		table.insert(plan.marks, { box = box, face = face, at = at, w = w, h = h, tone = tone })
-	end
-	local twinFace = { ["+x"] = "-x", ["-x"] = "+x", ["+z"] = "+z", ["-z"] = "-z" }
-	for _, o in outers do
-		local y = o.storey * H + 7
-		local k0 = if o.dir == 1 then math.ceil(o.a / C + MID - 0.5) else math.ceil((Annex.SOUTH - o.b) / C - 0.5)
-		for k = k0, k0 + 20 do
-			local m = if o.dir == 1 then X(k) + C / 2 else Z(k) - C / 2
-			if m - 2.2 < o.a or m + 2.2 > o.b then
-				if (o.dir == 1 and m > o.b) or (o.dir == 2 and m < o.a) then
-					break
-				end
-				continue
-			end
-			if o.dir == 1 then
-				mark(o.box, o.face, { m, y, o.plane }, 4, 5, "pane")
-				if o.twin ~= o.box or m < -E then
-					mark(o.twin, o.face, { -m, y, o.plane }, 4, 5, "pane")
-				end
-			else
-				mark(o.box, o.face, { o.plane, y, m }, 4, 5, "pane")
-				mark(o.twin, twinFace[o.face], { -o.plane, y, m }, 4, 5, "pane")
-			end
-		end
 	end
 
 	-- THE NAME, on the annex's west and east walls under the roof

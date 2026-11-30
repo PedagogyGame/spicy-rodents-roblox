@@ -1,11 +1,14 @@
 --!strict
--- The paintball arena as data (checklist PB-5; decision D3): WBLW Channel 7 as ArenaData.build() returns it.
+-- The paintball arena as data (checklist PB-5; decision D3): WBLW Channel 7 as ArenaData.build() returns it, with
+-- the annex north of it and the walkways that join the two (decision D46).
 -- The contract's own spec (paintball_contract.spec.luau) runs Arena.check on it and pins the bones every lane
 -- relies on; this spec is the arena lane's: the fast ball test and walking surface give the reference's
 -- answers, the building is the same for both teams, a ball never leaves it, low cover is low cover, the stairs
 -- are stairs, the spawn rooms cannot be camped, and what can be seen from where is what was meant.
 local Arena = require("@shared/Minigames/Paintball/Arena")
 local ArenaData = require("@shared/Minigames/Paintball/ArenaData")
+local ArenaDataAnnex = require("@shared/Minigames/Paintball/ArenaDataAnnex")
+local ArenaDataAnnexCells = require("@shared/Minigames/Paintball/ArenaDataAnnexCells")
 local ArenaDataGreybox = require("@shared/Minigames/Paintball/ArenaDataGreybox")
 local ArenaDataPlan = require("@shared/Minigames/Paintball/ArenaDataPlan")
 local ArenaGrid = require("@shared/Minigames/Paintball/ArenaGrid")
@@ -13,6 +16,7 @@ local Body = require("@shared/Minigames/Paintball/Body")
 local Contract = require("@shared/Minigames/Paintball/Contract")
 local Hit = require("@shared/Minigames/Paintball/Hit")
 local LowCover = require("../../tools/games/paintball/arena/LowCover")
+local NavBuild = require("../../tools/games/paintball/arena/NavBuild")
 
 local R = Contract.Rules
 local H = Arena.FLOOR_HEIGHT
@@ -53,7 +57,8 @@ return function(t)
 		t.truthy(ok, table.concat(problems, "; "))
 		t.eq(#boxes, n * 6)
 		t.eq(#plan.looks, n)
-		t.truthy(n > 1000 and n < 2500, `{n} boxes`)
+		-- (the station some 1,880, the annex and its walkways some 1,000: D46)
+		t.truthy(n > 2500 and n < 3200, `{n} boxes`)
 		local again = ArenaData.build()
 		t.deepEq(again.boxes, arena.boxes)
 		t.deepEq(again.kinds, arena.kinds)
@@ -287,10 +292,32 @@ return function(t)
 			end
 		end
 		t.eq(missing, 0)
+		-- (a ball through a walkway's doorway in the north wall has no twin through the south wall: D46)
+		local function throughWalkway(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): boolean
+			for _, zw in { -Arena.HALF, Arena.HALF } do
+				if (z0 - zw) * (z1 - zw) < 0 then
+					local u = (zw - z0) / (z1 - z0)
+					local x, y = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+					for _, b in ArenaDataAnnex.BRIDGES do
+						if
+							math.abs(math.abs(x) - math.abs(b.door)) <= 3.5
+							and y >= b.level * H - 1
+							and y <= b.level * H + 9
+						then
+							return true
+						end
+					end
+				end
+			end
+			return false
+		end
 		local rnd = random(5)
 		for _ = 1, 3000 do
 			local x0, y0, z0 = rnd() * 120 - 60, rnd() * 70, rnd() * 120 - 60
 			local x1, y1, z1 = rnd() * 124 - 62, rnd() * 72 - 1, rnd() * 124 - 62
+			if throughWalkway(x0, y0, z0, x1, y1, z1) then
+				continue
+			end
 			local s, nx, ny, nz = arena.sweep(x0, y0, z0, x1, y1, z1)
 			local ts, tx, ty, tz = arena.sweep(-x0, y0, -z0, -x1, y1, -z1)
 			if s == nil or ts == nil then
@@ -309,18 +336,116 @@ return function(t)
 		end
 		for i = 1, #arena.ramps, 2 do
 			local a, b = arena.ramps[i], arena.ramps[i + 1]
-			t.deepEq(
-				{ b.minX, b.maxX, b.minZ, b.maxZ, b.y0, b.y1, b.dir },
-				{ -a.maxX, -a.minX, -a.maxZ, -a.minZ, a.y0, a.y1, -a.dir }
-			)
+			if NavBuild.northOf(a.maxZ) then
+				-- the annex's: mirrored in x
+				t.deepEq(
+					{ b.minX, b.maxX, b.minZ, b.maxZ, b.y0, b.y1, b.dir },
+					{ -a.maxX, -a.minX, a.minZ, a.maxZ, a.y0, a.y1, -a.dir }
+				)
+			else
+				t.deepEq(
+					{ b.minX, b.maxX, b.minZ, b.maxZ, b.y0, b.y1, b.dir },
+					{ -a.maxX, -a.minX, -a.maxZ, -a.minZ, a.y0, a.y1, -a.dir }
+				)
+			end
 		end
 	end)
+
+	t.test(
+		"D46: the annex is its own mirror, in the volume, from the owner's plan; the walkways go both ways",
+		function()
+			local function key(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): string
+				return string.format("%.3f %.3f %.3f %.3f %.3f %.3f", x0, y0, z0, x1, y1, z1)
+			end
+			-- the volumes the contract lists are the annex's and the walkways'
+			t.eq(#Arena.VOLUMES, 1 + #ArenaDataAnnex.VOLUMES)
+			for i, v in ArenaDataAnnex.VOLUMES do
+				local w = Arena.VOLUMES[i + 1]
+				for _, f in { "minX", "minY", "minZ", "maxX", "maxY", "maxZ" } do
+					t.near((v :: any)[f], (w :: any)[f], 1e-6, `volume {i + 1} {f}`)
+				end
+			end
+			t.near(Arena.EXTENT, -ArenaDataAnnex.rowZ(ArenaDataAnnexCells.ROWS) + 1, 1e-6)
+			-- the owner's grid in studs: 2.56 m at the template's own 3.571 studs a metre
+			t.near(ArenaDataAnnex.CELL, 2.56 * ArenaDataAnnexCells.STUDS_PER_M, 0.01)
+			t.eq(#ArenaDataAnnexCells.storeys, Arena.FLOORS)
+			-- every box north of the station is mirrored in x, and the annex has its share of the boxes
+			local have: { [string]: boolean } = {}
+			local north = 0
+			for i = 1, n do
+				have[key(box(i))] = true
+			end
+			for i = 1, n do
+				local x0, y0, z0, x1, y1, z1 = box(i)
+				if z1 <= -Arena.HALF - 1 + 1e-6 then
+					north += 1
+					t.truthy(have[key(-x1, y0, z0, -x0, y1, z1)], `annex box {i} has a mirror twin`)
+					t.truthy(
+						Arena.inVolume((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 2),
+						`annex box {i} is in the volume`
+					)
+				end
+			end
+			t.truthy(north > 800 and north < 1300, `{north} boxes in the annex and the walkways`)
+			-- the stem's far end is the farthest the volume reaches
+			t.truthy(Arena.inVolume(0, 1, -Arena.EXTENT + 1.5) and not Arena.inVolume(0, 1, -Arena.EXTENT - 0.5))
+			t.falsy(Arena.inVolume(-24, 5, -70), "under a walkway is outside")
+			t.truthy(Arena.inVolume(-24, 15, -70) and Arena.inVolume(24, 45, -70), "a walkway is inside")
+			-- each walkway: a doorway in the station's north wall on its storey, none on the others, and a body walks it
+			-- both ways, station to annex and back
+			for _, b in ArenaDataAnnex.BRIDGES do
+				local y = b.level * H
+				for level = 0, Arena.FLOORS - 1 do
+					-- (from just inside the wall: the second floor's equipment cases stand a stud and a half off it)
+					local shut =
+						arena.sweep(b.door, level * H + 3, -Arena.HALF + 0.5, b.door, level * H + 3, -Arena.HALF - 2)
+					t.eq(shut == nil, level % 2 == 1, `storey {level}: the north wall at x {b.door}`)
+				end
+				local route = {
+					{ b.door, -Arena.HALF + 3 },
+					{ b.door, (b.z0 + b.z1) / 2 },
+					{ b.annexDoor, (b.z0 + b.z1) / 2 },
+					{ b.annexDoor, ArenaDataAnnex.SOUTH - 4 },
+				}
+				for i = 1, #route - 1 do
+					local p, q = route[i], route[i + 1]
+					t.truthy(
+						NavBuild.walkable(arena.sweep, arena.ground, p[1], y, p[2], q[1], y, q[2]),
+						`walkway {b.door} on {b.level}, leg {i}`
+					)
+					t.truthy(
+						NavBuild.walkable(arena.sweep, arena.ground, q[1], y, q[2], p[1], y, p[2]),
+						`and back, leg {i}`
+					)
+				end
+				-- enclosed: from the middle of it, a ball any way but along it stops on the walkway itself
+				local mx, mz = (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2
+				for _, d in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 1, 1, 0.3 }, { -1, -1, -0.2 } } do
+					local s = arena.sweep(mx, y + 4, mz, mx + d[1] * 50, y + 4 + d[2] * 50, mz + d[3] * 50)
+					t.truthy(s ~= nil and s * 50 < 8, `a ball from walkway {b.door} on {b.level} stops on its own wall`)
+				end
+			end
+			-- the walkways are on every other floor: the first and the third
+			local levels: { [number]: number } = {}
+			for _, b in ArenaDataAnnex.BRIDGES do
+				levels[b.level] = (levels[b.level] or 0) + 1
+			end
+			t.deepEq(levels, { [1] = 2, [3] = 2 })
+		end
+	)
 
 	t.test("the volume is sealed: a ball never leaves it, by the gate, the windows, the shutter or the roof", function()
 		local rnd = random(99)
 		local tried = 0
 		while tried < 4000 do
 			local x, y, z = rnd() * 118 - 59, 0.5 + rnd() * 69, rnd() * 118 - 59
+			if tried % 2 == 1 then
+				-- (every other one in the annex or a walkway: the volume is sealed as one, D46)
+				local v = Arena.VOLUMES[2 + math.floor(rnd() * (#Arena.VOLUMES - 1))]
+				x = v.minX + 0.5 + rnd() * (v.maxX - v.minX - 1)
+				y = v.minY + 0.5 + rnd() * (v.maxY - v.minY - 1)
+				z = v.minZ + 0.5 + rnd() * (v.maxZ - v.minZ - 1)
+			end
 			if arena.sweep(x, y, z, x, y, z) == nil then
 				tried += 1
 				local yaw, pitch = rnd() * 2 * math.pi, (rnd() - 0.5) * 3
@@ -530,7 +655,8 @@ return function(t)
 	)
 
 	t.test("the stairs are stairs: two flights a storey, steps under every ramp, headroom all the way", function()
-		t.eq(#arena.ramps, 2 * (Arena.FLOORS - 1))
+		-- (two cores in the station and two in the annex, D46)
+		t.eq(#arena.ramps, 4 * (Arena.FLOORS - 1))
 		local steps = 0
 		for i = 1, n do
 			if kinds[i] == KIND.step then
@@ -575,18 +701,22 @@ return function(t)
 			-- the landing at its head is a floor, with the next flight's foot beside it
 			t.eq(arena.ground(to, r.y1, zc), r.y1)
 		end
-		-- climbing one core from the ground to the top storey: four flights, three turns on a landing
-		local feet: { [number]: Arena.NavNode } = {}
-		local heads: { [number]: Arena.NavNode } = {}
-		for _, l in arena.links do
-			local a, b = arena.nodes[l.a], arena.nodes[l.b]
-			if l.kind == "stair" and a.z < 0 then
-				feet[a.floor], heads[b.floor] = a, b
+		-- climbing one core from the ground to the top storey: four flights, three turns on a landing (the
+		-- station's north core, and the annex's west one)
+		for _, core in { "north", "annex" } do
+			local feet: { [number]: Arena.NavNode } = {}
+			local heads: { [number]: Arena.NavNode } = {}
+			for _, l in arena.links do
+				local a, b = arena.nodes[l.a], arena.nodes[l.b]
+				local ours = if core == "north" then a.z < 0 and a.z > -Arena.HALF else a.z < -Arena.HALF and a.x < 0
+				if l.kind == "stair" and ours then
+					feet[a.floor], heads[b.floor] = a, b
+				end
 			end
-		end
-		for f = 1, Arena.FLOORS - 2 do
-			local gap = math.sqrt((feet[f].x - heads[f].x) ^ 2 + (feet[f].z - heads[f].z) ^ 2)
-			t.truthy(gap <= 4.01, `the north core's turn on storey {f} is {gap} studs`)
+			for f = 1, Arena.FLOORS - 2 do
+				local gap = math.sqrt((feet[f].x - heads[f].x) ^ 2 + (feet[f].z - heads[f].z) ^ 2)
+				t.truthy(gap <= 4.01, `the {core} core's turn on storey {f} is {gap} studs`)
+			end
 		end
 	end)
 

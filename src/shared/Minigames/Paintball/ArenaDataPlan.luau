@@ -1584,7 +1584,21 @@ function Plan.build(): Plan
 				wallMark("+x", -half, z - 0.5, z + 0.5, c - ({ 4.4, 6, 3, 5.2, 3.6, 5.8 })[i], c, "streak")
 				wallMark("+x", -half, z - 1.4, z + 1.6, c - 1.1, c, "damp")
 			end
-			wallMark("+z", -half, -half, half, y, y + 0.5, "dust")
+			-- (along the north wall, broken by the walkways' doorways on their storeys, and so in the south too)
+			local from = -half
+			for _, b in Annex.BRIDGES do
+				if b.level == level and b.door < 0 then
+					wallMark("+z", -half, from, b.door - Annex.DOOR_WIDTH / 2, y, y + 0.5, "dust")
+					from = b.door + Annex.DOOR_WIDTH / 2
+				end
+			end
+			for _, b in Annex.BRIDGES do
+				if b.level == level and b.door > 0 then
+					wallMark("+z", -half, from, b.door - Annex.DOOR_WIDTH / 2, y, y + 0.5, "dust")
+					from = b.door + Annex.DOOR_WIDTH / 2
+				end
+			end
+			wallMark("+z", -half, from, half, y, y + 0.5, "dust")
 			wallMark("+x", -half, -half, half, y, y + 0.5, "dust")
 			papers(y, {
 				{ -28.6, -6.2 },

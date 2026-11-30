@@ -12,6 +12,8 @@
 --           the slab in which the best hit lies.
 --   ground  a 2D grid of columns, each listing the boxes and ramps over it; the reference's own
 --           comparisons on that short list.
+-- The grid is laid over the bounds of every box: the station and (decision D46) the annex north of it with its
+-- walkways, some 43 x 19 x 59 cells.
 -- A question that leaves the grid (the lobby, a ball past the roof) is clamped to it: nothing solid is
 -- outside, because the grid is laid over the bounds of every box. So the walk only steps through the slabs
 -- that lie over the grid (a segment a million studs long walks the same few dozen), and one that misses the

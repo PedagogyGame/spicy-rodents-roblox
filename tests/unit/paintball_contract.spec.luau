@@ -1049,7 +1049,7 @@ return function(t)
 				table.insert(stairs, link)
 			end
 		end
-		t.eq(#stairs, 2 * (Arena.FLOORS - 1))
+		t.eq(#stairs, 4 * (Arena.FLOORS - 1)) -- the station's two cores and the annex's two (D46)
 		for _, link in stairs do
 			local head = arena.nodes[link.b]
 			if head.floor < Arena.FLOORS - 1 then
