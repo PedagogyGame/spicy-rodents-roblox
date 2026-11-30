@@ -1,9 +1,10 @@
 --!strict
 -- ReplicatedStorage.Shared.Minigames.Paintball.Arena
 -- The arena interface of the paintball contract (brief v2 §13; checklist PB-5): what the five-storey
--- TV station IS to every piece of code. FROZEN: no lane edits this file. The arena lane fills in
--- ArenaData.build() beside this file, which returns the `Arena` described here; everybody else only
--- reads it.
+-- TV station IS to every piece of code. FROZEN: no lane edits this file (decision D46 opened it to the arena
+-- lane once, to add the annex compatibly: VOLUMES and EXTENT, and inVolume and check over all of them). The
+-- arena lane fills in ArenaData.build() beside this file, which returns the `Arena` described here;
+-- everybody else only reads it.
 --
 -- THE FRAME. Every paintball position on the wire, in the match, in the bots and in the collision data
 -- is in the ARENA FRAME: the origin is the middle of the ground floor of the arena volume, +y is up,
@@ -15,11 +16,16 @@
 -- toSite / ofSite convert a point; placeOf(site place) is the arena's Place from the site's Place, which
 -- is what the server (ServerGame.Ctx.place), the client (ClientGame.Ctx.place, or the `place` handed
 -- to ClientGame.watch) and the bake (kit.place) each hold: nobody sends the arena's place.
--- The arena volume is x, z in [-HALF, HALF], y in [0, HEIGHT]; the lobby annex with the pass desk lies
--- outside it on the +z side (z 60..90). Only the code that touches Instances converts, with toWorld /
--- toLocal / dirToWorld / dirToLocal / yawToWorld below; pure code never sees a world coordinate.
+-- The arena volume is the station's, x, z in [-HALF, HALF], y in [0, HEIGHT], and (decision D46) the
+-- second building's north of it with the four walkways that join the two on the first and third floors:
+-- VOLUMES lists them all (the station first), inVolume asks all of them. The lobby annex with the pass desk
+-- lies outside it on the +z side (z 60..90). Only the code that touches Instances converts, with toWorld /
+-- toLocal / dirToWorld / dirToLocal / yawToWorld below; pure code never sees a world coordinate. A position
+-- in the volume is never more than EXTENT studs from the origin along x or z (the annex's far wall): what
+-- the wire's position range must hold.
 --
--- THE VOLUME IS SEALED. No walkable opening joins the lobby and the arena, and no window is open: a
+-- THE VOLUME IS SEALED (the station, the annex and the walkways as one: the walkways are enclosed, and the
+-- annex opens only onto them). No walkable opening joins the lobby and the arena, and no window is open: a
 -- ball never leaves the volume, and a body gets in only by the framework's prompt (GATE: the server
 -- puts it in its team's spawn room) and out only by Leave, by stepping into an `exits` room, or by
 -- being taken out. Nobody who is not in the match is meant to be inside it, and the server makes that
@@ -72,7 +78,9 @@
 -- faster ones (a grid) that return the same answers as the reference; consumers always call
 -- arena.sweep / arena.ground and never scan `boxes` themselves.
 --
--- RULES OF THE BUILDING (Arena.check enforces what it can; every arena must pass it):
+-- RULES OF THE BUILDING (Arena.check enforces what it can; every arena must pass it). They are the station's;
+-- the annex keeps the storeys, the heights, the stairs going on up and the headroom, and the spawn rooms stay
+-- in the station (the atrium, SPAWN_REACH and ATRIUM_SIDE are the station's):
 --   * five floors FLOOR_HEIGHT apart, an atrium open from the ground to the roof, at least two stair
 --     flights between each pair of neighbouring floors (decision D3: one is a choke point);
 --   * THE STAIRS GO ON UP: the head of every flight is within STAIR_GAP of the foot of a flight to
@@ -98,7 +106,8 @@
 --     beside the atrium (within ATRIUM + ATRIUM_SIDE of the building's axis) of EVERY storey is at
 --     most SPAWN_REACH studs along the links: under six seconds at a sprint.
 -- Interface: types Place, SitePlace, Spawn, Ramp, Room, NavNode, NavLink, Cover, Parts, Arena; constants;
---   PLACE, ORIGIN, DESK, GATE, MODEL, MONITOR, CURTAIN; toWorld, toLocal, dirToWorld, dirToLocal, yawToWorld,
+--   PLACE, ORIGIN, DESK, GATE, MODEL, MONITOR, CURTAIN, VOLUMES, EXTENT; toWorld, toLocal, dirToWorld,
+--   dirToLocal, yawToWorld,
 --   yawToLocal, fromSite, placeOf(site) -> Place, toSite(x, y, z) -> (X, Y, D), ofSite(X, Y, D) -> (x, y, z);
 --   inVolume(x, y, z, margin?) -> boolean; sweepBoxes, groundAt, rampHeight, inRoom(room, x, y, z,
 --   margin?); clearPath(sweep, x0, z0, x1, z1, h) -> boolean; finish(parts) -> Arena; check(arena,
@@ -208,6 +217,25 @@ Arena.STAIR_GAP = 12 -- the head of a flight is within this of the foot of a fli
 Arena.AUDIENCE_MARGIN = 40 -- studs round the arena volume inside which a player is in the audience
 Arena.KIND = table.freeze({ slab = 1, wall = 2, pillar = 3, cover = 4, rail = 5, step = 6, prop = 7 })
 
+-- THE VOLUME (decision D46): the station's air, then the annex's (ArenaDataAnnex: its bar along the station's north
+-- face, its stem running north, on the owner's 9.14-stud grid) and the four walkways' (the first and third floors,
+-- x 19.5 to 28.5 either side of the axis, from the annex's south wall to the station's north wall). The arena
+-- spec pins these to ArenaDataAnnex.VOLUMES.
+local function volume(minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number): Room
+	return table.freeze({ minX = minX, minY = minY, minZ = minZ, maxX = maxX, maxY = maxY, maxZ = maxZ })
+end
+local CELL = 9.14
+Arena.VOLUMES = table.freeze({
+	volume(-60, 0, -60, 60, 70, 60), -- the station
+	volume((0 - 9) * CELL, 0, -79 - 4 * CELL, (18 - 9) * CELL, 70, -79), -- the annex's bar
+	volume((6 - 9) * CELL, 0, -79 - 10 * CELL, (12 - 9) * CELL, 70, -79 - 4 * CELL), -- its stem
+	volume(-28.5, 14, -78, -19.5, 24, -61), -- the walkways, first floor
+	volume(19.5, 14, -78, 28.5, 24, -61),
+	volume(-28.5, 42, -78, -19.5, 52, -61), -- third floor
+	volume(19.5, 42, -78, 28.5, 52, -61),
+}) :: { Room }
+Arena.EXTENT = 79 + 10 * CELL + 1 -- the annex's far outer wall: 172.4 studs north of the origin
+
 -- The arena_origin anchor of f3_tv_station in the site's frame (data/expansion.json: at [0, 0, 15]).
 Arena.ORIGIN = table.freeze({ x = 0, y = 0, d = 15 })
 -- Where that puts the arena in the world as the data stands (generated/Expansion `world`): the default
@@ -283,11 +311,22 @@ function Arena.ofSite(X: number, Y: number, D: number): (number, number, number)
 	return X - Arena.ORIGIN.x, Y - Arena.ORIGIN.y, Arena.ORIGIN.d - D
 end
 
--- Is a point inside the arena volume, grown by `margin` studs on every side?
+-- Is a point inside the arena volume (any of VOLUMES), grown by `margin` studs on every side?
 function Arena.inVolume(x: number, y: number, z: number, margin: number?): boolean
 	local m = margin or 0
-	local edge = Arena.HALF + m
-	return x >= -edge and x <= edge and z >= -edge and z <= edge and y >= -m and y <= Arena.HEIGHT + m
+	for _, v in Arena.VOLUMES do
+		if
+			x >= v.minX - m
+			and x <= v.maxX + m
+			and z >= v.minZ - m
+			and z <= v.maxZ + m
+			and y >= v.minY - m
+			and y <= v.maxY + m
+		then
+			return true
+		end
+	end
+	return false
 end
 
 -- REFERENCE ball test: the first of `boxes` the segment enters (linear scan).
@@ -440,7 +479,6 @@ function Arena.check(arena: Arena, teamMax: number): (boolean, { string })
 	if #kinds ~= n then
 		fail(`{#kinds} kinds for {n} boxes`)
 	end
-	local edge = Arena.HALF + 2
 	local rails: { [number]: number } = {}
 	for i = 1, n do
 		local k = (i - 1) * 6
@@ -448,8 +486,25 @@ function Arena.check(arena: Arena, teamMax: number): (boolean, { string })
 			boxes[k + 1], boxes[k + 2], boxes[k + 3], boxes[k + 4], boxes[k + 5], boxes[k + 6]
 		if not (x0 < x1 and y0 < y1 and z0 < z1) then
 			fail(`box {i} is empty or inside out`)
-		elseif x0 < -edge or x1 > edge or z0 < -edge or z1 > edge or y0 < -2 or y1 > Arena.HEIGHT + 2 then
-			fail(`box {i} is outside the arena volume`)
+		else
+			-- inside one of the volumes, grown by 2 (outer walls stand outside the air they close)
+			local within = false
+			for _, v in Arena.VOLUMES do
+				if
+					x0 >= v.minX - 2
+					and x1 <= v.maxX + 2
+					and z0 >= v.minZ - 2
+					and z1 <= v.maxZ + 2
+					and y0 >= v.minY - 2
+					and y1 <= v.maxY + 2
+				then
+					within = true
+					break
+				end
+			end
+			if not within then
+				fail(`box {i} is outside the arena volume`)
+			end
 		end
 		local kind = kinds[i]
 		if kind == nil or kind < 1 or kind > 7 or kind % 1 ~= 0 then
@@ -496,7 +551,7 @@ function Arena.check(arena: Arena, teamMax: number): (boolean, { string })
 		end
 	end
 	local lobby = arena.lobby
-	if math.abs(lobby.x) <= Arena.HALF and math.abs(lobby.z) <= Arena.HALF then
+	if Arena.inVolume(lobby.x, lobby.y + 1, lobby.z) then
 		fail("the lobby point is inside the arena volume")
 	end
 	-- the navigation graph

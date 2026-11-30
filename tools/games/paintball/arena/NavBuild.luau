@@ -26,15 +26,19 @@
 --           the piece. A tall spot is kept only if it hides a standing body from at least ARC of the standing
 --           shooters on a fan of FAN degrees either side of (nx, nz), 8 to 20 studs out (fan(): a spot at the end
 --           of a thin pillar shelters along one line only). Spots nearer than THIN to one already taken are dropped.
--- THE GRAPH IS THE SAME FOR BOTH TEAMS. The building is turned half round on itself (ArenaDataPlan), and so is
--- this: every node is made with its twin at (-x, -z) (the next id), every link with the twin link, every cover
--- spot with its twin looking the other way, so the order the builder works in cannot make one team's bots
--- hide or flank better than the other's. No node is within EXIT_CLEAR of the way out or of its twin.
+-- THE GRAPH IS THE SAME FOR BOTH TEAMS. The station is turned half round on itself (ArenaDataPlan), and so is
+-- this: every node in it is made with its twin at (-x, -z) (the next id), every link with the twin link, every
+-- cover spot with its twin looking the other way, so the order the builder works in cannot make one team's bots
+-- hide or flank better than the other's. The annex and its walkways (decision D46: everything north of the
+-- station's north wall, ArenaDataAnnex) are their own mirror, and so is their graph: a node there has its twin at
+-- (-x, z). A link from the station onto a walkway has no twin of its own: each walkway's doorway is in the plan
+-- with its mirror's. No node is within EXIT_CLEAR of the way out or of its twin.
 -- Whatever cannot be walked to from team 1's spawn room is left out, so the graph is in one piece. Every
 -- coordinate is rounded to four places, so the baked file reads back exactly.
 -- Pure. Interface: build(plan, sweep, ground) -> (nodes, links, cover); compute() -> the same for the plan as it
 --   stands; text(nodes, links, cover) -> the baked file's text; STEP, GAP, CLOSE, REACH, DEGREE, THIN,
---   OFF, OFF_LOW, WIDTH, FAN, ARC, EXIT_CLEAR; standable(sweep, ground, x, y, z) -> y?; walkable(sweep, ground, ax,
+--   OFF, OFF_LOW, WIDTH, FAN, ARC, EXIT_CLEAR; GRID (the mending walk's: a stud a cell over the whole volume);
+--   northOf(z), twin(x, z) -> (x, z), inCore(ramps, x, z); standable(sweep, ground, x, y, z) -> y?; walkable(sweep, ground, ax,
 --   ay, az, bx, by, bz) -> boolean; fan(sweep, ground, x, y, z, nx, nz) -> (hidden, of): how many of the standing
 --   shooters on the fan about a spot cannot tag a standing body on it, of how many could stand there
 
@@ -63,6 +67,40 @@ Nav.SNAP = 3 -- a node this near a corner of a mended walk serves as that corner
 
 local function round(v: number): number
 	return math.floor(v * 1e4 + 0.5) / 1e4
+end
+
+-- North of the station's north wall: the annex and the walkways, mirrored in x (the station is turned half round)
+function Nav.northOf(z: number): boolean
+	return z < -Arena.HALF - 0.5
+end
+
+-- A point's twin: (-x, -z) in the station, (-x, z) in the annex
+function Nav.twin(x: number, z: number): (number, number)
+	if Nav.northOf(z) then
+		return 0 - x, z
+	end
+	return 0 - x, 0 - z
+end
+
+-- The mending walk's grid: one cell a stud over the whole volume (the station and the annex)
+local GX0, GZ0 = -Arena.HALF - 24, -Arena.HALF - 112
+local SX, SZ = 2 * (Arena.HALF + 24), 2 * Arena.HALF + 112
+Nav.GRID = table.freeze({ x0 = GX0, z0 = GZ0, sx = SX, sz = SZ })
+
+-- Is (x, z) inside a stair core (the station's, or one of the annex's: its flights' rectangles and landings)?
+function Nav.inCore(ramps: { Arena.Ramp }, x: number, z: number): boolean
+	if math.abs(x) < Arena.ATRIUM + 1 and math.abs(z) > 21 and math.abs(z) < 31 then
+		return true
+	end
+	for _, r in ramps do
+		if Nav.northOf(r.maxZ) then
+			local mx = (r.minX + r.maxX) / 2
+			if x > mx - 14.71 and x < mx + 14.71 and z > r.minZ - 1 and z < r.maxZ + 1 then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- Can a body stand with its feet at (x, about y, z)? The height of the floor there, or nil.
@@ -253,10 +291,11 @@ function Nav.build(
 	): number
 		x, y, z = round(x), round(y), round(z)
 		local id = one(x, y, z, floor, kind)
-		if x == 0 and z == 0 then
+		local tx, tz = Nav.twin(x, z)
+		if tx == x and tz == z then
 			twinOf[id] = id
 		else
-			local twin = one(0 - x, y, 0 - z, floor, kind)
+			local twin = one(tx, y, tz, floor, kind)
 			twinOf[id], twinOf[twin] = twin, id
 		end
 		return id
@@ -264,9 +303,10 @@ function Nav.build(
 	local function pairKey(a: number, b: number): number
 		return math.min(a, b) * 65536 + math.max(a, b)
 	end
-	-- a link, and its twin
+	-- a link, and its twin (none for a link from the station onto a walkway: see the header)
 	local function link(a: number, b: number, kind: "walk" | "stair")
-		for pass = 1, 2 do
+		local passes = if Nav.northOf(nodes[a].z) == Nav.northOf(nodes[b].z) then 2 else 1
+		for pass = 1, passes do
 			local p, q = if pass == 1 then a else twinOf[a], if pass == 1 then b else twinOf[b]
 			if p ~= q and not linked[pairKey(p, q)] then
 				local np, nq = nodes[p], nodes[q]
@@ -305,7 +345,7 @@ function Nav.build(
 		return nil
 	end
 	local function inCore(x: number, z: number): boolean
-		return math.abs(x) < Arena.ATRIUM + 1 and math.abs(z) > 21 and math.abs(z) < 31
+		return Nav.inCore(plan.ramps, x, z)
 	end
 
 	-- the node at a point of a storey: one already within `apart` of it, or a new one where a body can stand
@@ -343,13 +383,15 @@ function Nav.build(
 	-- (the plan lists each flight, then its twin: the twin's nodes are the first one's twins)
 	for i = 1, #plan.flights, 2 do
 		local fl = plan.flights[i]
-		feet[i] = add(-fl.dir * END, fl.f * H, fl.z, fl.f, "stair")
-		heads[i] = add(fl.dir * END, (fl.f + 1) * H, fl.z, fl.f + 1, "stair")
+		local fx, reach = fl.x or 0, fl.reach or END
+		feet[i] = add(fx - fl.dir * reach, fl.f * H, fl.z, fl.f, "stair")
+		heads[i] = add(fx + fl.dir * reach, (fl.f + 1) * H, fl.z, fl.f + 1, "stair")
 		feet[i + 1], heads[i + 1] = twinOf[feet[i]], twinOf[heads[i]]
 		local twin = plan.flights[i + 1]
 		local foot = nodes[feet[i + 1]]
+		local tx = (twin.x or 0) - twin.dir * (twin.reach or END)
 		assert(
-			twin.f == fl.f and math.abs(foot.x + twin.dir * END) < 1e-6 and math.abs(foot.z - round(twin.z)) < 1e-6,
+			twin.f == fl.f and math.abs(foot.x - round(tx)) < 1e-6 and math.abs(foot.z - round(twin.z)) < 1e-6,
 			"NavBuild: the plan's flights come in twins"
 		)
 	end
@@ -364,7 +406,8 @@ function Nav.build(
 			end
 		end
 	end
-	-- the lattice, storey by storey from the north-west corner, then the holes in it
+	-- the lattice, storey by storey from the north-west corner, then the holes in it; then the annex's and the
+	-- walkways' (on a lattice that is its own mirror in x)
 	local reach = Arena.HALF - Nav.STEP / 2
 	for level = 0, Arena.FLOORS - 1 do
 		for x = -reach, reach, Nav.STEP do
@@ -378,6 +421,25 @@ function Nav.build(
 	for level = 0, Arena.FLOORS - 1 do
 		for x = -Arena.HALF + 2, Arena.HALF - 2, 2 do
 			for z = -Arena.HALF + 2, Arena.HALF - 2, 2 do
+				if not inCore(x, z) then
+					candidate(x, z, level, Nav.GAP)
+				end
+			end
+		end
+	end
+	local farZ = GZ0 + 1
+	for level = 0, Arena.FLOORS - 1 do
+		for x = -7 * Nav.STEP, 7 * Nav.STEP, Nav.STEP do
+			for z = -Arena.HALF - 4, farZ, -Nav.STEP do
+				if not inCore(x, z) then
+					candidate(x, z, level, Nav.CLOSE)
+				end
+			end
+		end
+	end
+	for level = 0, Arena.FLOORS - 1 do
+		for x = GX0 + 2, -GX0 - 2, 2 do
+			for z = -Arena.HALF - 2, farZ, -2 do
 				if not inCore(x, z) then
 					candidate(x, z, level, Nav.GAP)
 				end
@@ -420,7 +482,8 @@ function Nav.build(
 		local id = add(x, g, z, level, "cover")
 		table.insert(cover, { node = id, nx = nx, nz = nz, low = over })
 		if twinOf[id] ~= id then
-			table.insert(cover, { node = twinOf[id], nx = 0 - nx, nz = 0 - nz, low = over })
+			local tz = if Nav.northOf(z) then nz else 0 - nz
+			table.insert(cover, { node = twinOf[id], nx = 0 - nx, nz = tz, low = over })
 		end
 	end
 	local KIND = Arena.KIND
@@ -570,16 +633,15 @@ function Nav.build(
 	-- along the links is far longer than the walk between them (round a desk, when the links go round the
 	-- room). For both, the walk itself is found a stud at a time, pulled straight, and nodes are laid at its
 	-- corners.
-	local size = 2 * Arena.HALF
 	local cells: { [number]: number | false } = {}
 	local function cell(level: number, ix: number, iz: number): number?
-		if ix < 0 or ix >= size or iz < 0 or iz >= size then
+		if ix < 0 or ix >= SX or iz < 0 or iz >= SZ then
 			return nil
 		end
-		local k = (level * size + ix) * size + iz
+		local k = (level * SX + ix) * SZ + iz
 		local v = cells[k]
 		if v == nil then
-			v = floorAt(ix - Arena.HALF + 0.5, iz - Arena.HALF + 0.5, level) or false
+			v = floorAt(ix + GX0 + 0.5, iz + GZ0 + 0.5, level) or false
 			cells[k] = v
 		end
 		return if v then v else nil
@@ -587,19 +649,19 @@ function Nav.build(
 	local steps: { [number]: boolean } = {}
 	-- may a body step from cell k to its neighbour j (both standable)?
 	local function step(level: number, k: number, j: number): boolean
-		local key = (level * size * size + math.min(k, j)) * 4 + (if math.abs(k - j) == 1 then 1 else 2)
+		local key = (level * SX * SZ + math.min(k, j)) * 4 + (if math.abs(k - j) == 1 then 1 else 2)
 		local v = steps[key]
 		if v == nil then
-			local ix, iz, jx, jz = k // size, k % size, j // size, j % size
+			local ix, iz, jx, jz = k // SZ, k % SZ, j // SZ, j % SZ
 			v = Nav.walkable(
 				sweep,
 				ground,
-				ix - Arena.HALF + 0.5,
+				ix + GX0 + 0.5,
 				cell(level, ix, iz) :: number,
-				iz - Arena.HALF + 0.5,
-				jx - Arena.HALF + 0.5,
+				iz + GZ0 + 0.5,
+				jx + GX0 + 0.5,
 				cell(level, jx, jz) :: number,
-				jz - Arena.HALF + 0.5
+				jz + GZ0 + 0.5
 			)
 			steps[key] = v
 		end
@@ -617,16 +679,16 @@ function Nav.build(
 	): ({ { number } }?, number)
 		local n = nodes[from]
 		local level = n.floor
-		local sx, sz = math.floor(n.x + Arena.HALF), math.floor(n.z + Arena.HALF)
+		local sx, sz = math.floor(n.x - GX0), math.floor(n.z - GZ0)
 		local parent: { [number]: number } = {}
 		local queue: { number } = {}
 		local head = 1
 		for dx = -1, 1 do
 			for dz = -1, 1 do
 				local g = cell(level, sx + dx, sz + dz)
-				local cx, cz = sx + dx - Arena.HALF + 0.5, sz + dz - Arena.HALF + 0.5
+				local cx, cz = sx + dx + GX0 + 0.5, sz + dz + GZ0 + 0.5
 				if g ~= nil and Nav.walkable(sweep, ground, n.x, n.y, n.z, cx, g, cz) then
-					local k = (sx + dx) * size + sz + dz
+					local k = (sx + dx) * SZ + sz + dz
 					if parent[k] == nil then
 						parent[k] = -1
 						table.insert(queue, k)
@@ -637,28 +699,24 @@ function Nav.build(
 		while head <= #queue do
 			local k = queue[head]
 			head += 1
-			local ix, iz = k // size, k % size
-			local x, z = ix - Arena.HALF + 0.5, iz - Arena.HALF + 0.5
+			local ix, iz = k // SZ, k % SZ
+			local x, z = ix + GX0 + 0.5, iz + GZ0 + 0.5
 			local g = cell(level, ix, iz) :: number
 			local target = accept(x, g, z)
 			if target ~= nil then
 				local path: { { number } } = {}
 				local at = k
 				while at ~= -1 do
-					local px, pz = at // size, at % size
-					table.insert(
-						path,
-						1,
-						{ px - Arena.HALF + 0.5, cell(level, px, pz) :: number, pz - Arena.HALF + 0.5 }
-					)
+					local px, pz = at // SZ, at % SZ
+					table.insert(path, 1, { px + GX0 + 0.5, cell(level, px, pz) :: number, pz + GZ0 + 0.5 })
 					at = parent[at]
 				end
 				return path, target
 			end
 			for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 				local jx, jz = ix + d[1], iz + d[2]
-				local nx, nz = jx - Arena.HALF + 0.5, jz - Arena.HALF + 0.5
-				local j = jx * size + jz
+				local nx, nz = jx + GX0 + 0.5, jz + GZ0 + 0.5
+				local j = jx * SZ + jz
 				if nx >= x0 and nx <= x1 and nz >= z0 and nz <= z1 and parent[j] == nil then
 					if cell(level, jx, jz) ~= nil and step(level, k, j) then
 						parent[j] = k
@@ -772,7 +830,7 @@ function Nav.build(
 					end
 				end
 				return found
-			end, -Arena.HALF, -Arena.HALF, Arena.HALF, Arena.HALF)
+			end, GX0, GZ0, GX0 + SX, GZ0 + SZ)
 			if path == nil then
 				hopeless[id] = true
 				continue

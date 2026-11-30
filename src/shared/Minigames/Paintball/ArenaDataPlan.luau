@@ -32,6 +32,9 @@
 --   3  master control behind windows, the tape library's shelving, telecine, the audio booth.
 --   4  offices, the boardroom, the transmitter hall; the hanging half of the lighting rig under the
 --      glass roof.
+-- THE ANNEX (decision D46): a second building north of the station, the owner's office block, joined to it by
+-- enclosed walkways on the first and third floors (doorways in this building's north wall there). Its boxes come
+-- after the station's, from ArenaDataAnnex (which says how it is built); everything below holds for it too.
 -- HEIGHTS A BODY MEETS: every rail is exactly Arena.RAIL_HEIGHT and every piece of low cover exactly
 -- Arena.COVER_HEIGHT above what it stands on (a
 -- crouched body is hidden, a standing eye sees over) and NOTHING SOLID STANDS ON A LOW PIECE: what lies on
@@ -41,6 +44,7 @@
 -- stud (walked onto); everything else a body could stand beside is at least Arena.HEADROOM tall, and no
 -- doorway is lower than DOOR.
 -- Pure. Interface: build() -> Plan (a fresh table each call); LOOKS (names, by code); DOOR
+local Annex = require("./ArenaDataAnnex")
 local Arena = require("./Arena")
 
 -- Words on a box's face. Without `at` they fill the face; with it they are painted in the w x h rectangle
@@ -60,7 +64,8 @@ export type Sign = {
 -- stage, a desk) w lies along x and h along z, and words read to someone looking north.
 export type Mark = { box: number, face: string, at: { number }, w: number, h: number, tone: string, text: string? }
 export type Lamp = { box: number, range: number, brightness: number, tone: string }
-export type Flight = { f: number, side: number, dir: number, z: number }
+-- a flight's foot and head are reach (default: the station's, halfway along its landings) either side of x (default 0)
+export type Flight = { f: number, side: number, dir: number, z: number, x: number?, reach: number? }
 export type Doorway = { level: number, ax: number, az: number, bx: number, bz: number }
 export type Plan = {
 	boxes: { number },
@@ -571,7 +576,30 @@ function Plan.build(): Plan
 			end
 		else
 			pair(KIND.wall, "shell", half, y0, -half, half + 1, y1, half)
-			pair(KIND.wall, "shell", -half - 1, y0, -half - 1, half + 1, y1, -half)
+			-- the north wall, and its twin in the south; on the walkways' storeys (ArenaDataAnnex.BRIDGES) the
+			-- north one has a doorway onto each walkway, a threshold under it over the slab's edge
+			local doors: { number } = {}
+			for _, b in Annex.BRIDGES do
+				if b.level == level then
+					table.insert(doors, b.door)
+				end
+			end
+			if #doors == 0 then
+				pair(KIND.wall, "shell", -half - 1, y0, -half - 1, half + 1, y1, -half)
+			else
+				raw(KIND.wall, "shell", -half - 1, y0, half, half + 1, y1, half + 1)
+				table.sort(doors)
+				local w = Annex.DOOR_WIDTH / 2
+				local y = level * H
+				local cursor = -half - 1
+				for _, x in doors do
+					raw(KIND.wall, "shell", cursor, y0, -half - 1, x - w, y1, -half)
+					raw(KIND.wall, "shell", x - w, y0, -half - 1, x + w, y, -half)
+					raw(KIND.wall, "shell", x - w, y + DOOR, -half - 1, x + w, y1, -half)
+					cursor = x + w
+				end
+				raw(KIND.wall, "shell", cursor, y0, -half - 1, half + 1, y1, -half)
+			end
 		end
 	end
 
@@ -1596,7 +1624,9 @@ function Plan.build(): Plan
 		end
 		for level = 0, floors - 1 do
 			for _, at in { -44, -22, 0, 22, 44 } do
-				if level > 0 or math.abs(at) == 44 then
+				-- (none where a walkway's doorway is: on the first and third floors at x = -22 and 22, and their twins)
+				local walkway = math.abs(at) == 22 and (level == 1 or level == 3)
+				if (level > 0 or math.abs(at) == 44) and not walkway then
 					boarded("+z", -half, at, level)
 				end
 				if level > 0 or (at ~= 22 and at ~= 0) then
@@ -1605,6 +1635,8 @@ function Plan.build(): Plan
 			end
 		end
 	end
+	-- THE ANNEX (decision D46): the second building north of this one, and the walkways
+	Annex.add(plan :: any, LOOK)
 	return plan
 end
 

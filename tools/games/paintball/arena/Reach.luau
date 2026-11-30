@@ -5,6 +5,7 @@
 -- or down: no drops, no jumps) and nothing solid stands between the two at chest height. It climbs the stairs
 -- because a ramp rises less than that a stud. What it gives back says whether the building has a room nobody
 -- can walk into, and whether the navigation graph has a node near everywhere a body can be.
+-- The walk covers the station and the annex (NavBuild.GRID).
 -- Pure. Interface: survey(arena) -> Survey { cells (standable, on a storey's floor), walked (of those, reached
 --   on foot), unreached = { { x, y, z } } (standable and never reached), far = { { x, y, z, d } } (reached, outside
 --   the stair cores, and further than FAR studs from every node of its storey), farthest (the largest such
@@ -28,30 +29,34 @@ export type Survey = {
 function Reach.survey(arena: Arena.Arena): Survey
 	local sweep, ground = arena.sweep, arena.ground
 	local H = Arena.FLOOR_HEIGHT
-	local half = Arena.HALF
-	local size = 2 * half
+	-- the grid over the whole volume, the station and the annex (NavBuild's)
+	local G = NavBuild.GRID
+	local SX, SZ = G.sx, G.sz
 	-- a cell is (ix, iz) and the floor's height in half studs: a flight and the floor under it are two cells
 	local function key(ix: number, iz: number, g: number): number
-		return (math.floor(g * 2 + 0.5) * size + ix) * size + iz
+		return (math.floor(g * 2 + 0.5) * SX + ix) * SZ + iz
 	end
-	local function centre(i: number): number
-		return i - half + 0.5
+	local function cx(i: number): number
+		return i + G.x0 + 0.5
+	end
+	local function cz(i: number): number
+		return i + G.z0 + 0.5
 	end
 	local start = arena.spawns[1][1]
-	local sx, sz = math.floor(start.x + half), math.floor(start.z + half)
+	local sx, sz = math.floor(start.x - G.x0), math.floor(start.z - G.z0)
 	local visited: { [number]: boolean } = { [key(sx, sz, start.y)] = true }
 	local queue: { number } = { sx, sz, start.y }
 	local head = 1
 	while head <= #queue do
 		local ix, iz, g = queue[head], queue[head + 1], queue[head + 2]
 		head += 3
-		local x, z = centre(ix), centre(iz)
+		local x, z = cx(ix), cz(iz)
 		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 			local jx, jz = ix + d[1], iz + d[2]
-			if jx < 0 or jx >= size or jz < 0 or jz >= size then
+			if jx < 0 or jx >= SX or jz < 0 or jz >= SZ then
 				continue
 			end
-			local nx, nz = centre(jx), centre(jz)
+			local nx, nz = cx(jx), cz(jz)
 			local e = ground(nx, g, nz)
 			if e == nil or math.abs(e - g) > Arena.STEP_UP then
 				continue
@@ -82,9 +87,9 @@ function Reach.survey(arena: Arena.Arena): Survey
 	end
 	for level = 0, Arena.FLOORS - 1 do
 		local walked = 0
-		for ix = 0, size - 1 do
-			for iz = 0, size - 1 do
-				local x, z = centre(ix), centre(iz)
+		for ix = 0, SX - 1 do
+			for iz = 0, SZ - 1 do
+				local x, z = cx(ix), cz(iz)
 				local g = NavBuild.standable(sweep, ground, x, level * H, z)
 				if g == nil or g > level * H + Arena.STEP_UP or ground(x, g, z) ~= g then
 					continue
@@ -95,7 +100,7 @@ function Reach.survey(arena: Arena.Arena): Survey
 					continue
 				end
 				walked += 1
-				local inCore = math.abs(x) < Arena.ATRIUM + 1 and math.abs(z) > 21 and math.abs(z) < 31
+				local inCore = NavBuild.inCore(arena.ramps, x, z)
 				local best = math.huge
 				for _, node in byFloor[level] or {} do
 					best = math.min(best, (node.x - x) ^ 2 + (node.z - z) ^ 2)

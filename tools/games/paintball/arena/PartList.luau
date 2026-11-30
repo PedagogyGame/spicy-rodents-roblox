@@ -22,6 +22,7 @@
 -- Interface: solids(plan) -> { Part }; dressing(venue?) -> { Part }; LOOK = { [look name] = { colour, material,
 --   transparency? } }; TEAM = { colour of team 1's paint, of team 2's }; FACE = { [arena face] = NormalId name };
 --   type Part
+local Annex = require("../../../../src/shared/Minigames/Paintball/ArenaDataAnnex")
 local Arena = require("../../../../src/shared/Minigames/Paintball/Arena")
 local ArenaDataPlan = require("../../../../src/shared/Minigames/Paintball/ArenaDataPlan")
 local Height = require("../../../../src/shared/World/Height")
@@ -734,7 +735,10 @@ function PartList.dressing(venue: any?): { Part }
 		local y = level * Arena.FLOOR_HEIGHT + 4
 		for _, at in { -44, -22, 0, 22, 44 } do
 			tag += 1
-			window("-z", at, y, tag)
+			-- (none where a walkway to the annex meets the north wall: the first and third floors at x -22 and 22)
+			if not ((level == 1 or level == 3) and math.abs(at) == 22) then
+				window("-z", at, y, tag)
+			end
 			if not (level == 0 and at == -22) then
 				window("+x", at, y, tag + 1) -- (the loading shutter is in the east wall at z = -25)
 			end
@@ -743,6 +747,48 @@ function PartList.dressing(venue: any?): { Part }
 			end
 			if level >= 1 and not ((level == 2) and math.abs(at) <= 22) then
 				window("+z", at, y, tag + 3) -- (the annex covers the ground storey; the sign the second)
+			end
+		end
+	end
+	-- THE ANNEX (decision D46) from outside: a plinth down to the ground round it, a parapet on its roof, and a
+	-- concrete post under each walkway's ends. Its walls, windows (paint on them) and name are the plan's own.
+	do
+		local A = Annex
+		local X0, X6, Z4, Z10 = A.colX(0), A.colX(6), A.rowZ(4), A.rowZ(10)
+		local S = A.SOUTH
+		-- the plinth: under the bar and under the stem, from the ground floor's underside down
+		add("Outside", "AnnexPlinth", X0 - 1.5, deep, Z4 - 1.5, -X0 + 1.5, -1, S + 1.5, DARK, "Concrete")
+		add("Outside", "AnnexPlinth", X6 - 1.5, deep, Z10 - 1.5, -X6 + 1.5, -1, Z4 - 1.5, DARK, "Concrete")
+		-- the parapet, on the outer walls' tops all round
+		local R0, R1 = top + 1, top + 2.5
+		add("Outside", "AnnexParapet", X0 - 1, R0, S, -X0 + 1, R1, S + 1, CONCRETE, "Concrete")
+		add("Outside", "AnnexParapet", X6 - 1, R0, Z10 - 1, -X6 + 1, R1, Z10, CONCRETE, "Concrete")
+		for _, s in { -1, 1 } do
+			local function mirror(name: string, x0: number, z0: number, x1: number, z1: number)
+				add("Outside", name, s * x0, R0, z0, s * x1, R1, z1, CONCRETE, "Concrete")
+			end
+			mirror("AnnexParapet", X0 - 1, Z4, X0, S) -- the bar's end
+			mirror("AnnexParapet", X0 - 1, Z4 - 1, X6, Z4) -- the bar's back
+			mirror("AnnexParapet", X6 - 1, Z10, X6, Z4 - 1) -- the stem's side
+		end
+		-- a post under each end of the first floor's walkways (the third floor's stand on them in the drawing)
+		for _, b in A.BRIDGES do
+			if b.level == 1 then
+				local mx = (b.x0 + b.x1) / 2
+				for _, z in { b.z0 + 1.5, b.z1 - 1.5 } do
+					add(
+						"Outside",
+						"WalkwayPost",
+						mx - 1,
+						deep,
+						z - 1,
+						mx + 1,
+						b.level * Arena.FLOOR_HEIGHT - 1,
+						z + 1,
+						CONCRETE,
+						"Concrete"
+					)
+				end
 			end
 		end
 	end
