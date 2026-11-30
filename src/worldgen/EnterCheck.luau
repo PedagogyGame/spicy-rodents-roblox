@@ -15,6 +15,8 @@
 -- door. So this fails when a leaf collides, a wall has no opening, a threshold or a step is too tall, a
 -- piece of furniture stands in a doorway, a lintel is lower than a person, or the ground comes up
 -- through the floor (also checked directly, on a 2 st grid).
+-- A building of several storeys (Builders/Condo: the slabs F<k>_Floor) is walked up its stairs: the grid is walked
+-- once a storey (the level of the feet), and a room must be reached on its own storey.
 -- Interface: lot(plan, heightAt) -> { rooms, doors, cells, failures }; run(plans, heightAt) -> the same
 --   summed over the enterable lots, plus `lots`, failures prefixed with the lot id; STEP, HALF, TOP,
 --   CELL, REACH

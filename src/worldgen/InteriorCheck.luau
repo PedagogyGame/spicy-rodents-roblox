@@ -14,6 +14,8 @@
 --      station and shelf (a flood fill on a 0.5 st grid, pieces and walls inflated by the radius);
 --   5. there is light: at least one fixture with a PointLight per room, one per 2,500 st2 in a big room;
 --   6. there is a ceiling over the room and a floor finish under it.
+-- A building of several storeys (Builders/Condo) is checked a storey at a time (Spec.storeys), each on its own floor
+-- under its own ceiling (cut round the stairwell: its pieces together).
 -- Interface: lot(plan) -> { rooms, lights, pieces, failures }; run(plans) -> the same, summed, failures
 --   prefixed with the lot id; REQUIRED[roomKind] = { rule }
 -- Pure.

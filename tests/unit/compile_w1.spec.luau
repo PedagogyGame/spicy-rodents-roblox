@@ -66,7 +66,7 @@ return function(t)
 		for _ in LotTypes.types do
 			types += 1
 		end
-		t.eq(types, 74)
+		t.eq(types, 75) -- (the v5.4 types and the condominium, owner D45)
 		for _, p in Patches.patches do
 			t.truthy(#p.reason >= 12 and #p.cite >= 4, p.id)
 		end

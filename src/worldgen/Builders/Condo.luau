@@ -17,9 +17,11 @@
 -- The parts and extras of storey k >= 2 are named with Spec.storeyPrefix(k) in front (the checks read a storey at a
 -- time: Spec.storeys; EnterCheck walks up the stairs). Attributes: Storeys, StoreyH, FloorTop, as a fitted-out
 -- building's (Enterable, StreamedInterior, Interior, EaveY, PeakY, Roof).
--- Cost: about 300 town parts (walls, windows, slabs, 34 treads) and 650 to 750 inside parts a storey.
+-- Cost: about 360 town parts (walls, windows, roof, slabs, 34 treads) and about 770 inside parts a storey (no skirting
+-- and no pictures: Furnish Info.lean).
 -- Interface: STOREYS, CORE, STEP_RISE, TREAD; programme(W, D, k) -> rooms, doors (model-local, pure);
---   flight(D, f, H) -> { x0, x1, z0, z1, up } (pure); plan(ctx). Pure.
+--   flight(f, H) -> { x0, x1, z0, z1, up, n } (pure); plan(ctx); stairs(ctx, k, flight, floorTop, H);
+--   rails(ctx, flight, floorTop). Pure.
 
 local Building = require("./Building")
 local Fitout = require("./Fitout")
