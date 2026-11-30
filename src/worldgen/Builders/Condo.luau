@@ -4,9 +4,10 @@
 -- of town and houses"): a low-rise brick block of STOREYS storeys under a slate gable, in the town's own house style
 -- (Facade.style "condo": brick, lintels, quoins, the sash windows, a portico over the street door).
 -- Inside, every storey is a hall down the middle (the lobby on the ground floor, with the residents' mailboxes; a
--- landing above) between four apartments, two each side, front and back. An apartment is its living room off the hall,
--- the kitchen beside it on the street (or the garden) side, and behind them the bedroom and the shower room (toilet,
--- basin, shower), each through its own door from the living room. One straight flight of stairs climbs from each
+-- landing above) between four apartments, two each side, front and back. An apartment is its living room off the hall
+-- and the bedroom beside it, both on the street (or the garden) side with its windows, and behind them the kitchen
+-- and the shower room (toilet, basin, shower), each through its own door from the living room. The gable ends are
+-- blind (the town's part budget: Facade.style "condo"). One straight flight of stairs climbs from each
 -- storey to the next along the hall's wall, on alternate sides, so a body walks up through every storey.
 -- What is drawn where:
 --   * the town (server and clients): the shell of Builders/Shell (the stone floor, the outer walls with their windows
@@ -38,7 +39,7 @@ Condo.TREAD = 1.2 -- a stair's going
 Condo.STAIR_W = 4.2
 Condo.STAIR_FROM = -6 -- the lower end of every flight (model-local z)
 Condo.LIVING_W = 18 -- an apartment's living room across (from the hall)
-Condo.BACK_D = 12 -- the depth of its bedroom and shower room (from the party wall)
+Condo.BACK_D = 12 -- the depth of its kitchen and shower room (from the party wall)
 Condo.BATH_W = 10
 Condo.DOOR = 5 -- an inside door
 Condo.FRONT = 7 -- the street door
@@ -111,9 +112,9 @@ function Condo.programme(W: number, D: number, k: number): ({ Shell.Room }, { Sh
 				})
 			end
 			rect("living", "Living Room", "living_small", 0, Lw, Bd, half)
-			rect("kitchen", "Kitchen", "kitchen_small", Lw, A, Bd, half)
+			rect("bedroom", "Bedroom", "bedroom", Lw, A, Bd, half)
 			rect("bath", "Shower Room", "shower", 0, Bw, 0, Bd)
-			rect("bedroom", "Bedroom", "bedroom", Bw, A, 0, Bd)
+			rect("kitchen", "Kitchen", "kitchen_small", Bw, A, 0, Bd)
 			local function door(id: string, b: string, u: number, v: number, lockable: boolean)
 				table.insert(doors, {
 					id = a .. id,
@@ -127,9 +128,9 @@ function Condo.programme(W: number, D: number, k: number): ({ Shell.Room }, { Sh
 			end
 			local mid = (Bd + half) / 2
 			door("in", hall, 0, mid, true)
-			door("kitchen", "kitchen", Lw, mid, false)
+			door("bedroom", "bedroom", Lw, mid, true)
 			door("bath", "bath", Bw / 2, Bd, true)
-			door("bedroom", "bedroom", (Bw + Lw) / 2, Bd, true)
+			door("kitchen", "kitchen", (Bw + Lw) / 2, Bd, false)
 		end
 	end
 	return rooms, doors

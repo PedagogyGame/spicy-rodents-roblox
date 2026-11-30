@@ -340,7 +340,7 @@ return function(t)
 				slim += 1
 			end
 		end
-		t.eq(slim, 78 + 15) -- buildings plus their interior children keep the type's SLIM
+		t.eq(slim, 79 + 15) -- buildings (the D45 condominium too) plus their interior children keep the type's SLIM
 		local sign = back:FindFirstChild("Lots"):FindFirstChild("quay_bldg_w_00"):FindFirstChild("SignBoard")
 		t.eq(sign:FindFirstChild("Sign"):FindFirstChild("Text").Text, "THE OLD ANCHOR")
 		local wire = back:FindFirstChild("Props"):FindFirstChildWhichIsA("Model")
