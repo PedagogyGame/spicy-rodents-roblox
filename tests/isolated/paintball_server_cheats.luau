@@ -42,6 +42,10 @@ local function ack(kit: Kit.Kit, c: Kit.Client, shot: number): any
 	return c.acks[shot] or error(`{c.name} heard no ack for shot {shot}`)
 end
 
+-- case F's runner: 17 studs/s (the town's walk; inside the match's walking budget with its tolerance), so that where
+-- she was 0.3 s ago stays as far from where she is as the case was written for
+local RUN = Body.TOWN_WALK
+
 local function tagged(c: Kit.Client, by: number): boolean
 	for _, tg in c.tags do
 		if tg.by == by and tg.id == c.seat then
@@ -210,7 +214,7 @@ return function(t)
 					kit.run(0.5)
 					local passed: number? = nil
 					for _ = 1, 120 do
-						bea.z -= Body.WALK / 60
+						bea.z -= RUN / 60
 						kit.frame()
 						if passed == nil and bea.z <= 0 then
 							passed = kit.now()
@@ -223,7 +227,7 @@ return function(t)
 					local dx, dy, dz = ada.aim(-16, 3, 0)
 					ada.fire(dx, dy, dz, if back > 0 then { ft = now - 0.25, vt = now - 0.5 } else { vt = now - 0.3 })
 					for _ = 1, 40 do
-						bea.z -= Body.WALK / 60
+						bea.z -= RUN / 60
 						kit.frame()
 					end
 					t.falsy(tagged(bea, ada.seat), "where she was 0.3 s ago is not where she is")

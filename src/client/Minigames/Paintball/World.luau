@@ -58,7 +58,8 @@ local LEGS = { 0.78, 0.45 }
 local TORSO = { 0.93, 0.6 }
 local HEAD = 0.67
 -- the pieces of the marker, put away while a figure is tagged out
-local MARKER = { Marker = true, Barrel = true, Hopper = true }
+local MARKER: { [string]: boolean } = { Marker = true, Barrel = true, Hopper = true }
+local MARKER_PARTS = { "Marker", "Barrel", "Hopper" }
 local HIDE_EVERY = 0.5 -- seconds between two looks for real bodies to hide (they stream in)
 
 local function teamColor(team: number): Color3
@@ -246,7 +247,7 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 			local armed = not p.hand
 			if armed ~= fig.armed then
 				fig.armed = armed
-				for name in MARKER do
+				for _, name in MARKER_PARTS do
 					fig.parts[name].Parent = if armed then fig.model else nil
 				end
 			end
@@ -255,8 +256,8 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 			local frames, arms = Figure.layout(fig.gait, p.crouch, p.pitch, sprint, p.hand)
 			local base = worldCF(place, p.x, p.y, p.z, p.yaw)
 			for name, cf in frames do
-				local piece = fig.parts[name]
-				if piece ~= nil and (armed or not MARKER[name]) then
+				local piece: Part? = fig.parts[name]
+				if piece and (armed or not MARKER[name]) then
 					table.insert(moveParts, piece)
 					table.insert(moveFrames, base * cf)
 				end

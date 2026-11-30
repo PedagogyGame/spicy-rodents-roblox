@@ -2032,8 +2032,9 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 			end
 			-- (scripted: this hit is the one that tags out, whatever hitsToOut is)
 			local victim = state.slots[id]
-			local marks = victim.marks
-			victim.marks = math.max(marks, state.setup.hitsToOut - 1)
+			local marks = victim.marks or 0
+			local need = if state.setup then state.setup.hitsToOut else 1
+			victim.marks = math.max(marks, need - 1)
 			if not Rules.tag(state, by, id, now, now) then
 				victim.marks = marks
 				return false, Contract.textFor("phase")

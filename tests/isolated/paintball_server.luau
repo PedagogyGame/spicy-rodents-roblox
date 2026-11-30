@@ -757,16 +757,17 @@ return function(t)
 				local ada = pair(kit)
 				local stats = kit.service:stats()
 				kit.walk(ada, -36, -2)
-				kit.walk(ada, -31.5, -1.5) -- beside the wall's end, on its west side
+				kit.walk(ada, -30.6, -0.5) -- beside the wall's end, on its west side
 				kit.run(0.1)
 				t.eq(stats.movesRefused, 0)
-				-- she walks round the end of the wall; the two Moves of the corner are lost
+				-- she walks round the end of the wall; the Moves of the corner are lost (a stretch the match's
+				-- walking budget covers: owner D46 made the walk 5 % slower, and the budget with it)
 				ada.silent = true
-				kit.walk(ada, -31.5, 1.2)
-				kit.walk(ada, -29.3, 1.2)
+				kit.walk(ada, -30.6, 0.8)
+				kit.walk(ada, -28.8, 0.8)
 				ada.silent = false
-				kit.walk(ada, -27.5, 1.2)
-				kit.run(0.1)
+				kit.walk(ada, -27.5, 0.8)
+				kit.run(0.3)
 				t.eq(stats.movesRefused, 0, "the straight line clips the corner; the L she walked is clear")
 				t.near(kit.service.poses[ada.seat].x, -27.5, 0.01)
 				kit.walk(ada, -27, -5) -- down the east side
@@ -923,7 +924,9 @@ return function(t)
 				local ada, bea = pair(kit)
 				kit.run(1.1)
 				t.truthy(string.find(shown(), "ORANGE 0  -  0 TEAL", 1, true), shown())
-				t.truthy(string.find(shown(), "\n7:5%d$"), "eight minutes on the clock, counting down: " .. shown())
+				t.truthy(string.find(shown(), "\n7:5%d\n"), "eight minutes on the clock, counting down: " .. shown())
+				-- and under it the match's rules (owner D46), for the lobby to read
+				t.truthy(string.find(shown(), "to tag out", 1, true), shown())
 				t.truthy((kit.service:debug("tag", bea.seat, ada.seat)))
 				kit.run(1.1)
 				t.truthy(string.find(shown(), "ORANGE 0  -  1 TEAL", 1, true), shown())
@@ -1065,6 +1068,80 @@ return function(t)
 				t.truthy(ada.last("paintball_watch") ~= nil)
 				t.truthy(ada.stub.body.teleports > 0)
 			end)
+		end
+	)
+	-- THE MATCH'S RULES (owner D46): the host chooses them in the briefing; five hits by default.
+	t.test(
+		"the host's rules: only the host, only in the briefing, inside the bounds; the briefing waits; everybody is told",
+		function()
+			Kit.play(function(kit)
+				local ada, bea = kit.client("Ada"), kit.client("Bea")
+				assert(kit.join(ada))
+				kit.run(0.2)
+				assert(kit.join(bea))
+				kit.run(0.3)
+				local state = kit.state()
+				t.eq(state.phase, "briefing")
+				t.deepEq(state.setup, Contract.setup(), "the default rules: five hits to tag out")
+				t.eq(state.setup.hitsToOut, 5)
+				-- everybody is told who hosts and what the rules are
+				local watch = bea.last("paintball_watch")
+				t.eq(watch.host, ada.seat, "the one who opened the match hosts it")
+				t.eq(watch.setup.hitsToOut, 5)
+				local function rules(c: Kit.Client, word: any, value: any?): (boolean, string?)
+					return Rig.input(
+						kit.w,
+						c.stub,
+						Contract.STATION,
+						"rules",
+						if value ~= nil then { word, value } else { word }
+					)
+				end
+				t.deepEq({ rules(bea, "hitsToOut", 3) }, { false, Contract.textFor("host") } :: { any })
+				t.eq(state.setup.hitsToOut, 5, "nothing changed")
+				-- the host: a value, and a button's word
+				t.deepEq({ rules(ada, "hitsToOut", 3) }, { true, nil } :: { any })
+				t.eq(state.setup.hitsToOut, 3)
+				t.deepEq({ rules(ada, "hitsToOut+") }, { true, nil } :: { any })
+				t.eq(state.setup.hitsToOut, 4)
+				t.deepEq({ rules(ada, "friendlyFire") }, { true, nil } :: { any })
+				t.eq(state.setup.friendlyFire, true)
+				t.deepEq({ rules(ada, "respawnSecs", 6) }, { true, nil } :: { any })
+				t.eq(state.feel.respawnSecs, 6, "the match's feel takes the respawn")
+				-- out of bounds, not a whole number, not a rule: refused with words, nothing changed
+				for _, bad in { { "hitsToOut", 11 }, { "hitsToOut", 0 }, { "teamSize", 2.5 }, { "ballSpeed", 99 } } do
+					local okBad, words = rules(ada, bad[1], bad[2])
+					t.falsy(okBad, `{bad[1]} {bad[2]}`)
+					t.truthy(type(words) == "string" and #(words :: string) > 0)
+				end
+				t.eq(state.setup.hitsToOut, 4)
+				-- the briefing waits for the host: at least the briefing's length from the last change
+				t.truthy(state.endsAt >= kit.now() + R.briefingSecs - 0.1, "held while the host chooses")
+				kit.run(0.5)
+				local told = bea.last("paintball_watch")
+				t.eq(told.setup.hitsToOut, 4, "the audience is told each change")
+				t.eq(told.setup.friendlyFire, true)
+				-- a bigger side: bots fill it at once; a smaller one takes bots off again, never a person
+				t.deepEq({ rules(ada, "teamSize", 6) }, { true, nil } :: { any })
+				kit.run(0.3)
+				t.deepEq(roster(kit).sides, { 6, 6 })
+				t.deepEq({ rules(ada, "teamSize", 4) }, { true, nil } :: { any })
+				kit.run(0.3)
+				t.deepEq(roster(kit).sides, { 4, 4 })
+				t.eq(roster(kit).people, 2)
+				-- "go": live in a few seconds, and then the rules hold
+				t.deepEq({ rules(ada, "go") }, { true, nil } :: { any })
+				t.near(state.endsAt, kit.now() + Contract.SETUP_GO, 0.05)
+				kit.run(Contract.SETUP_GO + 0.2)
+				t.eq(state.phase, "live")
+				t.eq(state.endsAt, state.liveAt + state.setup.matchSecs)
+				t.deepEq({ rules(ada, "hitsToOut", 2) }, { false, Contract.textFor("rules") } :: { any })
+				t.eq(state.setup.hitsToOut, 4, "the rules hold once the match is live")
+				-- the host leaves: whoever was seated first of those left hosts
+				kit.w.svc:leave(ada.stub, "left")
+				kit.run(1.2)
+				t.eq(bea.last("paintball_watch").host, bea.seat)
+			end, { realModel = true, setup = Contract.setup() })
 		end
 	)
 end

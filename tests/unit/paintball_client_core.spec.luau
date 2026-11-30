@@ -485,19 +485,24 @@ return function(t)
 		function()
 			local b = Kit.playing()
 			local seat = b.seat
-			t.near(b.paces[#b.paces].scale :: number, 1, 1e-9)
+			t.near(b.paces[#b.paces].scale :: number, Body.MATCH_PACE, 1e-9, "walking: the match's pace (owner D46)")
 			t.eq(b.paces[#b.paces].sprint, false, "the framework's own Shift is off: the ramp is paintball's")
 			seat:input("sprint", true)
 			Kit.frame(b, 6)
 			local mid = b.paces[#b.paces].scale :: number
-			t.truthy(mid > 1.05 and mid < F.sprintMult - 0.05, "ramping")
+			t.truthy(mid > Body.MATCH_PACE + 0.05 and mid < F.sprintMult * Body.MATCH_PACE - 0.05, "ramping")
 			t.truthy(b.fov > 0 and b.fov < Tuning.sprintFov)
 			Kit.run(b, Body.SPRINT_RAMP_SECS)
-			t.near(b.paces[#b.paces].scale :: number, F.sprintMult, 1e-9, "full sprint is the feel's multiple")
+			t.near(
+				b.paces[#b.paces].scale :: number,
+				F.sprintMult * Body.MATCH_PACE,
+				1e-9,
+				"full sprint is the feel's multiple"
+			)
 			t.near(b.fov, Tuning.sprintFov, 1e-9)
 			seat:input("sprint", false)
 			Kit.frame(b)
-			t.near(b.paces[#b.paces].scale :: number, 1, 1e-9, "no ramp down")
+			t.near(b.paces[#b.paces].scale :: number, Body.MATCH_PACE, 1e-9, "no ramp down")
 			t.eq(b.fov, 0)
 			-- the stick let go: no sprint, and the marker stays up
 			seat:input("sprint", true)
@@ -513,7 +518,7 @@ return function(t)
 			t.eq(seat.k, 0, "at once")
 			Kit.run(b, 0.4)
 			t.eq(seat.k, 0)
-			t.near(b.paces[#b.paces].scale :: number, 0.5, 1e-9, "crouched: half pace")
+			t.near(b.paces[#b.paces].scale :: number, 0.5 * Body.MATCH_PACE, 1e-9, "crouched: half pace")
 		end
 	)
 
@@ -1894,7 +1899,7 @@ return function(t)
 		b.heading = math.pi -- S + Shift: backpedalling
 		Kit.run(b, 0.6)
 		t.eq(seat.k, 0, "no backpedalling at a sprint")
-		t.near(b.paces[#b.paces].scale :: number, 1, 1e-9, "at the walking pace")
+		t.near(b.paces[#b.paces].scale :: number, Body.MATCH_PACE, 1e-9, "at the walking pace")
 		b.heading = math.pi / 2 -- D + Shift: strafing
 		Kit.run(b, 0.6)
 		t.eq(seat.k, 0, "no strafing at a sprint")
@@ -1911,7 +1916,7 @@ return function(t)
 		t.truthy(seat.k > 0, "W ramps")
 		Kit.run(b, 0.6)
 		t.eq(seat.k, 1)
-		t.near(b.paces[#b.paces].scale :: number, F.sprintMult, 1e-9)
+		t.near(b.paces[#b.paces].scale :: number, F.sprintMult * Body.MATCH_PACE, 1e-9)
 	end)
 
 	t.test(
@@ -2452,8 +2457,109 @@ return function(t)
 		t.near(splat.z, -40, 1e-3, "the predicted ball ended on the wall")
 		t.near(splat.y, splat.wantY, 1e-3, "as low as Ballistics says")
 		t.truthy(splat.wantY < Body.STAND_EYE - 2, "having dropped on the way")
-		t.near(report.numbers.pace.sprint, F.sprintMult, 1e-6)
+		t.near(report.numbers.pace.sprint, F.sprintMult * Body.MATCH_PACE, 1e-6)
 		t.near(report.numbers.pace.eye, Body.CROUCH_EYE - Body.STAND_EYE, 1e-6)
 		t.truthy(report.numbers.puppetLagStuds > 0.5, "the puppet is drawn in the past")
 	end)
+	-- THE MATCH'S RULES (owner D46)
+	t.test(
+		"five hits by default: each hit takes one of yours and says how many are left; the fifth tags you out",
+		function()
+			local b = Kit.playing()
+			local seat = b.seat
+			t.eq(seat.setup.hitsToOut, 5, "the default rules")
+			for n = 1, 4 do
+				Kit.message(b, { kind = "paintball_hit", by = 2, id = 1, ball = n, marks = n, x = 0, y = 3, z = 30 })
+				t.eq(seat.marks, n)
+				t.falsy(seat.out, `still in after {n}`)
+				t.eq(seat.markAt, b.now())
+			end
+			t.truthy(string.find(seat.note, "one more", 1, true) ~= nil, seat.note)
+			Kit.message(b, {
+				kind = "paintball_tag",
+				by = 2,
+				id = 1,
+				ball = 5,
+				scores = { 0, 1 },
+				tags = 1,
+				outs = 1,
+				at = b.now() + F.respawnSecs,
+				x = 0,
+				y = 3,
+				z = 30,
+			})
+			t.truthy(seat.out)
+			t.eq(seat.marks, 5)
+			-- back: all five again
+			Kit.run(b, 0.2)
+			Kit.message(
+				b,
+				{ kind = "paintball_respawn", id = 1, x = 0, y = 0, z = 0, yaw = 0, at = b.now() + 2, place = 2 }
+			)
+			t.falsy(seat.out)
+			t.eq(seat.marks, 0)
+			-- your own hit on somebody: the marker, and how many more it takes
+			Kit.message(b, { kind = "paintball_hit", by = 1, id = 2, ball = 9, marks = 2, x = 0, y = 3, z = 30 })
+			t.eq(seat.hitAt, b.now())
+			t.truthy(string.find(seat.note, "3 more", 1, true) ~= nil, seat.note)
+			-- the server's count puts right a hit this seat missed
+			local slots = {}
+			for id = 1, 2 do
+				slots[id] = {
+					id = id,
+					team = if id == 1 then 1 else 2,
+					on = true,
+					tags = 0,
+					outs = 0,
+					shots = 0,
+					hits = 0,
+					marks = 0,
+				}
+			end
+			slots[1].marks = 3
+			Kit.state(b, { slots = slots })
+			t.eq(seat.marks, 3)
+		end
+	)
+
+	t.test(
+		"the rules reach the seat from the state and the roster; only the host's buttons send the verb, and only in the briefing",
+		function()
+			local b = Kit.playing()
+			local seat = b.seat
+			Kit.state(
+				b,
+				{ phase = "briefing", endsAt = b.now() + 8, setup = { hitsToOut = 3, matchSecs = 300 }, host = 2 }
+			)
+			t.eq(seat.setup.hitsToOut, 3)
+			t.eq(seat.setup.matchSecs, 300)
+			t.falsy(seat:isHost())
+			local before = #b.verbs
+			seat:rules("hitsToOut+")
+			t.eq(#b.verbs, before, "not the host: nothing is sent")
+			Kit.state(b, { phase = "briefing", endsAt = b.now() + 8, setup = { hitsToOut = 3 }, host = 1 })
+			t.truthy(seat:isHost())
+			seat:rules("hitsToOut+")
+			t.deepEq(b.verbs[#b.verbs], { verb = "rules", args = { "hitsToOut+" } })
+			seat:rules("teamSize", 6)
+			t.deepEq(b.verbs[#b.verbs], { verb = "rules", args = { "teamSize", 6 } })
+			-- the roster says it too, for whoever is in the audience
+			Kit.message(b, {
+				kind = "paintball_watch",
+				match = 1,
+				slots = {},
+				now = b.now(),
+				feel = Contract.feel(),
+				setup = Contract.setup({ hitsToOut = 7, friendlyFire = true }),
+				host = 1,
+			})
+			t.eq(seat.setup.hitsToOut, 7)
+			t.eq(seat.setup.friendlyFire, true)
+			-- live: the buttons send nothing
+			Kit.state(b, { phase = "live", host = 1 })
+			local now = #b.verbs
+			seat:rules("go")
+			t.eq(#b.verbs, now)
+		end
+	)
 end

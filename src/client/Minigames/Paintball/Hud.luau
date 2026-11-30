@@ -1058,10 +1058,11 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 				-- the rules, in one line (the board has them in full)
 				words = Contract.setupLine(seat.setup)
 			end
-			local rules = if seat:isHost() then "the rules (you are the host)" else "the rules"
+			-- (in the briefing the scoreboard is the rules; the host changes them there)
+			local host = if seat:isHost() then "   You host: set the rules there" else ""
 			under = if padOnly
-				then "Hold View: the rules. With it, Y leaves and D-pad up changes sides"
-				else `Hold G: {rules}, Leave, Change sides`
+				then "Hold View: scoreboard. With it, Y leaves and D-pad up changes sides"
+				else `Hold G: scoreboard, Leave, Change sides{host}`
 		end
 		set(status, words)
 		set(second, under)

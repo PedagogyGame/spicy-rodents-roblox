@@ -257,7 +257,7 @@ local function roster(): ({ any }, { any }, { boolean })
 end
 
 -- The framework's "state" with the service's Extras, as a seated client gets it. `over`: phase ("briefing" |
--- "live" | "ended"), endsAt, you, scores, slots, seats, bots, match, rounds, reloadAt, shot, feel, done (the
+-- "live" | "ended"), endsAt, you, scores, slots, seats, bots, match, rounds, reloadAt, shot, feel, setup, host, done (the
 -- Session's own phase is "done").
 function Kit.state(b: Bench, over: { [string]: any }?): { [string]: any }
 	local o: { [string]: any } = over or {}
@@ -285,6 +285,8 @@ function Kit.state(b: Bench, over: { [string]: any }?): { [string]: any }
 		reloadAt = o.reloadAt or 0,
 		shot = o.shot or 0,
 		feel = Contract.feel(o.feel),
+		setup = if o.setup then Contract.setup(o.setup) else nil,
+		host = o.host,
 	}
 	b.seat:onState(msg)
 	return msg

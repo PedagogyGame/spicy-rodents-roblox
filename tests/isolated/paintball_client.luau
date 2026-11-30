@@ -31,6 +31,8 @@ local roblox = require("@lune/roblox")
 
 local R = Contract.Rules
 local F = Contract.FEEL
+-- the match's walking pace as a scale of the town's (owner D46: 5 % slower; the framework's MoveScale)
+local WALK = Body.MATCH_PACE
 local BIT = Wire.BIT
 local Key = roblox.Enum.KeyCode
 local Kind = roblox.Enum.UserInputType
@@ -611,20 +613,21 @@ return function(t)
 				local cam = workspace.CurrentCamera
 				local fov = cam.FieldOfView
 				t.eq(w.body:GetAttribute("NoSprint"), true, "the town's Shift is off: the ramp is paintball's own")
-				t.eq(w.body:GetAttribute("MoveScale"), nil, "walking pace")
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9, "walking pace")
 				Rig.key(Key.LeftShift, true)
 				s.run(0.3)
-				t.eq(
+				t.near(
 					w.body:GetAttribute("MoveScale"),
-					nil,
+					WALK,
+					1e-9,
 					"Shift alone, standing still: no sprint, the marker stays up"
 				)
 				Rig.key(Key.W, true)
 				s.run(0.1)
 				local mid = w.body:GetAttribute("MoveScale")
-				t.truthy(mid > 1 and mid < F.sprintMult, "accelerating")
+				t.truthy(mid > WALK and mid < F.sprintMult * WALK, "accelerating")
 				s.run(0.4)
-				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult, 1e-9)
+				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult * WALK, 1e-9)
 				t.truthy(cam.FieldOfView > fov + Tuning.sprintFov * 0.8, "the view widens")
 				local marker = cam:FindFirstChild("PaintballMarker")
 				local down = marker:FindFirstChild("Body").CFrame.Position.Y
@@ -638,7 +641,7 @@ return function(t)
 				-- the cost: the marker is down, and a click waits for it
 				local at = s.now()
 				click(s)
-				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult, 1e-9)
+				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult * WALK, 1e-9)
 				PaintballRig.frame(s.wires, w)
 				t.eq(count(s.show(), "Ball"), 0, "not yet")
 				s.run(0.4)
@@ -654,7 +657,7 @@ return function(t)
 				-- let go: walking pace at once, the view eases back, the marker comes up
 				Rig.key(Key.LeftShift, false)
 				s.run(0.5)
-				t.eq(w.body:GetAttribute("MoveScale"), nil)
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9)
 				t.near(cam.FieldOfView, fov, 0.05)
 				t.truthy(marker:FindFirstChild("Body").CFrame.Position.Y > down + 0.3, "it was lowered while sprinting")
 				Rig.key(Key.W, false)
@@ -676,7 +679,7 @@ return function(t)
 				s.run(F.crouchSecs)
 				t.near(s.hum.CameraOffset.Y, Body.CROUCH_EYE - Body.STAND_EYE, 1e-6)
 				t.truthy(Body.STAND_EYE + s.hum.CameraOffset.Y < Arena.RAIL_HEIGHT, "hidden behind an atrium rail")
-				t.near(w.body:GetAttribute("MoveScale"), 0.5, 1e-9)
+				t.near(w.body:GetAttribute("MoveScale"), 0.5 * WALK, 1e-9)
 				local moves = heard(s, "Paintball.Move")
 				s.run(0.2)
 				moves = heard(s, "Paintball.Move")
@@ -688,7 +691,7 @@ return function(t)
 				Rig.key(Key.C, false)
 				s.run(F.crouchSecs + 0.03)
 				t.eq(s.hum.CameraOffset.Y, 0)
-				t.eq(w.body:GetAttribute("MoveScale"), nil)
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9)
 				-- Left Ctrl is the same key
 				Rig.key(Key.LeftControl, true)
 				s.run(0.3)
@@ -759,7 +762,8 @@ return function(t)
 				local at = torso.CFrame.Position
 				local x, y = Arena.toLocal(s.place, at.X, at.Y, at.Z)
 				t.truthy(x > 0.3 and x < 1.1, "where the snapshots put it, a view-lag behind")
-				t.near(y, 14 + Body.STAND_TOP * 0.625, 0.01)
+				-- (the rounded figure's jersey: its middle a little over half the standing height)
+				t.truthy(y > 14 + 3 and y < 14 + 4.2, `the jersey at {y - 14}`)
 				local low = show:FindFirstChild("Puppet2"):FindFirstChild("Head").CFrame.Position.Y
 				t.truthy(
 					low < puppet:FindFirstChild("Head").CFrame.Position.Y - 1.5,
@@ -902,7 +906,8 @@ return function(t)
 				}
 				s.run(0.5, out)
 				local puppet = s.show():FindFirstChild(`Puppet{foe}`)
-				t.truthy(puppet:FindFirstChild("Hand") ~= nil, "a raised hand")
+				local hand, helmet = puppet:FindFirstChild("HandR"), puppet:FindFirstChild("Helmet")
+				t.truthy(hand ~= nil and hand.CFrame.Position.Y > helmet.CFrame.Position.Y, "a raised hand")
 				t.eq(puppet:FindFirstChild("Marker"), nil)
 				s.run(Tuning.outHandSecs + 0.3, out)
 				t.eq(s.show():FindFirstChild(`Puppet{foe}`), nil, "not drawn while out")
@@ -1082,23 +1087,23 @@ return function(t)
 				pad(Key.ButtonL3, true)
 				pad(Key.ButtonL3, false)
 				s.run(0.5)
-				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult, 1e-9)
+				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult * WALK, 1e-9)
 				s.run(F.reloadSecs)
 				pad(Key.ButtonR2, true)
 				pad(Key.ButtonR2, false)
 				s.run(0.5)
-				t.eq(w.body:GetAttribute("MoveScale"), nil, "the fire press ended the toggled sprint")
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9, "the fire press ended the toggled sprint")
 				t.eq(#heard(s, "Paintball.Fire"), 2)
 				-- and the stick let go ends one too
 				pad(Key.ButtonL3, true)
 				s.run(0.3)
-				t.truthy(w.body:GetAttribute("MoveScale") ~= nil)
+				t.truthy(w.body:GetAttribute("MoveScale") > WALK, "sprinting again")
 				FakeEngine.input(
 					"changed",
 					{ KeyCode = Key.Thumbstick1, UserInputType = Kind.Gamepad1, Position = Vector3.new(0, 0, 0) }
 				)
 				s.run(0.2)
-				t.eq(w.body:GetAttribute("MoveScale"), nil)
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9)
 				Rig.key(Key.W, false)
 				-- Y alone does nothing; with View held it leaves
 				pad(Key.ButtonY, true)
@@ -1199,37 +1204,37 @@ return function(t)
 				-- a full push straight back or straight sideways never sprints
 				stick(-1)
 				s.run(0.4)
-				t.eq(w.body:GetAttribute("MoveScale"), nil, "no backpedalling at a sprint")
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9, "no backpedalling at a sprint")
 				stick(0, 1)
 				s.run(0.4)
-				t.eq(w.body:GetAttribute("MoveScale"), nil, "no strafing at a sprint")
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9, "no strafing at a sprint")
 				stick(0)
 				s.run(0.1)
 				stick(0.6)
 				s.run(0.4)
-				t.eq(w.body:GetAttribute("MoveScale"), nil)
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9)
 				-- a full push is a run first: it sprints only once held there (a phone's stick is at its edge
 				-- nearly all the time)
 				stick(1)
 				s.run(Tuning.touchSprintHold - 0.1)
-				t.eq(w.body:GetAttribute("MoveScale"), nil, "a full push is not yet a sprint")
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9, "a full push is not yet a sprint")
 				s.run(0.5)
-				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult, 1e-9)
+				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult * WALK, 1e-9)
 				stick(0.7)
 				s.run(0.2)
-				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult, 1e-9, "still sprinting at 0.7")
+				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult * WALK, 1e-9, "still sprinting at 0.7")
 				-- a fire press ends it, and it wants the stick eased before it starts again
 				stick(1)
 				s.run(F.reloadSecs)
 				named(hud, "FireLeft").MouseButton1Down.fire()
 				named(hud, "FireLeft").MouseButton1Up.fire()
 				s.run(0.5)
-				t.eq(w.body:GetAttribute("MoveScale"), nil)
+				t.near(w.body:GetAttribute("MoveScale"), WALK, 1e-9)
 				stick(0.4)
 				s.run(0.1)
 				stick(1)
 				s.run(Tuning.touchSprintHold + 0.5)
-				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult, 1e-9)
+				t.near(w.body:GetAttribute("MoveScale"), F.sprintMult * WALK, 1e-9)
 				-- a finger left on FIRE fires on at the marker's rate (here the two balls the magazine has left), and
 				-- nothing more leaves once it lifts
 				stick(0)
@@ -1270,7 +1275,7 @@ return function(t)
 				-- stays away, and the briefing says what a phone's player needs under the crosshair
 				t.eq(w.gui:FindFirstChild("Help").Visible, false)
 				local words = Rig.texts(hud)
-				t.truthy(Rig.has(words, "One hit tags you out"), table.concat(words, " | "))
+				t.truthy(Rig.has(words, "5 hits tag you out"), table.concat(words, " | "))
 				t.truthy(Rig.has(words, "Drag on FIRE to keep looking"))
 				t.truthy(Rig.has(words, "BRIEFING") and Rig.has(words, "The match starts in"))
 				t.falsy(Rig.has(words, "Hold G"), "no keys on a phone")

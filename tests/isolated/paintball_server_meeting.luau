@@ -191,7 +191,7 @@ local function meet(kit: Kit.Kit, c: Kit.Client, SeatCore: any, ShowCore: any): 
 				me.push = 0
 			else
 				me.push = 1
-				local step = math.min(d, Body.WALK * me.pace * FRAME)
+				local step = math.min(d, Body.TOWN_WALK * me.pace * FRAME)
 				me.x += dx / d * step
 				me.z += dz / d * step
 			end
@@ -291,7 +291,7 @@ return function(t)
 					t.truthy(seat.k > 0.9, "the sprint ramp came up")
 					t.near(
 						me.pace,
-						Body.speed(0, true, kit.state().feel) / Body.WALK,
+						Body.speed(0, true, kit.state().feel) / Body.TOWN_WALK,
 						1e-6,
 						"and the body runs at sprint pace"
 					)

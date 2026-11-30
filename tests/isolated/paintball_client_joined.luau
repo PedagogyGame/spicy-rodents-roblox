@@ -194,7 +194,7 @@ local function visit(w: Rig.World, wires: PaintballRig.Wires): Visit
 			local dx, dz = target.x - x, target.z - z
 			local d = math.sqrt(dx * dx + dz * dz)
 			local scale = w.body:GetAttribute("MoveScale")
-			local step = Body.WALK * (if type(scale) == "number" then scale else 1) / 60
+			local step = Body.TOWN_WALK * (if type(scale) == "number" then scale else 1) / 60
 			if d <= step then
 				x, z = target.x, target.z
 				v.target = nil
