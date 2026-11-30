@@ -104,7 +104,8 @@ return function(t)
 			t.deepEq(Facade.style(ctxOf(p.id)), s)
 		end
 		t.eq(kinds.tudor, 30)
-		t.eq((kinds.cottage or 0) + (kinds.brick or 0), 34)
+		-- (35 since 2026-11-30: the condominium in the brick homes' style, owner D45)
+		t.eq((kinds.cottage or 0) + (kinds.brick or 0), 35)
 		t.truthy((kinds.brick or 0) >= 1 and (kinds.cottage or 0) >= 25, "both house styles are in town")
 		t.eq(kinds.estate, 2)
 		t.eq(kinds.civic, 2)
@@ -327,7 +328,7 @@ return function(t)
 		t.truthy((seen.PorchRoof or 0) >= 20, `porches {seen.PorchRoof}`)
 		t.truthy((seen.Awning or 0) >= 10, `awnings {seen.Awning}`) -- quay index % 3 == 0, the restaurant, the shops
 		t.truthy((seen.Canopy or 0) >= 3, `canopies {seen.Canopy}`)
-		t.eq(seen.PorticoSlab, 3)
+		t.eq(seen.PorticoSlab, 4) -- (the condominium's since 2026-11-30)
 		local police = named(byId.west_police_station)
 		t.truthy(police.BlueLamp1 and police.BlueLamp2, "police lamps")
 		t.eq(police.BlueLamp1.material, "Neon")
@@ -387,7 +388,7 @@ return function(t)
 				t.truthy(cap.cy + cap.sy / 2 - p.attributes.SeatY <= peak + 0.3, p.id)
 			end
 		end
-		t.eq(roofs, 62)
+		t.eq(roofs, 63) -- (63 since 2026-11-30: the condominium's, owner D45)
 	end)
 
 	t.test("gutters: every drawn building downspout meets the gutter above it", function()
