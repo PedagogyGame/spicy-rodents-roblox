@@ -44,6 +44,7 @@ export type Input = {
 	throttle: number, -- W/S: +1 forward, -1 back
 	steer: number, -- D/A: +1 right, -1 left
 	handbrake: boolean,
+	pedals: boolean?, -- the throttle is a gamepad trigger (Controllers/Vehicle.pedals), not the stick (Handling.shape)
 }
 
 export type World = {
@@ -206,7 +207,7 @@ function CarMotor.step(s: State, input: Input, dt: number, world: World): (State
 	local frameDt = math.min(dt, 0.1)
 	local steps = math.clamp(math.ceil(frameDt * 60 - 1e-9), 1, 6)
 	-- the input as the motor takes it (Handling.shape: a stick drives as the keys do)
-	local throttle, steer = Handling.shape(input.throttle, input.steer)
+	local throttle, steer = Handling.shape(input.throttle, input.steer, input.pedals)
 	for _ = 1, steps do
 		substep(s, throttle, steer, input.handbrake, frameDt / steps, world, k, events)
 	end

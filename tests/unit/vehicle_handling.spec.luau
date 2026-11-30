@@ -311,6 +311,16 @@ return function(t)
 		t.eq(Vehicle.pedals(0, 0.75, 0), 0.75, "R2")
 		t.eq(Vehicle.pedals(1, 0, 1), -1, "L2 over the stick")
 		t.eq(Vehicle.pedals(-1, Vehicle.PEDAL_DEAD / 2, 0), -1, "a resting trigger is ignored")
+		local _, pedalled = Vehicle.pedals(0, 0.5, 0)
+		t.truthy(pedalled, "a trigger past the dead zone is the pedal")
+		-- on the triggers, the stick's steering does not grow with how hard the gas is pressed
+		local _, alone = Handling.shape(0, 0.5, true)
+		for _, gas in { 0.3, 0.5, 1 } do
+			local _, with = Handling.shape(gas, 0.5, true)
+			t.near(with, alone, 1e-12, `steering at {gas} gas`)
+		end
+		local thr = Handling.shape(Vehicle.PEDAL_DEAD + 0.05, 0, true)
+		t.truthy(thr > 0, "a trigger just past the dead zone moves the car")
 	end)
 
 	t.test("bikes lean into the turn: turning right the top goes right", function()
@@ -554,6 +564,16 @@ return function(t)
 				DroneMotor.step(h, idle, DT, car)
 			end
 			t.eq(h.y, 12, "hovering, it holds its altitude")
+			-- drifting slowly (no look-ahead) over the edge of a ledge: on top of it the same frame, never inside it
+			local ledge = {
+				groundAt = function(_x: number, z: number, _r: number): number
+					return if z >= 0.5 then 8 else 0
+				end,
+			}
+			local e = DroneMotor.new(0, 5, 0.499, 0)
+			e.vz = 0.6
+			DroneMotor.step(e, DroneMotor.idleInput(math.pi), DT, ledge)
+			t.truthy(e.z >= 0.5 and e.y >= 8 + p.clearance - 1e-9, `over the ledge, on top of it ({e.z}, {e.y})`)
 			-- high up it holds its altitude across the block
 			local hi = DroneMotor.new(0, 120, 0, 0)
 			fly(hi, inp, 6, w)

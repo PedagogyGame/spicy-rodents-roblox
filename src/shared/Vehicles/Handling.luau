@@ -17,7 +17,7 @@
 --   * slip: the way the vehicle travels follows its heading at the kind's `slide` rate (a hint of drift at speed),
 --     slower with the handbrake (a controlled slide that scrubs speed), never more than SLIP_MAX apart (no spin-out).
 --   * lean (bikes): into the turn, from the sideways acceleration.
--- Interface: C; square(fw, side) -> (fw, side); axis(x, expo) -> number; shape(throttle, steer) -> (throttle, steer);
+-- Interface: C; square(fw, side) -> (fw, side); axis(x, expo) -> number; shape(throttle, steer, pedals?) -> (throttle, steer);
 --   pedal(cur, target, h) -> number; accelAt(kind, speed, reverse) -> number; brakeAt(kind, speed) -> number;
 --   dragAt(kind, speed) -> number; lockAt(kind, speed, handbrake) -> rad; wheelRate(kind, speed, centring) -> 1/s;
 --   yawFollow(rate, target, h) -> number; slideRate(kind, handbrake, speed) -> 1/s; slipStep(slip, rate, h) -> rad;
@@ -92,9 +92,14 @@ function Handling.axis(x: number, expo: number): number
 	return if x < 0 then -y else y
 end
 
--- shape(throttle, steer): the input as the motor takes it (square, dead zone, expo). Keys pass unchanged.
-function Handling.shape(throttle: number, steer: number): (number, number)
-	local fw, side = Handling.square(math.clamp(throttle, -1, 1), math.clamp(steer, -1, 1))
+-- shape(throttle, steer, pedals?): the input as the motor takes it (square, dead zone, expo). Keys pass unchanged.
+-- `pedals`: the throttle is a gamepad trigger, not the stick's other axis, so the two are not one push to square (the
+-- steering would grow with how hard the trigger is pressed); each gets its own dead zone and curve.
+function Handling.shape(throttle: number, steer: number, pedals: boolean?): (number, number)
+	local fw, side = math.clamp(throttle, -1, 1), math.clamp(steer, -1, 1)
+	if not pedals then
+		fw, side = Handling.square(fw, side)
+	end
 	return Handling.axis(fw, C.THROTTLE_EXPO), Handling.axis(side, C.STEER_EXPO)
 end
 

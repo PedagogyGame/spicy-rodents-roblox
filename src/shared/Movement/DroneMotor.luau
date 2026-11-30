@@ -240,6 +240,10 @@ function DroneMotor.step(s: State, input: Input, dt: number, world: World, p: Pa
 	s.y += my
 	s.z += mz
 	local events = {}
+	-- the hard floor is where it now is (moved across, the ground under it may be a roof the look-ahead missed)
+	if mx ~= 0 or mz ~= 0 then
+		floor = world.groundAt(s.x, s.z, s.y) + P.clearance
+	end
 	if s.y < floor then
 		s.y = floor
 		s.vy, s.ay = math.max(0, s.vy), math.max(0, s.ay)
