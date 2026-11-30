@@ -472,7 +472,12 @@ function TownAI.build(opts: Opts): World
 						stationZ = stops[1].z,
 						index = k,
 						stops = stops,
+						-- (inside, the lanes; from outside the hospital nothing here: the brain takes the town's
+						-- way, in by the doors)
 						way = function(x0: number, z0: number, x1: number, z1: number): { { number } }
+							if not HospitalLayout.contains(hospital, x0, z0) then
+								return {}
+							end
 							return HospitalLayout.walk(hospital, x0, z0, x1, z1)
 						end,
 					})

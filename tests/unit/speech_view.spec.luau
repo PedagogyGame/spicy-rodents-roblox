@@ -82,12 +82,12 @@ return function(t)
 				end
 			end
 		end
-		t.truthy(seen.symptomatic and seen.down and seen.carried and seen.transit and seen.treated)
-		t.eq(
-			InfectionRules.tell({ state = "retrieve", selfTreat = false } :: any),
-			"carried",
-			"a patient who is being moved is on their feet, not sliding along sitting"
-		)
+		t.truthy(seen.symptomatic and seen.down and seen.stretcher and seen.transit and seen.treated)
+		-- (owner D46: a patient being moved is on the stretcher the crew wheels, drawn under them; with no crew member
+		-- to wheel it the server writes "carried" instead: on their feet, Server/Infection/InfectionService publish)
+		t.eq(InfectionRules.tell({ state = "retrieve", selfTreat = false } :: any), "stretcher")
+		t.truthy(MedicalView.look("stretcher").stretcher == true, "the stretcher under them")
+		t.eq(MedicalView.look("carried").pose, "walk", "on their feet when nobody wheels it")
 		t.eq(InfectionRules.tell({ state = "incubating", selfTreat = false } :: any), nil)
 		t.eq(InfectionRules.tell({ state = "bitten", selfTreat = false } :: any), nil)
 		t.truthy(MedicalView.EYE.z < 0, "the eyes are on the face (an R15 head looks along -Z)")
