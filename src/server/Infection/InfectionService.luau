@@ -199,7 +199,8 @@ InfectionService.ROAD_PAD = 2 -- studs beyond the asphalt that still count as "i
 -- studs between a patient and the point of the road centreline where their ambulance stops: its lane
 -- is 7.5 studs off the centreline and the vehicle 11 studs long, so at this distance it is never on them
 InfectionService.STOP_CLEAR = 21
-InfectionService.KNEEL_AT = 3 -- studs short of the patient where the crew member kneels (D46: beside them, off their legs)
+-- studs short of the patient where the crew member kneels (D46: beside them, off their legs)
+InfectionService.KNEEL_AT = 3
 InfectionService.NURSE_SAYS = { 4, 17 } -- s after the nurse is called: when they speak at the bedside
 InfectionService.NURSE_FROM = 70 -- studs: a nurse comes from the hospital's staff within this of the bed
 InfectionService.DOCTOR_MAX = 420 -- s a call may be a doctor's at most (D30; the doctor service gives it back sooner)
@@ -1457,8 +1458,9 @@ local function releaseNurse(self: Service, rec: Record)
 	end
 end
 
--- A nurse to the patient's bedside (just in from the bed's foot) for the treatment: the nearest member of the hospital's staff who is
--- free, on their feet and inside the hospital (not one being walked anywhere, nor a patient), along the lanes.
+-- A nurse to the patient's bedside (just in from the bed's foot) for the treatment: the nearest member of the
+-- hospital's staff who is free, on their feet and inside the hospital (not one being walked anywhere, nor a patient),
+-- along the lanes.
 local function callNurse(self: Service, rec: Record, bed: any)
 	local layout = self.layout
 	if layout == nil or rec.nurse ~= nil then

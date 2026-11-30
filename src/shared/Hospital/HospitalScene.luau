@@ -24,9 +24,9 @@
 -- member of staff on a round starts at one of its stops, a different one for each person on the same round
 -- (staffStops' `slot`), so two are not stood in each other.
 --
--- THE NURSE at the bedside stands NURSE_IN studs in from the bed's foot, on the lane from the foot onto the cot (the bake
--- keeps it clear), facing the patient: off the aisle, so a member of staff stopping at that bed's foot on a round does
--- not stand in them (nurseSpot).
+-- THE NURSE at the bedside stands NURSE_IN studs in from the bed's foot, on the lane from the foot onto the cot (the
+-- bake keeps it clear), facing the patient: off the aisle, so a member of staff stopping at that bed's foot on a round
+-- does not stand in them (nurseSpot).
 --
 -- Interface: HEAD; TRIAGE_SECS; HOLD_BED; HOLD_AISLE; HOLD_DESK; WHEEL_SPEED (studs/s); NURSE_IN; newWheel; step;
 --   nurseSpot(bed) -> { x, z };
