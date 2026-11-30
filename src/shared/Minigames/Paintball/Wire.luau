@@ -163,8 +163,8 @@ export type Watched = { id: number, team: number, name: string, bot: boolean, us
 
 local Wire = {}
 
--- what a q16 position can hold: wider than the arena volume (Arena.HALF 60, HEIGHT 70)
-Wire.XZ = 64
+-- what a q16 position can hold: wider than the arena volume (Arena.EXTENT 171.4 with the annex, HEIGHT 70)
+Wire.XZ = 176
 Wire.Y_LO = -8
 Wire.Y_HI = 88
 local PI = math.pi

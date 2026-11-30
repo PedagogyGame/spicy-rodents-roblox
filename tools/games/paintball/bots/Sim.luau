@@ -1138,7 +1138,7 @@ local function legs(sim: Sim, who: { [number]: number }, isBot: boolean)
 		-- (out, or not live: it stands)
 		local most = if slot.out or state.phase ~= "live" then 0 else Body.paceSpeed(was.crouch, k, feel) * sim.dt
 		local outside = x < -half or x > half or z < -half or z > half or y < 0 or y > arena.height
-		if outside or arena.sweep(x, chest, z, x, chest + 0.01, z) ~= nil then
+		if (outside and not Arena.inVolume(x, y, z)) or arena.sweep(x, chest, z, x, chest + 0.01, z) ~= nil then
 			why = "inside"
 		elseif Arena.inRoom(arena.spawnRooms[3 - slot.team], x, y, z) then
 			why = "room"

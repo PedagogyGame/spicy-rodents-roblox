@@ -777,9 +777,10 @@ return function(t)
 			local got = back[id]
 			local qx, qy, qz, qc = Wire.quantPose(body.x, body.y, body.z, body.crouch)
 			t.deepEq({ got.x, got.y, got.z, got.crouch }, { qx, qy, qz, qc }, `body {id}`)
-			t.near(got.x, body.x, 0.002)
+			-- half a q16 step: the annex (D46) widened Wire.XZ, so x and z are a little coarser than y
+			t.near(got.x, body.x, Wire.XZ / 65535 + 1e-6)
 			t.near(got.y, body.y, 0.002)
-			t.near(got.z, body.z, 0.002)
+			t.near(got.z, body.z, Wire.XZ / 65535 + 1e-6)
 			t.near(got.crouch, body.crouch, 0.003)
 			t.near(got.yaw, body.yaw, 1e-4)
 			t.near(got.pitch, body.pitch, 1e-4)
