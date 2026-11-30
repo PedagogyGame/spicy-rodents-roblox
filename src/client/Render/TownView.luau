@@ -67,14 +67,16 @@ function TownView.start(): () -> ()
 	local alive = true
 	local conns: { RBXScriptConnection } = {}
 	local lights: { PointLight } = {}
+	-- the insides of the fitted-out buildings near the camera (owner D44; a failure there leaves their shells empty)
+	local okInside, started, stopInside = pcall(InteriorView.start)
+	local insideFolder: Instance? = nil
+	if okInside then
+		insideFolder = started
+	else
+		warn("TownView: the buildings' insides did not start: " .. tostring(started))
+	end
 	-- room fixtures and home windows of the lots themselves (its own wait for the town; a failure
 	-- there leaves the baked look and never stops the street lamps)
-	-- the insides of the fitted-out buildings near the camera (owner D44; a failure there leaves their shells empty)
-	local okInside, insideFolder, stopInside = pcall(InteriorView.start)
-	if not okInside then
-		warn("TownView: the buildings' insides did not start: " .. tostring(insideFolder))
-		insideFolder = nil
-	end
 	local okLights, stopLights = pcall(TownLights.start, insideFolder)
 	if not okLights then
 		warn("TownView: building lights did not start: " .. tostring(stopLights))

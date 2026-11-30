@@ -595,8 +595,9 @@ function Fitout.build(ctx: Spec.LotCtx)
 			d.width = math.min(if opts.building == "house" then 2.8 else 3, ctx.W * 0.5 / SPU)
 		end
 	end
-	opts.floorTop = Fitout.floorTop(ctx)
-	ctx.attributes.FloorTop = opts.floorTop
+	local floorTop = Fitout.floorTop(ctx)
+	opts.floorTop = floorTop
+	ctx.attributes.FloorTop = floorTop
 	Interior.fit(ctx, tpl, opts)
 	local eave = Building.heights(ctx)
 	local text = ctx.params.sign or ctx.kit.signText
