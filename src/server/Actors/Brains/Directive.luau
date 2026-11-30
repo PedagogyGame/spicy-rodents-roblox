@@ -10,7 +10,9 @@
 --           "clear" (the default: the brain resumes) or "stand" (wait there for the next order).
 --           `stagger` makes the pace uneven (a sick person walking in). `exact` (with "stand"): the last waypoint
 --           counts as reached only within EXACT, so they stand on it (a nurse at a bedside, owner D46), not up to
---           REACH short of it.
+--           REACH short of it. `tight`: every waypoint is reached within EXACT, so no corner is cut (a stretcher
+--           wheeled along the hospital's lanes past the end of a wall, owner D46); a brain thinking once a second
+--           then stands on a corner until it next thinks.
 --   hold    walk straight to (x, z) at `speed`, then stand facing (faceX, faceZ): a bystander.
 --   nil     clear the order.
 -- `act` (route with after "stand", and hold): what the person does once standing there, as the actor's task (the
@@ -35,6 +37,7 @@ export type State = {
 	after: string, -- "clear" | "stand"
 	stagger: boolean,
 	exact: boolean, -- the last waypoint is reached within EXACT, not REACH
+	tight: boolean, -- every waypoint is reached within EXACT (no corner cut)
 	done: boolean, -- route walked, or hold spot reached
 	x: number,
 	z: number,
@@ -59,6 +62,7 @@ function Directive.new(): State
 		after = "clear",
 		stagger = false,
 		exact = false,
+		tight = false,
 		done = false,
 		x = 0,
 		z = 0,
@@ -86,6 +90,7 @@ function Directive.set(state: State, evt: { [string]: any })
 		state.after = if evt.after == "stand" then "stand" else "clear"
 		state.stagger = evt.stagger == true
 		state.exact = evt.exact == true and state.after == "stand"
+		state.tight = evt.tight == true
 	elseif mode == "hold" then
 		state.mode = "hold"
 		state.x, state.z = evt.x, evt.z
@@ -166,7 +171,9 @@ function Directive.think(state: State, actor: Common.Actor, _dt: number, ctx: Co
 	local points = state.points
 	while state.index <= #points do
 		local p = points[state.index]
-		local reach = if state.exact and state.index == #points then Directive.EXACT else Directive.REACH
+		local reach = if state.tight or (state.exact and state.index == #points)
+			then Directive.EXACT
+			else Directive.REACH
 		if Common.dist2d(actor.x, actor.z, p[1], p[2]) >= reach then
 			break
 		end
@@ -201,6 +208,7 @@ function Directive.snapshot(state: State): { [string]: any }
 		after = state.after,
 		stagger = state.stagger,
 		exact = state.exact,
+		tight = state.tight,
 		done = state.done,
 		x = state.x,
 		z = state.z,
@@ -223,6 +231,7 @@ function Directive.restore(state: State, snap: { [string]: any }?)
 	state.after = s.after or "clear"
 	state.stagger = s.stagger == true
 	state.exact = s.exact == true
+	state.tight = s.tight == true
 	state.done = s.done == true
 	state.x, state.z = s.x or 0, s.z or 0
 	state.faceX, state.faceZ = s.faceX, s.faceZ

@@ -374,14 +374,27 @@ return function(t)
 		end
 		-- crew, assessment, loading; then out of sight and off to the hospital
 		local crew = rec.crew
+		local knelt: number? = nil -- (D46: the crew member kneels beside the patient while they assess them)
 		t.truthy(
 			h.runUntil(140, function(): boolean
 				return h.svc:stateOf(id) == "transit"
 			end, function()
 				t.eq(rec.vehicle.phase, "hold", "the ambulance waits until the patient is aboard")
+				local c = if crew then h.world.actorsById[crew] else nil
+				if c and c.task == "kneel" then
+					local d = math.sqrt((c.x - sx) ^ 2 + (c.z - sz) ^ 2)
+					knelt = math.max(knelt or 0, d)
+				end
 			end),
 			`never loaded (state {h.svc:stateOf(id)})`
 		)
+		if crew and rec.crewSecs > 0 then
+			t.truthy(knelt ~= nil, "the crew member knelt by the patient")
+			t.truthy(
+				(knelt or 0) <= InfectionService.KNEEL_AT + 0.5,
+				`the crew member knelt {knelt} studs from the patient`
+			)
+		end
 		if crew then
 			t.truthy(table.find(Lines.GROUPS.crew, (h.attrs[crew] or {}).Say) ~= nil, "the crew speaks at the patient")
 		end
@@ -475,6 +488,8 @@ return function(t)
 			t.eq(h.possessable[crew], true)
 			t.eq(h.svc.busy[crew], nil)
 		end
+		-- (the treatment runs from the moment they are in the bed: the clock is read before waiting on the nurse)
+		local treatedAt = h.time
 		-- a nurse at the bedside, just in from the foot (off the round's stop), for the treatment (D46)
 		local nurse = rec.nurse
 		t.truthy(nurse ~= nil, "a nurse comes to the bed")
@@ -490,7 +505,6 @@ return function(t)
 			)
 		end
 		-- treated for 30 s, then cured in the hospital and nowhere else
-		local treatedAt = h.time
 		t.truthy(h.runUntil(40, function(): boolean
 			return h.svc:stateOf(id) == nil
 		end, function()

@@ -309,6 +309,45 @@ return function(t)
 		t.truthy(not d.exact, "only a route that stands at its end")
 	end)
 
+	t.test("the stretcher's way is walked tight: every corner of the lanes, none cut past a wall's end", function()
+		-- a corner at (0, 10), then away along x: a plain route turns REACH before it, a tight one on it
+		local function closest(tight: boolean): number
+			local d = Directive.new()
+			local actor = Common.newActor(4, "human", "townsperson", "Pedestrian", 0, 0, 2.5)
+			Directive.set(d, {
+				mode = "route",
+				points = { { 0, 10 }, { 10, 10 } },
+				speed = HospitalScene.WHEEL_SPEED,
+				after = "stand",
+				tight = tight,
+			})
+			local best = math.huge
+			for _ = 1, 600 do
+				Directive.think(d, actor, 1 / 60, { now = 0 } :: any)
+				local intent = actor.intent
+				if intent.mode == "walk" then
+					local dx, dz = intent.tx - actor.x, intent.tz - actor.z
+					local dist = math.sqrt(dx * dx + dz * dz)
+					local step = math.min(dist, intent.speed / 60)
+					if dist > 1e-6 then
+						actor.x += dx / dist * step
+						actor.z += dz / dist * step
+					end
+				end
+				best = math.min(best, math.sqrt(actor.x ^ 2 + (actor.z - 10) ^ 2))
+			end
+			t.truthy(d.done, "walked")
+			return best
+		end
+		t.truthy(closest(true) <= Directive.EXACT, "on the corner")
+		t.truthy(closest(false) > 1, "a plain route cuts it")
+		local d = Directive.new()
+		Directive.set(d, { mode = "route", points = { { 1, 1 } }, tight = true })
+		local back = Directive.new()
+		Directive.restore(back, Directive.snapshot(d))
+		t.truthy(back.tight, "kept across a hand-over")
+	end)
+
 	t.test("the stretcher: drawn under a patient on it, the mattress at the cot's height, no red anywhere", function()
 		local look = MedicalView.look("stretcher")
 		t.truthy(look.stretcher == true and not look.hidden and not look.eyes)

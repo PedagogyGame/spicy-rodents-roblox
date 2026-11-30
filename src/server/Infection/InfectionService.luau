@@ -199,6 +199,7 @@ InfectionService.ROAD_PAD = 2 -- studs beyond the asphalt that still count as "i
 -- studs between a patient and the point of the road centreline where their ambulance stops: its lane
 -- is 7.5 studs off the centreline and the vehicle 11 studs long, so at this distance it is never on them
 InfectionService.STOP_CLEAR = 21
+InfectionService.KNEEL_AT = 3 -- studs short of the patient where the crew member kneels (D46: beside them, off their legs)
 InfectionService.NURSE_SAYS = { 4, 17 } -- s after the nurse is called: when they speak at the bedside
 InfectionService.NURSE_FROM = 70 -- studs: a nurse comes from the hospital's staff within this of the bed
 InfectionService.DOCTOR_MAX = 420 -- s a call may be a doctor's at most (D30; the doctor service gives it back sooner)
@@ -1535,7 +1536,8 @@ local function wheelLeg(self: Service, rec: Record)
 	local leg = w.legs[w.at]
 	local speed = HospitalScene.WHEEL_SPEED
 	local last = leg.points[#leg.points]
-	order(self, rec.id, { mode = "route", points = leg.points, speed = speed, after = "stand" })
+	-- (tight: on every corner of the lanes, not cutting one past the end of a wall)
+	order(self, rec.id, { mode = "route", points = leg.points, speed = speed, after = "stand", tight = true })
 	local crew = rec.crew
 	local c = if crew then actorOf(self, crew) else nil
 	if crew and c and last then
@@ -1548,6 +1550,7 @@ local function wheelLeg(self: Service, rec: Record)
 			points = HospitalScene.trimEnd(trail, HospitalScene.HEAD),
 			speed = speed,
 			after = "stand",
+			tight = true,
 			faceX = last[1],
 			faceZ = last[2],
 		})
@@ -1840,9 +1843,10 @@ local function apply(self: Service, rec: Record, effect: any)
 			end
 			order(self, crew, {
 				mode = "route",
-				points = stopShort(from[1], from[2], path, 4),
+				points = stopShort(from[1], from[2], path, InfectionService.KNEEL_AT),
 				speed = rec.crewLen / math.max(1, rec.crewSecs),
 				after = "stand",
+				exact = true, -- (D46: kneeling at arm's length, not up to Directive.REACH further off)
 				faceX = a.x,
 				faceZ = a.z,
 				act = "kneel", -- (down beside the patient once there)
