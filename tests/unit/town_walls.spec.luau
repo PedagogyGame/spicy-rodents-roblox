@@ -26,7 +26,8 @@ local WallAudit = require("@tests/lib/WallAudit")
 local RUNS = {
 	{ seed = 1, minutes = 8, near = true },
 	{ seed = 2, minutes = 8, near = false },
-	{ seed = 3, minutes = 8, near = true, combat = true, chase = true },
+	-- (seed 4, not 3: since D45/D46 moved the town, seed 3's duels all stand and strike, walking no step)
+	{ seed = 4, minutes = 8, near = true, combat = true, chase = true },
 }
 
 return function(t)
