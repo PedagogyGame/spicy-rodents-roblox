@@ -419,7 +419,7 @@ Contract.Rules = table.freeze({
 -- the rest of the contract true: the slowest ball still crosses the arena inside ballTtl, the fastest
 -- fire still fits Paintball.Fire's rate limit, the fastest sprint still fits the framework's pace.
 -- THE BALL (settled at the review, 2026-11-13): 150 studs/s and 19.6 studs/s^2, not the S18 core's 90
--- and 9.8. At 90 a body walking across the view (Body.WALK 17) moves 3.8 studs while a ball crosses 20,
+-- and 9.8. At 90 a body walking across the view (Body.WALK, 17 then; 16.15 since owner D46) moves 3.8 studs while a ball crosses 20,
 -- so a ball aimed at a body always passed behind it, a body strafing left and right dodged even a
 -- perfect lead at 70 studs, and a child would see ball after ball sail behind people: "it does not
 -- shoot right", the owner's cut line. At 150 the lead is three fifths of that, and a strafer given a

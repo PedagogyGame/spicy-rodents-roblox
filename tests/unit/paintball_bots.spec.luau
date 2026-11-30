@@ -1089,7 +1089,7 @@ return function(t)
 			-- a sprint ramps up from walking pace over Body.SPRINT_RAMP_SECS, as a person's client ramps it
 			local feel = sim.state.feel
 			local k1 = sim.dt / Body.SPRINT_RAMP_SECS
-			local first = Body.pace(0, k1, feel) * Body.WALK * sim.dt
+			local first = Body.paceSpeed(0, k1, feel) * sim.dt
 			t.eq(step(10, 40, 10 + first, 0, 40, BIT.sprint), nil, "the first sprinting step: the ramp has begun")
 			t.eq(step(10, 40, 10 + sprint, 0, 40, BIT.sprint), "bot:distance", "flat out at once: no person can")
 			t.eq(step(10, 40, 10 + sprint, 0, 40), "bot:distance", "a sprinting step without the bit")
@@ -1101,7 +1101,7 @@ return function(t)
 			local k = 0
 			for _ = 1, math.ceil(Body.SPRINT_RAMP_SECS / sim.dt) do
 				k = math.min(1, k + k1)
-				pose.x += Body.pace(0, k, feel) * Body.WALK * sim.dt
+				pose.x += Body.paceSpeed(0, k, feel) * sim.dt
 				Sim.legs(sim, sim.botWho, true)
 			end
 			pose.x += sprint

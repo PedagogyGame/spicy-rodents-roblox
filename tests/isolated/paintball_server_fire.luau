@@ -481,6 +481,53 @@ return function(t)
 	)
 
 	t.test(
+		"five hits tag you out (owner D46, the default rules): each hit before it is told as a hit, with no point; the fifth is the tag",
+		function()
+			Kit.play(function(kit)
+				local ada, bea = people(kit, { "Ada", "Bea" })
+				t.eq(kit.state().setup.hitsToOut, 5)
+				kit.walk(ada, -36, -2)
+				kit.walk(bea, -6, -2) -- out of her room (x -20..-10), thirty studs from Ada
+				kit.run(2.2) -- (past the protection of the start)
+				local bx, by, bz = ada.drawn(bea.seat)
+				for n = 1, 4 do
+					local a = ack(kit, ada, ada.fire(ada.aim(bx :: number, by + 3, bz)))
+					t.truthy(a.ok)
+					t.truthy(
+						kit.untilTrue(1, function(): boolean
+							return bea.count("paintball_hit") >= n
+						end),
+						`hit {n} is told`
+					)
+					local hit = bea.last("paintball_hit")
+					t.deepEq({ hit.by, hit.id, hit.ball, hit.marks }, { ada.seat, bea.seat, a.ball, n })
+					t.eq(ada.last("paintball_hit").marks, n, "the shooter hears it too")
+					t.falsy(bea.out, `still in after {n}`)
+					t.eq(#bea.tags, 0)
+					t.eq(kit.state().slots[bea.seat].marks, n)
+					t.deepEq(kit.state().scores, { 0, 0 }, "a hit is no point")
+					kit.run(0.3)
+				end
+				local a = ack(kit, ada, ada.fire(ada.aim(bx :: number, by + 3, bz)))
+				t.truthy(kit.untilTrue(1, function(): boolean
+					return #bea.tags > 0
+				end))
+				local tag = bea.tags[1]
+				t.deepEq({ tag.by, tag.id, tag.ball, tag.scores }, { ada.seat, bea.seat, a.ball, { 1, 0 } })
+				t.truthy(bea.out)
+				t.eq(bea.count("paintball_hit"), 4, "the fifth is a tag, not a hit")
+				t.eq(kit.state().slots[ada.seat].hits, 5)
+				-- back after the respawn with a clean count
+				local feel = kit.state().feel
+				t.truthy(kit.untilTrue(feel.respawnSecs + 0.5, function(): boolean
+					return not bea.out
+				end))
+				t.eq(kit.state().slots[bea.seat].marks, 0)
+			end, { arena = Kit.hall({ room2 = -20 }), setup = Contract.setup(), realModel = true })
+		end
+	)
+
+	t.test(
 		"the owner's tuning: a number out of its range, or one that is no feel number, is refused with words; a faster, heavier ball and a slower trigger are in force from the next match and not before: every client is told, the server's ball flies and falls by the new numbers and the magazine keeps the new interval",
 		function()
 			Kit.play(function(kit)
