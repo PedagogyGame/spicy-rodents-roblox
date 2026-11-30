@@ -18,7 +18,7 @@
 -- route and held on scene until the patient is aboard (Traffic/TrafficService; the responders are
 -- fleet vehicles, so they reach the clients in the same pose stream as every other car), and three
 -- replicated attributes per body, written only when they change:
---   Med    nil | "symptomatic" | "down" | "carried" | "transit" | "treated"  (Client/Render/
+--   Med    nil | "symptomatic" | "down" | "stretcher" | "carried" | "transit" | "treated"  (Client/Render/
 --          MedicalView draws it; nothing is written while a case incubates, so a client cannot read
 --          who is infected)
 --   Say, SayAt   the line and its server time (Client/UI/SpeechBubbles draws the bubble)
@@ -39,6 +39,15 @@
 -- motorcyclist is never a patient (the body cannot be posed): they shout and ride off.
 -- The ambulance stops short of a patient who is in the road (`tripTo`) and stays a moment after its
 -- patient is aboard (LOAD_LINGER) before it turns for home.
+-- THE SCENE AND THE HOSPITAL (owner D46: "improve ambulence and hospital scenes"). The crew member steps out on the
+-- patient's side, walks over and kneels beside them (their Task "kneel"); for the loading they stand, go round to the
+-- head end and the patient is on the stretcher (Med "stretcher": Client/Render/MedicalView draws it under them), which
+-- the crew member wheels to the ambulance, HEAD studs behind. At the hospital a patient brought by the computer's
+-- ambulance, once their bed is free, is wheeled in by that crew member from behind the ambulance in its bay: in at the
+-- doors, a stop at the triage desk, along the lanes to the bed (Hospital/HospitalScene). The treatment starts when
+-- they are in the bed (Hospital/HospitalService.settle; a walk-in's too, when they reach it). A nurse from the
+-- ward rounds comes to the foot of the bed and stays for the treatment (says a line or two); at the cure the body
+-- gets CuredAt (the server time: MedicalView's brief glow) and the nurse goes back to the round.
 --
 -- NOBODY GETS STUCK. Every wait in a case ends on a clock (InfectionRules), and here:
 --   * Walking is never the only way. A walk in follows the pavements (the sidewalk graph) and, where
@@ -92,6 +101,7 @@ local Height = Import.shared("World/Height") :: typeof(require("../../shared/Wor
 local AlleyLayout = Import.shared("Attractions/AlleyLayout") :: typeof(require("../../shared/Attractions/AlleyLayout"))
 local AlleyStaff = Import.shared("Attractions/AlleyStaff") :: typeof(require("../../shared/Attractions/AlleyStaff"))
 local AlleyWalk = Import.shared("Attractions/AlleyWalk") :: typeof(require("../../shared/Attractions/AlleyWalk"))
+local HospitalScene = Import.shared("Hospital/HospitalScene") :: typeof(require("../../shared/Hospital/HospitalScene"))
 local HospitalService = require("../Hospital/HospitalService")
 local Nav = require("../Actors/Nav")
 local TownAI = require("../AI/TownAI")
@@ -149,6 +159,10 @@ type Record = {
 	gone: boolean, -- the body is out of the world: the case waits
 	faults: number, -- times this case's step failed
 	strayed: boolean, -- staff bitten far from their round: walked back to it when their run is over
+	bay: { number }?, -- D46: where the ambulance parked on the way in {x, z, yaw} (the wheel-in starts behind it)
+	wheel: any?, -- D46: the wheel-in to the bed (HospitalScene.Wheel; `deadline` added here), with the crew pushing
+	nurse: number?, -- D46: the member of staff at the foot of the bed during the treatment
+	nurseSays: { number }?, -- the times the nurse speaks (the next first)
 }
 
 type Scene = {
@@ -183,6 +197,8 @@ InfectionService.ROAD_PAD = 2 -- studs beyond the asphalt that still count as "i
 -- studs between a patient and the point of the road centreline where their ambulance stops: its lane
 -- is 7.5 studs off the centreline and the vehicle 11 studs long, so at this distance it is never on them
 InfectionService.STOP_CLEAR = 21
+InfectionService.NURSE_SAYS = { 4, 17 } -- s after the nurse is called: when they speak at the bedside
+InfectionService.NURSE_FROM = 70 -- studs: a nurse comes from the hospital's staff within this of the bed
 InfectionService.DOCTOR_MAX = 420 -- s a call may be a doctor's at most (D30; the doctor service gives it back sooner)
 
 -- What a player holding a body is told (on screen, plain words, what to do).
@@ -1383,13 +1399,237 @@ local function hidePatient(self: Service, rec: Record)
 	end
 end
 
+-- D46: the scene and the hospital -----------------------------------------------------------------
+
+-- The patient onto the stretcher (Med "stretcher" from now): they face the way to the ambulance (the stretcher lies
+-- along it), and the crew member stands up and goes round to its head end, behind them, by whichever side is clear.
+-- With no crew walked over (loaded where they sit) nothing moves.
+local function onStretcher(self: Service, rec: Record)
+	local a, crew, path, from = actorOf(self, rec.id), rec.crew, rec.crewPath, rec.crewFrom
+	if a == nil or path == nil or from == nil then
+		return
+	end
+	local toward = path[#path - 1] or from
+	order(self, rec.id, { mode = "down", faceX = toward[1], faceZ = toward[2] })
+	local c = if crew then actorOf(self, crew) else nil
+	if crew == nil or c == nil then
+		return
+	end
+	local hx, hz = HospitalScene.behind(a.x, a.z, toward[1], toward[2], HospitalScene.HEAD)
+	local dx, dz = toward[1] - a.x, toward[2] - a.z
+	local len = math.max(0.01, math.sqrt(dx * dx + dz * dz))
+	local px, pz = -dz / len * 2.6, dx / len * 2.6 -- beside the patient
+	local way: { { number } }? = nil
+	for _, side in { 1, -1 } do
+		local sx, sz = a.x + px * side, a.z + pz * side
+		if way == nil and clearLine(self, c.x, c.z, sx, sz) and clearLine(self, sx, sz, hx, hz) then
+			way = { { sx, sz }, { hx, hz } }
+		end
+	end
+	if way then
+		order(self, crew, {
+			mode = "route",
+			points = way,
+			speed = self.tun.crewSpeed,
+			after = "stand",
+			faceX = a.x,
+			faceZ = a.z,
+		})
+	else
+		-- (no room round them: the crew member stays at the foot end and pulls the stretcher instead)
+		order(self, crew, { mode = "hold", x = c.x, z = c.z, faceX = a.x, faceZ = a.z, speed = self.tun.crewSpeed })
+	end
+end
+
+-- The nurse leaves the bedside (the cure, or the case is over): back to their round (Brains/Staff walks the lanes).
+local function releaseNurse(self: Service, rec: Record)
+	local id = rec.nurse
+	rec.nurse, rec.nurseSays = nil, nil
+	if id == nil then
+		return
+	end
+	if self.busy[id] == rec.id then
+		self.busy[id] = nil
+		order(self, id, {})
+	end
+end
+
+-- A nurse to the foot of the patient's bed for the treatment: the nearest member of the hospital's staff who is
+-- free, on their feet and inside the hospital (not one being walked anywhere, nor a patient), along the lanes.
+local function callNurse(self: Service, rec: Record, bed: any)
+	local layout = self.layout
+	if layout == nil or rec.nurse ~= nil then
+		return
+	end
+	local best, bestD = nil, InfectionService.NURSE_FROM ^ 2
+	for _, o in self.world.actors do
+		if
+			o.post == "hospital_staff"
+			and self.busy[o.id] == nil
+			and self.records[o.id] == nil
+			and self.leaving[o.id] == nil
+			and isAI(self, o.id)
+			and HospitalLayout.contains(layout, o.x, o.z)
+		then
+			local brain = self.world.brains[o.id] :: any
+			local d = (o.x - bed.x) ^ 2 + (o.z - bed.z) ^ 2
+			if brain and brain.kind == "Staff" and directiveDone(self, o.id) and d < bestD then
+				best, bestD = o, d
+			end
+		end
+	end
+	if best == nil then
+		return
+	end
+	local foot = bed.foot
+	local points = HospitalLayout.walk(layout, best.x, best.z, foot[1], foot[2])
+	if #points == 0 then
+		points = { { foot[1], foot[2] } }
+	end
+	self.busy[best.id] = rec.id
+	rec.nurse = best.id
+	local says = InfectionService.NURSE_SAYS
+	rec.nurseSays = { self.now + says[1], self.now + says[2] }
+	order(self, best.id, {
+		mode = "route",
+		points = points,
+		speed = self.tun.walkInSpeed,
+		after = "stand",
+		faceX = bed.x,
+		faceZ = bed.z,
+	})
+end
+
+-- The nurse at the bedside: let go when the patient is no longer being treated in the bed; speaks at NURSE_SAYS once
+-- standing there.
+local function stepNurse(self: Service, rec: Record)
+	local id = rec.nurse
+	if id == nil then
+		return
+	end
+	if rec.case.state ~= "treated" or rec.case.selfTreat or not isAI(self, id) or self.busy[id] ~= rec.id then
+		releaseNurse(self, rec)
+		return
+	end
+	local says = rec.nurseSays
+	if says and #says > 0 and self.now >= says[1] and directiveDone(self, id) then
+		if say(self, id, "nurse", true) or self.now >= says[1] + 10 then
+			table.remove(says, 1)
+		end
+	end
+end
+
+-- the patient and the crew member along the wheel-in's current leg: the crew HEAD behind on the same way
+local function wheelLeg(self: Service, rec: Record)
+	local w = rec.wheel
+	local a = actorOf(self, rec.id)
+	if w == nil or a == nil then
+		return
+	end
+	local leg = w.legs[w.at]
+	local speed = HospitalScene.WHEEL_SPEED
+	local last = leg.points[#leg.points]
+	order(self, rec.id, { mode = "route", points = leg.points, speed = speed, after = "stand" })
+	local crew = rec.crew
+	local c = if crew then actorOf(self, crew) else nil
+	if crew and c and last then
+		local trail = { { a.x, a.z } }
+		for _, p in leg.points do
+			table.insert(trail, p)
+		end
+		order(self, crew, {
+			mode = "route",
+			points = HospitalScene.trimEnd(trail, HospitalScene.HEAD),
+			speed = speed,
+			after = "stand",
+			faceX = last[1],
+			faceZ = last[2],
+		})
+	end
+end
+
+-- The patient brought by ambulance is wheeled in to their bed (see the header). False (nothing done) when no crew
+-- member came in with them, there is no ambulance parked to start from, or no way on foot from it to the doors: the
+-- caller puts them in the bed.
+local function wheelIn(self: Service, rec: Record, layout: any, bed: any): boolean
+	local crew, bay = rec.crew, rec.bay
+	local c = if crew then actorOf(self, crew) else nil
+	rec.bay = nil
+	if crew == nil or c == nil or bay == nil or not isAI(self, crew) then
+		return false
+	end
+	-- behind the ambulance where it stands in its bay, a step clear of its rear doors
+	local fx, fz = math.sin(bay[3]), math.cos(bay[3])
+	local sx, sz = bay[1] - fx * 7.5, bay[2] - fz * 7.5
+	local out = layout.outside
+	local toDoor = footWay(self, sx, sz, out[1], out[2], { maxLength = 400 })
+	if toDoor == nil then
+		return false
+	end
+	local legs = HospitalScene.wheelLegs(layout, bed, toDoor)
+	local total = 0
+	for _, leg in legs do
+		total += MedicalRoute.length(leg.points)
+	end
+	local first = legs[1].points[1]
+	local wheel = HospitalScene.newWheel(legs, self.now) :: any
+	-- (it never takes longer than this: a stuck walk ends with the patient in the bed all the same)
+	wheel.deadline = self.now + total / HospitalScene.WHEEL_SPEED * 1.6 + HospitalScene.TRIAGE_SECS + 30
+	rec.wheel = wheel
+	self.hospital:moving(rec.id)
+	sink(self, rec.id, false)
+	place(self, rec.id, sx, sz)
+	local hx, hz = HospitalScene.behind(sx, sz, first[1], first[2], HospitalScene.HEAD)
+	sink(self, crew, false)
+	place(self, crew, hx, hz)
+	wheelLeg(self, rec)
+	return true
+end
+
+-- the patient is in the bed: moved across from the stretcher, the treatment starts, the crew member walks back to the
+-- bay and a nurse comes
+local function wheelDone(self: Service, rec: Record)
+	rec.wheel = nil
+	local layout = self.layout
+	local bed = layout and layout.beds[self.hospital:bedOf(rec.id) or 0]
+	if layout and bed and rec.case.state == "treated" then
+		place(self, rec.id, bed.x, bed.z)
+		local face = HospitalLayout.bedFace(layout, bed)
+		order(self, rec.id, { mode = "down", faceX = face[1], faceZ = face[2] })
+		callNurse(self, rec, bed)
+	end
+	self.hospital:settle(rec.id, self.now)
+	if rec.crew then
+		freeCrew(self, rec, true) -- (on foot from here: their round takes them back to the bay by the town's way)
+	end
+end
+
+local function stepWheel(self: Service, rec: Record)
+	local w = rec.wheel
+	if w == nil then
+		return
+	end
+	if rec.case.state ~= "treated" or rec.crew == nil or self.now >= w.deadline then
+		wheelDone(self, rec) -- (over: a player took the crew member, they were bitten, or it took too long)
+		return
+	end
+	local ev = HospitalScene.step(w, self.now, directiveDone(self, rec.id))
+	if ev == "leg" then
+		wheelLeg(self, rec)
+	elseif ev == "bed" then
+		wheelDone(self, rec)
+	end
+end
+
 -- Everything that is being done for this patient stops: the crowd goes, the ambulance is let go (or
 -- the request dropped), the crew is free, the bed is free, the body is in sight and under no order.
 -- The case itself is untouched (the caller decides what the person does next).
 local function standDown(self: Service, rec: Record)
 	closeScene(self, rec.id)
 	dropAmbulance(self, rec)
+	rec.wheel = nil
 	freeCrew(self, rec)
+	releaseNurse(self, rec)
 	self.hospital:discharge(rec.id)
 	sink(self, rec.id, false)
 	rec.toBed = false
@@ -1599,11 +1839,14 @@ local function apply(self: Service, rec: Record, effect: any)
 				after = "stand",
 				faceX = a.x,
 				faceZ = a.z,
+				act = "kneel", -- (down beside the patient once there)
 			})
 		end
+	elseif kind == "stretcher" then
+		onStretcher(self, rec)
 	elseif kind == "carry" then
-		-- the patient is helped to the ambulance beside the crew member, both at the crew's pace,
-		-- back the way the crew came (Med "carried": on their feet, not posed sitting while they move)
+		-- the patient is wheeled to the ambulance on the stretcher by the crew member, at the crew's pace, back the way
+		-- the crew came (with no crew member they walk it on their own feet: Med "carried", publish)
 		local a, crew, path, from = actorOf(self, id), rec.crew, rec.crewPath, rec.crewFrom
 		closeScene(self, id)
 		if a and path and from then
@@ -1613,16 +1856,18 @@ local function apply(self: Service, rec: Record, effect: any)
 			end
 			table.insert(back, { from[1], from[2] })
 			local speed = rec.crewLen / math.max(1, rec.crewSecs)
-			order(self, id, {
-				mode = "route",
-				points = stopShort(a.x, a.z, back, 5),
-				speed = speed,
-				after = "stand",
-			})
-			if crew then
+			local route = stopShort(a.x, a.z, back, 5)
+			order(self, id, { mode = "route", points = route, speed = speed, after = "stand" })
+			local c = if crew then actorOf(self, crew) else nil
+			if crew and c then
+				-- at the head end of the stretcher (onStretcher): pushing it, HEAD behind, on the same way
+				local trail = { { a.x, a.z } }
+				for _, p in route do
+					table.insert(trail, p)
+				end
 				order(self, crew, {
 					mode = "route",
-					points = stopShort(a.x, a.z, back, 9),
+					points = HospitalScene.trimEnd(trail, HospitalScene.HEAD),
 					speed = speed,
 					after = "stand",
 				})
@@ -1677,12 +1922,20 @@ local function apply(self: Service, rec: Record, effect: any)
 		local bed = layout and layout.beds[self.hospital:bedOf(id) or 0]
 		if layout and bed then
 			if rec.case.arrival == "ambulance" then
-				sink(self, id, false)
-				place(self, id, bed.x, bed.z)
-				local face = HospitalLayout.bedFace(layout, bed)
-				order(self, id, { mode = "down", faceX = face[1], faceZ = face[2] })
+				if not wheelIn(self, rec, layout, bed) then
+					-- (no crew came in with them, or no way from the bay: in the bed from out of sight)
+					if rec.crew then
+						freeCrew(self, rec)
+					end
+					sink(self, id, false)
+					place(self, id, bed.x, bed.z)
+					local face = HospitalLayout.bedFace(layout, bed)
+					order(self, id, { mode = "down", faceX = face[1], faceZ = face[2] })
+					callNurse(self, rec, bed)
+				end
 			else
 				rec.toBed = true
+				self.hospital:moving(id) -- (the treatment starts when they are in the bed)
 				local a = actorOf(self, id)
 				local points = HospitalLayout.pathIn(layout, bed)
 				if a and HospitalLayout.contains(layout, a.x, a.z) then
@@ -1708,9 +1961,13 @@ local function apply(self: Service, rec: Record, effect: any)
 		if a then
 			a.infected = nil
 		end
+		if not rec.case.selfTreat then
+			self.setAttr(id, "CuredAt", self.serverTime()) -- (the cure moment in the bed: MedicalView's glow)
+		end
 		self._stats.cured += 1
 		tellBiter(self, rec, "victimCured")
 	elseif kind == "discharge" then
+		releaseNurse(self, rec)
 		local layout = self.layout
 		local bed = layout and layout.beds[self.hospital:bedOf(id) or 0]
 		self.hospital:discharge(id)
@@ -1746,6 +2003,12 @@ local function publish(self: Service, rec: Record)
 	local med = InfectionRules.tell(rec.case)
 	if rec.toBed and med == "treated" then
 		med = "symptomatic" -- a walk-in is posed as a patient once they reach the bed
+	elseif rec.wheel and med == "treated" then
+		med = "stretcher" -- wheeled in on the stretcher; posed in the bed once there
+	elseif med == "stretcher" and rec.crew == nil then
+		-- nobody to wheel it (the paramedic was bitten at the scene, or a doctor's call): they get up and walk to the
+		-- ambulance on their own feet, as before the stretcher
+		med = "carried"
 	end
 	if med ~= rec.med then
 		rec.med = med
@@ -1764,7 +2027,9 @@ end
 local function remove(self: Service, rec: Record)
 	closeScene(self, rec.id)
 	dropAmbulance(self, rec)
+	rec.wheel = nil
 	freeCrew(self, rec)
+	releaseNurse(self, rec)
 	self.records[rec.id] = nil
 	local i = table.find(self.order, rec.id)
 	if i then
@@ -1898,11 +2163,30 @@ local function stepCase(self: Service, rec: Record)
 			local face = HospitalLayout.bedFace(layout, bed)
 			order(self, rec.id, { mode = "down", faceX = face[1], faceZ = face[2] })
 		end
+		self.hospital:settle(rec.id, self.now)
 	end
+	-- D46: the wheel-in (the crew pushing the stretcher from the bay to the bed), and the nurse at the bedside
+	if rec.wheel then
+		stepWheel(self, rec)
+	end
+	stepNurse(self, rec)
 	-- the ambulance is parked again: the crew member is back at the bay, and the record forgets the
 	-- vehicle (it may go out for someone else from now on)
 	if rec.amb == "returning" and ambulanceFact(rec) == "home" then
-		freeCrew(self, rec)
+		-- (D46: where it parked, for the wheel-in; the crew member who rode in stays with a patient whose bed is
+		-- free, to wheel them in on the next step, and is let go at the bed)
+		local v = rec.vehicle
+		rec.bay = if v and not rec.virtual then { v.x, v.z, v.yaw or 0 } else nil
+		local wheeling = rec.wheel ~= nil
+			or (
+				rec.case.state == "admitted"
+				and rec.case.arrival == "ambulance"
+				and rec.bay ~= nil
+				and self.hospital:stateOf(rec.id) == "bed"
+			)
+		if not wheeling then
+			freeCrew(self, rec)
+		end
 		rec.vehicle = nil
 		rec.trip = nil
 		rec.virtual = false
@@ -2047,7 +2331,10 @@ function InfectionService.bite(self: Service, victimId: number, biterId: number?
 	if self.busy[victimId] ~= nil then
 		for _, rec in self.records do
 			if rec.crew == victimId then
-				freeCrew(self, rec, true)
+				freeCrew(self, rec, true) -- (a patient being wheeled in is put in the bed: stepWheel)
+			end
+			if rec.nurse == victimId then
+				releaseNurse(self, rec)
 			end
 		end
 		releaseBystander(self, victimId)
@@ -2089,6 +2376,10 @@ function InfectionService.bite(self: Service, victimId: number, biterId: number?
 		gone = false,
 		faults = 0,
 		strayed = false,
+		bay = nil,
+		wheel = nil,
+		nurse = nil,
+		nurseSays = nil,
 	}
 	self.records[victimId] = rec
 	table.insert(self.order, victimId)

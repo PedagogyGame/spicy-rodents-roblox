@@ -11,8 +11,9 @@
 --                                        |                           '--(too slow)--> down
 --                                        '--(no route, too far, or the dice)--------> down
 --   down --(dispatchDelaySecs: the call)--> scene --(an ambulance is assigned)--> enroute
---     --(it arrives)--> approach (the crew walks over) --> assess --> loading --> retrieve (the
---     patient is walked to the ambulance by the crew) --> transit (out of sight, driven in) --> admitted
+--     --(it arrives)--> approach (the crew walks over) --> assess (the crew kneels beside them) --> loading (onto
+--     the stretcher: effect "stretcher") --> retrieve (the crew wheels the stretcher to the ambulance) --> transit
+--     (out of sight, driven in) --> admitted
 --   scene | enroute --(no ambulance within ambulanceTimeoutSecs)--> transit (taken in anyway; the
 --     clock starts again when an ambulance is assigned, so nobody is given up on while theirs is
 --     on its way)
@@ -128,10 +129,10 @@ local TELL: { [string]: string } = {
 	enroute = "down",
 	approach = "down",
 	assess = "down",
-	loading = "down",
-	-- helped to the ambulance: on their feet beside the crew member (a body that moves is not drawn
-	-- sitting on the ground)
-	retrieve = "carried",
+	-- on the stretcher (owner D46: "load the patient on a stretcher"): sitting up on it as in a bed, the stretcher
+	-- drawn under them (Client/Render/MedicalView), wheeled to the ambulance by the crew
+	loading = "stretcher",
+	retrieve = "stretcher",
 	transit = "transit",
 	treated = "treated",
 }
@@ -436,6 +437,7 @@ local function stepOnce(
 	elseif state == "assess" then
 		if now >= case.untilT then
 			enter(case, "loading", now, now + params.loadSecs)
+			table.insert(effects, { kind = "stretcher" }) -- (the crew stands and lifts them onto it)
 			return true
 		end
 	elseif state == "loading" then

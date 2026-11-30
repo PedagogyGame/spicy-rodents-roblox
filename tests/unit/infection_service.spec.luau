@@ -10,6 +10,7 @@ local Data = require("@shared/Data")
 local Height = require("@shared/World/Height")
 local Colliders = require("@shared/World/Colliders")
 local HospitalLayout = require("@shared/Infection/HospitalLayout")
+local HospitalScene = require("@shared/Hospital/HospitalScene")
 local InfectionRules = require("@shared/Infection/InfectionRules")
 local MedicalRoute = require("@shared/Infection/MedicalRoute")
 local FootPath = require("@shared/World/FootPath")
@@ -384,9 +385,11 @@ return function(t)
 		if crew then
 			t.truthy(table.find(Lines.GROUPS.crew, (h.attrs[crew] or {}).Say) ~= nil, "the crew speaks at the patient")
 		end
-		-- (with a crew the patient is walked to the ambulance on their feet: "carried")
+		-- (with a crew the patient is wheeled to the ambulance on the stretcher, owner D46; with the crew aboard they
+		-- are lifted onto it beside the ambulance)
 		local walked = rec.crewSecs > 0
-		t.deepEq(h.medLog[id], if walked then { "down", "carried", "transit" } else { "down", "transit" })
+		t.truthy(not walked or crew ~= nil, "a crew member walked over to them")
+		t.deepEq(h.medLog[id], if crew then { "down", "stretcher", "transit" } else { "down", "transit" })
 		t.eq(victim.lift, InfectionService.SINK, "hidden: drawn under the ground")
 		t.near(victim.x, layout.intake[1], 0.01, "and already at the hospital's intake")
 		t.eq(next(h.svc.scenes), nil, "the scene is over")
@@ -401,9 +404,57 @@ return function(t)
 			end),
 			`never in a bed (state {h.svc:stateOf(id)})`
 		)
+		-- D46: the crew member who rode in wheels them in from behind the ambulance: in at the doors, a stop at the
+		-- triage desk, along the lanes to the bed; outdoors never through a building, the crew pushing behind
+		local wheeled = rec.wheel ~= nil
+		t.eq(wheeled, crew ~= nil, "wheeled in by the crew member who rode in with them")
+		local paused, inside, worstGap = false, false, 0
+		if wheeled then
+			t.eq(h.attrs[id].Med, "stretcher")
+			t.eq(h.svc.hospital:stateOf(id), "bed", "the bed is theirs")
+			t.truthy(
+				h.runUntil(150, function(): boolean
+					return rec.wheel == nil
+				end, function()
+					local w = rec.wheel
+					if w == nil then
+						return
+					end
+					paused = paused or w.phase == "paused"
+					if HospitalLayout.contains(layout, victim.x, victim.z) then
+						inside = true
+					else
+						t.truthy(
+							Colliders.pointIn(colliders, victim.x, victim.z, Height.at(victim.x, victim.z) + 3) == nil,
+							`wheeled through a building at ({victim.x}, {victim.z})`
+						)
+					end
+					t.truthy(victim.infected, "infected on the way in")
+					local c = if rec.crew then h.world.actorsById[rec.crew] else nil
+					if c and w.phase == "moving" then
+						local gap = math.sqrt((c.x - victim.x) ^ 2 + (c.z - victim.z) ^ 2)
+						worstGap = math.max(worstGap, gap)
+						-- (HEAD behind; a brain far from every player thinks once a second, so either may stand at a
+						-- corner of the way for up to a second before walking on: here nobody is playing)
+						t.truthy(
+							gap < HospitalScene.HEAD + 2 * HospitalScene.WHEEL_SPEED,
+							`the crew member is {gap} studs from the stretcher`
+						)
+					end
+				end),
+				"never wheeled to the bed"
+			)
+			t.truthy(paused, "a stop at the triage desk")
+			t.truthy(inside, "in through the doors")
+			print(
+				`      wheeled in: the crew member at most {string.format("%.1f", worstGap)} studs behind the stretcher`
+			)
+		end
 		t.deepEq(
 			h.medLog[id],
-			if walked then { "down", "carried", "transit", "treated" } else { "down", "transit", "treated" }
+			if crew
+				then { "down", "stretcher", "transit", "stretcher", "treated" }
+				else { "down", "transit", "treated" }
 		)
 		t.eq(victim.lift, nil)
 		local bed = layout.beds[h.svc.hospital:bedOf(id)]
@@ -420,8 +471,22 @@ return function(t)
 			t.eq(v.phase, "idle", "the ambulance is parked again")
 		end
 		if crew then
-			t.eq(h.world.actorsById[crew].lift, nil, "the crew member is back at the bay")
+			t.eq(h.world.actorsById[crew].lift, nil, "the crew member is in sight, walking back to the bay")
 			t.eq(h.possessable[crew], true)
+			t.eq(h.svc.busy[crew], nil)
+		end
+		-- a nurse at the foot of the bed for the treatment (D46)
+		local nurse = rec.nurse
+		t.truthy(nurse ~= nil, "a nurse comes to the bed")
+		if nurse then
+			t.eq(h.world.actorsById[nurse].post, "hospital_staff")
+			t.truthy(
+				h.runUntil(20, function(): boolean
+					local n = h.world.actorsById[nurse]
+					return math.sqrt((n.x - bed.foot[1]) ^ 2 + (n.z - bed.foot[2]) ^ 2) < 2.5
+				end),
+				"the nurse reaches the foot of the bed"
+			)
 		end
 		-- treated for 30 s, then cured in the hospital and nowhere else
 		local treatedAt = h.time
@@ -433,11 +498,18 @@ return function(t)
 			end
 		end))
 		t.truthy(h.time - treatedAt >= 29.5, `treated for {h.time - treatedAt} s`)
+		t.truthy(type(h.attrs[id].CuredAt) == "number", "the cure moment (MedicalView's glow)")
+		if nurse then
+			t.eq(h.svc.busy[nurse], nil, "the nurse goes back to the round")
+			t.truthy(table.find(Lines.GROUPS.nurse, (h.attrs[nurse] or {}).Say) ~= nil, "the nurse spoke at the bed")
+		end
 		t.truthy(HospitalLayout.contains(layout, victim.x, victim.z), "cured inside the hospital")
 		t.truthy(not victim.infected and not h.svc:isInfected(id))
 		t.deepEq(
 			h.medLog[id],
-			if walked then { "down", "carried", "transit", "treated", "-" } else { "down", "transit", "treated", "-" }
+			if crew
+				then { "down", "stretcher", "transit", "stretcher", "treated", "-" }
+				else { "down", "transit", "treated", "-" }
 		)
 		t.eq(h.possessable[id], true)
 		t.eq(h.svc:stats().cured, 1)
@@ -643,7 +715,7 @@ return function(t)
 			t.truthy(h.svc:bite(a, h.rodent))
 			t.truthy(
 				h.runUntil(400, function(): boolean
-					return h.svc:stateOf(a) == "treated"
+					return h.svc:stateOf(a) == "treated" and h.svc.records[a].wheel == nil
 				end),
 				`the first patient never got a bed (state {h.svc:stateOf(a)})`
 			)

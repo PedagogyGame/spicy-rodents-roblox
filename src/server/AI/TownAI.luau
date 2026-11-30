@@ -55,6 +55,7 @@ local HumanAIMotor = Import.shared("Movement/HumanAIMotor") :: typeof(require(".
 local HospitalLayout =
 	Import.shared("Infection/HospitalLayout") :: typeof(require("../../shared/Infection/HospitalLayout"))
 local StaffRounds = Import.shared("Actors/StaffRounds") :: typeof(require("../../shared/Actors/StaffRounds"))
+local HospitalScene = Import.shared("Hospital/HospitalScene") :: typeof(require("../../shared/Hospital/HospitalScene"))
 local AlleyStaff = Import.shared("Attractions/AlleyStaff") :: typeof(require("../../shared/Attractions/AlleyStaff"))
 local Tunables = Import.shared("Config/Tunables") :: typeof(require("../../shared/Config/Tunables"))
 local WalkWay = Import.shared("World/WalkWay") :: typeof(require("../../shared/World/WalkWay"))
@@ -446,25 +447,35 @@ function TownAI.build(opts: Opts): World
 		scale = opts.humans / math.max(1, standing)
 	end
 	local idx = 0
+	local onRound: { [string]: number } = {} -- people on each hospital round so far
 	for _, post in config.posts do
 		local n = if (post :: any).protected then post.standing else math.floor(post.standing * scale + 0.5)
 		for k = 1, n do
 			idx += 1
 			local id = post.id
 			local actor: Common.Actor
-			if id == "hospital_staff" and #wardRounds > 0 then
+			if id == "hospital_staff" and #wardRounds > 0 and layout then
 				-- indoors, on the lanes the bake keeps clear (Infection/HospitalLayout): the first works
-				-- behind the reception desk, the rest walk the rounds at the foot of the ward beds
+				-- behind the reception desk, the rest walk the rounds at the foot of the ward beds, stopping
+				-- at each bed facing it (Hospital/HospitalScene: work stops, each person on a round starting
+				-- at a different one); off the round they walk back along the hospital's lanes
 				local round = if k == 1 and deskRound then deskRound else wardRounds[(k - 2) % #wardRounds + 1]
-				local first = round.points[1]
-				local circuit = {}
-				for _, p in round.points do
-					table.insert(circuit, { p[1] - first[1], p[2] - first[2] })
-				end
-				actor = add("human", id, "Staff", hipH, first[1], first[2])
+				local slot = onRound[round.id] or 0
+				onRound[round.id] = slot + 1
+				local hospital: any = layout
+				local stops = HospitalScene.staffStops(hospital, round, slot)
+				actor = add("human", id, "Staff", hipH, stops[1].x, stops[1].z)
 				register(
 					actor,
-					Staff.new(actor, { stationX = first[1], stationZ = first[2], index = k, circuit = circuit })
+					Staff.new(actor, {
+						stationX = stops[1].x,
+						stationZ = stops[1].z,
+						index = k,
+						stops = stops,
+						way = function(x0: number, z0: number, x1: number, z1: number): { { number } }
+							return HospitalLayout.walk(hospital, x0, z0, x1, z1)
+						end,
+					})
 				)
 			elseif id == "hospital_staff" or id == "ambulance_crew" then
 				local cx, cz = if id == "ambulance_crew" then bx else hx, if id == "ambulance_crew" then bz else hz

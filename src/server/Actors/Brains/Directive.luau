@@ -11,12 +11,16 @@
 --           `stagger` makes the pace uneven (a sick person walking in).
 --   hold    walk straight to (x, z) at `speed`, then stand facing (faceX, faceZ): a bystander.
 --   nil     clear the order.
+-- `act` (route with after "stand", and hold): what the person does once standing there, as the actor's task (the
+-- runtime writes it as the body's Task attribute: "kneel" is a paramedic down beside a patient, owner D46). Brains
+-- read it with act(state) and set the actor's task from it while the order holds.
 -- Kinematic like everything else here: it only writes the actor's intent; Movement/HumanAIMotor moves
 -- the body. A brain may think as rarely as once a second (LOD), so a waypoint counts as reached within
 -- REACH and the motor stops exactly on it in between.
 -- Interface: new() -> State; set(state, evt); active(state) -> boolean; think(state, actor, dt, ctx)
 --   -> boolean (true while the order holds); takeReleased(state) -> boolean (true once after an order
---   ended); snapshot(state) -> table; restore(state, snap); REACH
+--   ended); act(state) -> string? (the task while standing at the end of the order); snapshot(state) -> table;
+--   restore(state, snap); REACH
 -- Pure; studs. No side effects on require.
 
 local Common = require("./Common")
@@ -33,6 +37,7 @@ export type State = {
 	z: number,
 	faceX: number?,
 	faceZ: number?,
+	act: string?, -- the task once standing at the order's end (nil: just stand)
 	released: boolean, -- an order ended since the brain last asked
 	seq: number, -- bumped by every set (callers match an order to its completion)
 }
@@ -54,6 +59,7 @@ function Directive.new(): State
 		z = 0,
 		faceX = nil,
 		faceZ = nil,
+		act = nil,
 		released = false,
 		seq = 0,
 	}
@@ -66,6 +72,7 @@ function Directive.set(state: State, evt: { [string]: any })
 	state.seq += 1
 	state.done = false
 	state.faceX, state.faceZ = evt.faceX, evt.faceZ
+	state.act = if type(evt.act) == "string" then evt.act else nil
 	if mode == "route" and type(evt.points) == "table" and #evt.points > 0 then
 		state.mode = "route"
 		state.points = evt.points
@@ -89,6 +96,14 @@ end
 
 function Directive.active(state: State): boolean
 	return state.mode ~= nil
+end
+
+-- act: the task of a person standing at the end of their order (a route walked to "stand", a hold reached), else nil.
+function Directive.act(state: State): string?
+	if state.done and (state.mode == "hold" or (state.mode == "route" and state.after == "stand")) then
+		return state.act
+	end
+	return nil
 end
 
 -- takeReleased: true once after an order ended (the brain then finds its way back to its own life).
@@ -183,6 +198,7 @@ function Directive.snapshot(state: State): { [string]: any }
 		z = state.z,
 		faceX = state.faceX,
 		faceZ = state.faceZ,
+		act = state.act,
 		seq = state.seq,
 	}
 end
@@ -201,6 +217,7 @@ function Directive.restore(state: State, snap: { [string]: any }?)
 	state.done = s.done == true
 	state.x, state.z = s.x or 0, s.z or 0
 	state.faceX, state.faceZ = s.faceX, s.faceZ
+	state.act = s.act
 	state.seq = s.seq or state.seq
 end
 

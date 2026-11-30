@@ -98,8 +98,8 @@ function Beacons.start()
 	end
 
 	local function play(s: Seen, root: BasePart, name: string, key: string)
-		local sound = s.sounds[name]
-		if sound == nil or sound.Parent ~= root then
+		local sound: Sound? = s.sounds[name]
+		if not sound or sound.Parent ~= root then
 			local made = Instance.new("Sound")
 			made.Name = name
 			made.SoundId = Beacons.SOUNDS[name]

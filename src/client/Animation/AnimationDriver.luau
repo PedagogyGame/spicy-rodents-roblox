@@ -39,7 +39,8 @@
 -- the floor). The stock sit is a chair sit (knees bent, shins straight down), which on the ground put
 -- everything below the knee under the pavement and on a cot through the mattress: the knees and
 -- ankles are straightened after the Animator has written them (Stepped), so the legs lie flat in
--- front of the patient. A patient walked to the ambulance ("carried") keeps the usual walk. Someone
+-- front of the patient. A patient on the stretcher ("stretcher": wheeled to the ambulance and into the hospital, owner
+-- D46) sits up on it as on a cot, whether it moves or not (Render/MedicalView draws the stretcher under them). Someone
 -- with the symptoms ("symptomatic") staggers: the visible body sways about the soles. A body a player
 -- holds is never posed. Render/MedicalView draws the rest of the attribute (red eyes, hiding).
 -- Walk or run: with one threshold a body moving at about that speed (a cured person walking home at
@@ -354,7 +355,8 @@ end
 function AnimationDriver.medPose(med: any, footDrop: number): { clip: string?, drop: number, flat: boolean }
 	if med == "down" then
 		return { clip = "sit", drop = math.max(0, footDrop - AnimationDriver.SIT_SEAT), flat = true }
-	elseif med == "treated" then
+	elseif med == "treated" or med == "stretcher" then
+		-- (in a bed, or on the ambulance's stretcher, owner D46: its mattress at the cot's height, Render/MedicalView)
 		return {
 			clip = "sit",
 			drop = math.max(0, footDrop - AnimationDriver.SIT_SEAT - HospitalLayout.BED.top),
