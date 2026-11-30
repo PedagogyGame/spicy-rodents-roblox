@@ -28,6 +28,7 @@ local Handling = {}
 
 Handling.C = table.freeze({
 	DEADZONE = 0.15, -- Input/InputMap.fromMoveVector's cut: an analog push past it starts from 0 here
+	SATURATE = 0.95, -- and one this far out is full (a worn stick, a thumb not quite at the ring's edge)
 	STEER_EXPO = 0.45, -- analog steering: y = (1 - e) x + e x^3 (keys: 1 stays 1)
 	THROTTLE_EXPO = 0.2,
 	PEDAL_UP = 6, -- 1/s: a pedal pressed reaches full in 1/6 s
@@ -39,7 +40,7 @@ Handling.C = table.freeze({
 	REVERSE_WAIT = 0.25, -- s at rest, brake held, before a stop becomes reversing (and the same into forward)
 	DRAG_ROLL = 0.55, -- coasting drag at a crawl as a share of the kind's; all of it at the top speed
 	GRIP = 80, -- studs/s^2: the sideways acceleration a kind without its own `grip` turns at
-	LOCK_FLOOR = 0.12, -- the lock never narrows below this share of maxSteer
+	LOCK_FLOOR = 0.08, -- the lock never narrows below this share of maxSteer (under every kind's grip lock at its top)
 	STEER_SLOWDOWN = 0.45, -- the wheel turns this much slower at the top speed
 	CENTRE = 1.3, -- let go, the wheel returns to the centre at this multiple of its turning rate
 	YAW_FOLLOW = 12, -- 1/s: the yaw rate follows the wheels
@@ -96,7 +97,7 @@ function Handling.axis(x: number, expo: number): number
 	if a <= C.DEADZONE then
 		return 0
 	end
-	a = math.min(1, (a - C.DEADZONE) / (1 - C.DEADZONE))
+	a = math.min(1, (a - C.DEADZONE) / (C.SATURATE - C.DEADZONE))
 	local y = (1 - expo) * a + expo * a * a * a
 	return if x < 0 then -y else y
 end
