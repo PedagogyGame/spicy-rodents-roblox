@@ -24,7 +24,12 @@
 -- member of staff on a round starts at one of its stops, a different one for each person on the same round
 -- (staffStops' `slot`), so two are not stood in each other.
 --
--- Interface: HEAD; TRIAGE_SECS; HOLD_BED; HOLD_AISLE; HOLD_DESK; WHEEL_SPEED (studs/s); newWheel; step;
+-- THE NURSE at the bedside stands NURSE_IN studs in from the bed's foot, on the lane from the foot onto the cot (the bake
+-- keeps it clear), facing the patient: off the aisle, so a member of staff stopping at that bed's foot on a round does
+-- not stand in them (nurseSpot).
+--
+-- Interface: HEAD; TRIAGE_SECS; HOLD_BED; HOLD_AISLE; HOLD_DESK; WHEEL_SPEED (studs/s); NURSE_IN; newWheel; step;
+--   nurseSpot(bed) -> { x, z };
 --   wheelLegs(layout, bed, toDoor) -> { Leg }; trimEnd(points, dist) -> points (the way `dist` behind along it);
 --   behind(px, pz, tx, tz, dist) -> (x, z) (the point `dist` behind a patient facing (tx, tz));
 --   staffStops(layout, post, slot) -> { Stop }; holdStops(stops) -> n
@@ -44,6 +49,9 @@ HospitalScene.WHEEL_SPEED = 5.5 -- studs/s: a stretcher pushed at a brisk walk
 HospitalScene.HOLD_BED = 5 -- s at the foot of each bed on a round
 HospitalScene.HOLD_AISLE = 1.5 -- s looking down the ward from the aisle
 HospitalScene.HOLD_DESK = 6 -- s at each end of the reception desk
+-- studs from a bed's foot in toward the cot where the nurse stands: the cot's end is 3 in (HospitalLayout's FOOT), so a
+-- body (1 stud round) stands just clear of it and a little more than a body's width from the aisle's stop at the foot
+HospitalScene.NURSE_IN = 1.9
 
 local NEAR = 0.2 -- studs: a round's point this near a bed's foot is that bed's
 
@@ -130,6 +138,18 @@ function HospitalScene.trimEnd(points: { { number } }, dist: number): { { number
 		table.remove(out)
 	end
 	return out
+end
+
+-- nurseSpot(bed): where the nurse stands during the treatment (see the header).
+function HospitalScene.nurseSpot(bed: HospitalLayout.Bed): { number }
+	local fx, fz = bed.foot[1], bed.foot[2]
+	local dx, dz = bed.x - fx, bed.z - fz
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 1e-6 then
+		return { fx, fz }
+	end
+	local k = math.min(HospitalScene.NURSE_IN, len) / len
+	return { fx + dx * k, fz + dz * k }
 end
 
 -- behind(px, pz, tx, tz, dist): the point `dist` studs behind someone at (px, pz) who faces (tx, tz).

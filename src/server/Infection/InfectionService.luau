@@ -45,9 +45,10 @@
 -- the crew member wheels to the ambulance, HEAD studs behind. At the hospital a patient brought by the computer's
 -- ambulance, once their bed is free, is wheeled in by that crew member from behind the ambulance in its bay: in at the
 -- doors, a stop at the triage desk, along the lanes to the bed (Hospital/HospitalScene). The treatment starts when
--- they are in the bed (Hospital/HospitalService.settle; a walk-in's too, when they reach it). A nurse from the
--- ward rounds comes to the foot of the bed and stays for the treatment (says a line or two); at the cure the body
--- gets CuredAt (the server time: MedicalView's brief glow) and the nurse goes back to the round.
+-- they are in the bed (Hospital/HospitalService.settle; a walk-in's too, when they reach it, or when their walk's clock
+-- runs out). A nurse from the ward rounds comes to the bedside (just in from its foot, off the round's stop there:
+-- HospitalScene.nurseSpot) and stays for the treatment (says a line or two); at the cure the body gets CuredAt (the
+-- server time: MedicalView's brief glow) and the nurse goes back to the round.
 --
 -- NOBODY GETS STUCK. Every wait in a case ends on a clock (InfectionRules), and here:
 --   * Walking is never the only way. A walk in follows the pavements (the sidewalk graph) and, where
@@ -154,6 +155,7 @@ type Record = {
 	route: { { number } }?, -- the walk-in route chosen at the symptomatic step
 	routeLen: number?,
 	toBed: boolean, -- a walk-in on the way to the bed (not yet posed as a patient)
+	toBedUntil: number, -- D46: when that walk is over whether or not they got there (the treatment waits for it)
 	med: string?, -- the Med attribute as last written
 	possessable: boolean,
 	gone: boolean, -- the body is out of the world: the case waits
@@ -161,7 +163,7 @@ type Record = {
 	strayed: boolean, -- staff bitten far from their round: walked back to it when their run is over
 	bay: { number }?, -- D46: where the ambulance parked on the way in {x, z, yaw} (the wheel-in starts behind it)
 	wheel: any?, -- D46: the wheel-in to the bed (HospitalScene.Wheel; `deadline` added here), with the crew pushing
-	nurse: number?, -- D46: the member of staff at the foot of the bed during the treatment
+	nurse: number?, -- D46: the member of staff at the bedside during the treatment
 	nurseSays: { number }?, -- the times the nurse speaks (the next first)
 }
 
@@ -1454,7 +1456,7 @@ local function releaseNurse(self: Service, rec: Record)
 	end
 end
 
--- A nurse to the foot of the patient's bed for the treatment: the nearest member of the hospital's staff who is
+-- A nurse to the patient's bedside (just in from the bed's foot) for the treatment: the nearest member of the hospital's staff who is
 -- free, on their feet and inside the hospital (not one being walked anywhere, nor a patient), along the lanes.
 local function callNurse(self: Service, rec: Record, bed: any)
 	local layout = self.layout
@@ -1481,11 +1483,14 @@ local function callNurse(self: Service, rec: Record, bed: any)
 	if best == nil then
 		return
 	end
-	local foot = bed.foot
+	-- along the lanes to the bed's foot, then a step in off the aisle (HospitalScene.nurseSpot: a round's stop at the
+	-- foot is not stood in)
+	local foot, spot = bed.foot, HospitalScene.nurseSpot(bed)
 	local points = HospitalLayout.walk(layout, best.x, best.z, foot[1], foot[2])
 	if #points == 0 then
 		points = { { foot[1], foot[2] } }
 	end
+	table.insert(points, spot)
 	self.busy[best.id] = rec.id
 	rec.nurse = best.id
 	local says = InfectionService.NURSE_SAYS
@@ -1495,6 +1500,7 @@ local function callNurse(self: Service, rec: Record, bed: any)
 		points = points,
 		speed = self.tun.walkInSpeed,
 		after = "stand",
+		exact = true, -- (on the spot, not up to Directive.REACH short of it: on the aisle, in the round's way)
 		faceX = bed.x,
 		faceZ = bed.z,
 	})
@@ -1923,8 +1929,10 @@ local function apply(self: Service, rec: Record, effect: any)
 		if layout and bed then
 			if rec.case.arrival == "ambulance" then
 				if not wheelIn(self, rec, layout, bed) then
-					-- (no crew came in with them, or no way from the bay: in the bed from out of sight)
-					if rec.crew then
+					-- (no crew came in with them, or no way from the bay: in the bed from out of sight). A crew member
+					-- kept at the bay for the wheel-in is let go; one still riding home in the ambulance (taken in on
+					-- the transit clock) is let go when it is parked, as before
+					if rec.crew and rec.amb ~= "returning" then
 						freeCrew(self, rec)
 					end
 					sink(self, id, false)
@@ -1952,6 +1960,13 @@ local function apply(self: Service, rec: Record, effect: any)
 					end
 				end
 				order(self, id, { mode = "route", points = points, speed = self.tun.walkInSpeed, after = "stand" })
+				-- (a walk that overruns, it never should, ends in the bed all the same: the treatment waits for it)
+				local from = if a then { a.x, a.z } else points[1]
+				local way = if from then { from } else {}
+				for _, p in points do
+					table.insert(way, p)
+				end
+				rec.toBedUntil = self.now + MedicalRoute.length(way) / self.tun.walkInSpeed * 1.6 + 30
 			end
 		else
 			sink(self, id, false)
@@ -2006,9 +2021,9 @@ local function publish(self: Service, rec: Record)
 	elseif rec.wheel and med == "treated" then
 		med = "stretcher" -- wheeled in on the stretcher; posed in the bed once there
 	elseif med == "stretcher" and rec.crew == nil then
-		-- nobody to wheel it (the paramedic was bitten at the scene, or a doctor's call): they get up and walk to the
-		-- ambulance on their own feet, as before the stretcher
-		med = "carried"
+		-- nobody to wheel it (the paramedic was bitten at the scene, or a doctor's call): on the ground until they get
+		-- up and walk to the ambulance on their own feet, as before the stretcher
+		med = if rec.case.state == "loading" then "down" else "carried"
 	end
 	if med ~= rec.med then
 		rec.med = med
@@ -2154,7 +2169,7 @@ local function stepCase(self: Service, rec: Record)
 		end
 	end
 	-- a walk-in who has reached the bed sits down as a patient
-	if rec.toBed and directiveDone(self, rec.id) then
+	if rec.toBed and (directiveDone(self, rec.id) or self.now >= rec.toBedUntil) then
 		rec.toBed = false
 		local layout = self.layout
 		local bed = layout and layout.beds[self.hospital:bedOf(rec.id) or 0]
@@ -2162,6 +2177,7 @@ local function stepCase(self: Service, rec: Record)
 			place(self, rec.id, bed.x, bed.z)
 			local face = HospitalLayout.bedFace(layout, bed)
 			order(self, rec.id, { mode = "down", faceX = face[1], faceZ = face[2] })
+			callNurse(self, rec, bed) -- (D46: a walk-in in the bed has a nurse at the bedside too)
 		end
 		self.hospital:settle(rec.id, self.now)
 	end
@@ -2371,6 +2387,7 @@ function InfectionService.bite(self: Service, victimId: number, biterId: number?
 		route = nil,
 		routeLen = nil,
 		toBed = false,
+		toBedUntil = 0,
 		med = nil,
 		possessable = true,
 		gone = false,

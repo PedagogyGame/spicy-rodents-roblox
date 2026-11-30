@@ -254,6 +254,61 @@ return function(t)
 		t.eq(actor.task, nil, "let go: no longer kneeling")
 	end)
 
+	t.test("the nurse stands on the bedside spot, off the round's stop at the bed's foot (an exact route)", function()
+		-- the spot: in from the foot toward the cot, clear of the round's stop by more than a body's width
+		for _, bed in layout.beds do
+			local spot = HospitalScene.nurseSpot(bed)
+			local fromFoot = math.sqrt((spot[1] - bed.foot[1]) ^ 2 + (spot[2] - bed.foot[2]) ^ 2)
+			local fromBed = math.sqrt((spot[1] - bed.x) ^ 2 + (spot[2] - bed.z) ^ 2)
+			t.near(fromFoot, HospitalScene.NURSE_IN, 1e-6)
+			t.truthy(fromBed >= HospitalLayout.BED.length / 2 + 1, "off the end of the cot")
+		end
+		-- a plain route stands up to REACH short of its last point; an exact one on it (the brain thinking once a second
+		-- or every frame, the motor stepping straight to the target in between)
+		local function standsAt(exact: boolean, every: number): number
+			local d = Directive.new()
+			local actor = Common.newActor(3, "human", "hospital_staff", "Staff", -10, 0, 2.5)
+			Directive.set(d, {
+				mode = "route",
+				points = { { 0, 0 }, { 0, HospitalScene.NURSE_IN } },
+				speed = 5,
+				after = "stand",
+				exact = exact,
+			})
+			local since = math.huge
+			for _ = 1, 600 do
+				since += 1 / 60
+				if since >= every then
+					since = 0
+					Directive.think(d, actor, every, { now = 0 } :: any)
+				end
+				local intent = actor.intent
+				if intent.mode == "walk" then
+					local dx, dz = intent.tx - actor.x, intent.tz - actor.z
+					local dist = math.sqrt(dx * dx + dz * dz)
+					local step = math.min(dist, intent.speed / 60)
+					if dist > 1e-6 then
+						actor.x += dx / dist * step
+						actor.z += dz / dist * step
+					end
+				end
+			end
+			t.truthy(d.done, "the route is walked")
+			return math.sqrt(actor.x ^ 2 + (actor.z - HospitalScene.NURSE_IN) ^ 2)
+		end
+		for _, every in { 1 / 60, 1 } do
+			t.truthy(standsAt(true, every) <= Directive.EXACT, `exact, thinking every {every} s`)
+		end
+		t.truthy(standsAt(false, 1 / 60) > 1, "a plain route stops short")
+		local d = Directive.new()
+		Directive.set(d, { mode = "route", points = { { 1, 1 } }, after = "stand", exact = true })
+		local back = Directive.new()
+		Directive.restore(back, Directive.snapshot(d))
+		t.truthy(back.exact, "kept across a hand-over")
+		Directive.set(d, { mode = "route", points = { { 1, 1 } }, exact = true })
+		t.truthy(not d.exact, "only a route that stands at its end")
+	end)
+
 	t.test("the stretcher: drawn under a patient on it, the mattress at the cot's height, no red anywhere", function()
 		local look = MedicalView.look("stretcher")
 		t.truthy(look.stretcher == true and not look.hidden and not look.eyes)

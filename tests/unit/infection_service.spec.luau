@@ -475,7 +475,7 @@ return function(t)
 			t.eq(h.possessable[crew], true)
 			t.eq(h.svc.busy[crew], nil)
 		end
-		-- a nurse at the foot of the bed for the treatment (D46)
+		-- a nurse at the bedside, just in from the foot (off the round's stop), for the treatment (D46)
 		local nurse = rec.nurse
 		t.truthy(nurse ~= nil, "a nurse comes to the bed")
 		if nurse then
@@ -483,9 +483,10 @@ return function(t)
 			t.truthy(
 				h.runUntil(20, function(): boolean
 					local n = h.world.actorsById[nurse]
-					return math.sqrt((n.x - bed.foot[1]) ^ 2 + (n.z - bed.foot[2]) ^ 2) < 2.5
+					local spot = HospitalScene.nurseSpot(bed)
+					return math.sqrt((n.x - spot[1]) ^ 2 + (n.z - spot[2]) ^ 2) < 1
 				end),
-				"the nurse reaches the foot of the bed"
+				"the nurse reaches the bedside"
 			)
 		end
 		-- treated for 30 s, then cured in the hospital and nowhere else
@@ -616,6 +617,54 @@ return function(t)
 		t.deepEq(h.medLog[id], { "symptomatic", "treated", "-" })
 		t.truthy(not victim.infected)
 		t.eq(h.svc:stats().cured, 1)
+	end)
+
+	t.test("D46: a walk-in held up on the way to the bed is in it on a clock, and treated from then", function()
+		local h = harness(5, { 0.99, 0 }, function(params: any)
+			params.walkInChance = 1
+		end)
+		h.step(20)
+		local victim, bestLen = nil, math.huge
+		for _, a in townspeople(h) do
+			local route, len = h.svc:walkRoute(a.x, a.z)
+			if route and len < bestLen then
+				victim, bestLen = a, len
+			end
+		end
+		assert(victim, "nobody can walk to the hospital")
+		local id = victim.id
+		t.truthy(h.svc:bite(id, h.rodent))
+		local rec = h.svc.records[id]
+		t.truthy(
+			h.runUntil(400, function(): boolean
+				return rec.toBed
+			end),
+			`never on the way to a bed (state {h.svc:stateOf(id)})`
+		)
+		-- held up where they stand (the walk never ends): the treatment waits, and the clock puts them in the bed
+		local directive = (h.world.brains[id] :: any).directive
+		directive.speed = 0
+		local due = rec.toBedUntil
+		t.truthy(due > h.svc.now and due < h.svc.now + 400, `the walk's clock: {due - h.svc.now} s`)
+		t.truthy(
+			h.runUntil(due - h.svc.now + 3, function(): boolean
+				return not rec.toBed
+			end),
+			"still walking after the clock"
+		)
+		local settled = h.svc.now
+		t.truthy(settled >= due - 0.5, "not before the clock")
+		t.eq(h.svc.hospital:stateOf(id), "bed")
+		local bed = layout.beds[h.svc.hospital:bedOf(id)]
+		t.near(victim.x, bed.x, 0.01, "in the bed")
+		t.truthy(
+			h.runUntil(60, function(): boolean
+				return h.svc:stateOf(id) == nil
+			end),
+			"never cured"
+		)
+		t.truthy(h.svc.now - settled >= 29.5, `treated for {h.svc.now - settled} s from the bed`)
+		t.truthy(not victim.infected)
 	end)
 
 	t.test("a case that comes due while its body rides the sky lift waits for the platform (review)", function()

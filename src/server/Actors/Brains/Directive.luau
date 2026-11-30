@@ -8,7 +8,9 @@
 --   hidden  stay put, out of sight (a patient in the ambulance; the service also sinks the body).
 --   route   walk the waypoints in order at `speed` with no lane lock; `after` says what then:
 --           "clear" (the default: the brain resumes) or "stand" (wait there for the next order).
---           `stagger` makes the pace uneven (a sick person walking in).
+--           `stagger` makes the pace uneven (a sick person walking in). `exact` (with "stand"): the last waypoint
+--           counts as reached only within EXACT, so they stand on it (a nurse at a bedside, owner D46), not up to
+--           REACH short of it.
 --   hold    walk straight to (x, z) at `speed`, then stand facing (faceX, faceZ): a bystander.
 --   nil     clear the order.
 -- `act` (route with after "stand", and hold): what the person does once standing there, as the actor's task (the
@@ -20,7 +22,7 @@
 -- Interface: new() -> State; set(state, evt); active(state) -> boolean; think(state, actor, dt, ctx)
 --   -> boolean (true while the order holds); takeReleased(state) -> boolean (true once after an order
 --   ended); act(state) -> string? (the task while standing at the end of the order); snapshot(state) -> table;
---   restore(state, snap); REACH
+--   restore(state, snap); REACH; EXACT
 -- Pure; studs. No side effects on require.
 
 local Common = require("./Common")
@@ -32,6 +34,7 @@ export type State = {
 	speed: number,
 	after: string, -- "clear" | "stand"
 	stagger: boolean,
+	exact: boolean, -- the last waypoint is reached within EXACT, not REACH
 	done: boolean, -- route walked, or hold spot reached
 	x: number,
 	z: number,
@@ -45,6 +48,7 @@ export type State = {
 local Directive = {}
 
 Directive.REACH = 2 -- studs
+Directive.EXACT = 0.25 -- studs: the last waypoint of an `exact` route (the motor steps exactly onto its target)
 
 function Directive.new(): State
 	return {
@@ -54,6 +58,7 @@ function Directive.new(): State
 		speed = 0,
 		after = "clear",
 		stagger = false,
+		exact = false,
 		done = false,
 		x = 0,
 		z = 0,
@@ -80,6 +85,7 @@ function Directive.set(state: State, evt: { [string]: any })
 		state.speed = evt.speed or 8
 		state.after = if evt.after == "stand" then "stand" else "clear"
 		state.stagger = evt.stagger == true
+		state.exact = evt.exact == true and state.after == "stand"
 	elseif mode == "hold" then
 		state.mode = "hold"
 		state.x, state.z = evt.x, evt.z
@@ -160,7 +166,8 @@ function Directive.think(state: State, actor: Common.Actor, _dt: number, ctx: Co
 	local points = state.points
 	while state.index <= #points do
 		local p = points[state.index]
-		if Common.dist2d(actor.x, actor.z, p[1], p[2]) >= Directive.REACH then
+		local reach = if state.exact and state.index == #points then Directive.EXACT else Directive.REACH
+		if Common.dist2d(actor.x, actor.z, p[1], p[2]) >= reach then
 			break
 		end
 		state.index += 1
@@ -193,6 +200,7 @@ function Directive.snapshot(state: State): { [string]: any }
 		speed = state.speed,
 		after = state.after,
 		stagger = state.stagger,
+		exact = state.exact,
 		done = state.done,
 		x = state.x,
 		z = state.z,
@@ -214,6 +222,7 @@ function Directive.restore(state: State, snap: { [string]: any }?)
 	state.speed = s.speed or 0
 	state.after = s.after or "clear"
 	state.stagger = s.stagger == true
+	state.exact = s.exact == true
 	state.done = s.done == true
 	state.x, state.z = s.x or 0, s.z or 0
 	state.faceX, state.faceZ = s.faceX, s.faceZ

@@ -266,8 +266,14 @@ return function(t)
 			local toBed = table.clone(legs[3].points)
 			table.insert(toBed, 1, layout.intake)
 			wayClear(toBed, `stretcher from triage to bed {i}`)
-			-- the nurse at the bedside stands at the foot of the bed (hospital_ways: clear of the furniture)
-			t.eq(near(furniture, bed.foot[1], bed.foot[2], BODY), nil, `bed {i}: the nurse stands in furniture`)
+			-- the nurse at the bedside stands just in from the bed's foot, off the aisle: clear of the furniture and walls,
+			-- in the bed's ward, and a body's width from the round's stop at the foot
+			local spot = HospitalScene.nurseSpot(bed)
+			t.eq(near(furniture, spot[1], spot[2], BODY), nil, `bed {i}: the nurse stands in furniture`)
+			t.eq(near(walls, spot[1], spot[2], BODY / 2), nil, `bed {i}: the nurse stands in a wall`)
+			t.eq(roomAt(spot[1], spot[2]), bed.ward, `bed {i}: the nurse is outside the ward`)
+			local apart = math.sqrt((spot[1] - bed.foot[1]) ^ 2 + (spot[2] - bed.foot[2]) ^ 2)
+			t.truthy(apart >= 1.8, `bed {i}: the nurse is {apart} studs from the round's stop at the foot`)
 		end
 		for _, post in layout.posts do
 			for slot = 0, 2 do

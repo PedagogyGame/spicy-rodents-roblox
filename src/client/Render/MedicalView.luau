@@ -373,7 +373,7 @@ function MedicalView.start(opts: { bodies: Instance }): () -> ()
 			for _, entry in entries do
 				-- the stretcher under a patient on one: level, along the way the body faces, on the floor under it
 				local set = entry.stretcher
-				local root = entry.body.PrimaryPart
+				local root = if set then entry.body.PrimaryPart else nil
 				if set and root then
 					local look = root.CFrame.LookVector
 					local flat = Vector3.new(look.X, 0, look.Z)
