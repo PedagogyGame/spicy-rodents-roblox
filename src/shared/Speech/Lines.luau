@@ -8,7 +8,7 @@
 -- Situations: spotting (a person sees the Spicy Rodent or an infected squirrel), fleeing (running
 -- from it), bitten (the victim, at the bite), witness (someone who saw a bite), bystander (in the
 -- crowd at a scene), patient (the victim on the ground), symptoms (the delayed tell), crew (the
--- ambulance crew at the patient), cured (leaving the hospital), rafters (people in the bowling alley who notice a
+-- ambulance crew at the patient), nurse (the nurse at the bedside of a patient in a hospital bed), cured (leaving the hospital), rafters (people in the bowling alley who notice a
 -- squirrel in the rafters over the lanes), drain (someone who saw a squirrel go down a storm drain, BRIEF_ADDENDUM
 -- D8), stakeout (the officer standing over the grate the rodent went down); overhead (a person in town who looks up
 -- and sees a squirrel stalking above them on a wire, fence, branch or roof edge: Stealth/OverheadWatch, owner playtest
@@ -87,6 +87,13 @@ Lines.GROUPS = table.freeze({
 		"Can you hear me? Stay still.",
 		"Keep the path clear, please.",
 		"Off to the hospital with you.",
+	}),
+	-- the nurse at the bedside of a patient in a hospital bed (owner D46: staff round the bed, the cure moment)
+	nurse = table.freeze({
+		"You're in good hands now.",
+		"Let's have a look at you.",
+		"Rest now. The treatment is working.",
+		"Nearly there. How do you feel?",
 	}),
 	cured = table.freeze({
 		"I feel so much better!",
@@ -228,6 +235,7 @@ Lines.SITUATIONS = table.freeze({
 	"patient",
 	"symptoms",
 	"crew",
+	"nurse",
 	"cured",
 	"rafters",
 	"drain",

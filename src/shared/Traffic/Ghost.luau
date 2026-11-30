@@ -557,6 +557,9 @@ end
 
 -- the collision each ghost's root was last given (models are cached for the session; weak, so a destroyed one goes)
 local colliding: { [Model]: boolean } = setmetatable({} :: any, { __mode = "k" })
+-- the light bar each ghost was last told about (its Siren attribute: Client/Render/Beacons flashes the bar and sounds an
+-- ambulance's cues), written only on a change
+local lit: { [Model]: boolean } = setmetatable({} :: any, { __mode = "k" })
 
 -- riderSlot(id, kind): the Vehicles/RidePuppet slot of the person riding fleet vehicle `id`, or nil (not a motorcycle).
 -- Traffic/Fleet names its two motorcycles after their riders (ids 8 and 11: Morgan Rider, Alex Rider); a motorcycle not
@@ -586,7 +589,8 @@ function Ghost.spec(id: number, entry: { kind: string, color: string? }): PartBu
 end
 
 -- render(buffer, now, folder, kinds, heightAt, models, cars?, body?): engine only. `kinds` maps id -> {kind, color};
--- `models` caches the placeholder Model per id (built from Traffic/VehiclePuppet at the true box).
+-- `models` caches the placeholder Model per id (built from Traffic/VehiclePuppet at the true box), each with its Kind
+-- attribute and a Siren attribute that follows the pose's beacons bit (Client/Render/Beacons).
 -- Moves every visible root with one BulkMoveTo (HANDOFF rule 4); hidden ghosts park far below.
 function Ghost.render(
 	buffer: Buffer,
@@ -613,9 +617,15 @@ function Ghost.render(
 		if not model then
 			local built = PartBuilder.instantiate(Ghost.spec(id, k), lib) :: Model
 			Ghost.solidify(built)
+			built:SetAttribute("Kind", k.kind)
 			built.Parent = folder
 			models[id] = built
 			model = built
+		end
+		local on = p.visible and p.beacons
+		if lit[model] ~= on then
+			lit[model] = on
+			model:SetAttribute("Siren", on)
 		end
 		local root = model.PrimaryPart
 		if root then

@@ -201,6 +201,7 @@ return function(t)
 			local parked = buf:sample(drawAt)[id]
 			t.truthy(parked ~= nil, "the parked responder is in the stream")
 			t.truthy(parked.visible and parked.stopped, "in view, standing")
+			t.truthy(not parked.beacons, "parked in its bay, its light bar is dark (owner D46)")
 			t.truthy(math.sqrt((parked.x - bayX) ^ 2 + (parked.z - bayZ) ^ 2) < 0.1, "at its bay")
 			local v = svc:dispatchResponder({ stage.x, stage.z }, { route = trip, hold = true })
 			t.eq(v.id, id)
@@ -212,7 +213,8 @@ return function(t)
 				if p and p.visible then
 					seen += 1
 					first = first or p
-					t.truthy(p.beacons, "the beacons are on")
+					-- (drawn a little behind the server: the first frames still show it parked, its bar dark)
+					t.truthy(p.beacons or p.stopped, "the beacons are on while it drives")
 					if p.teleported then
 						-- a jump the server flagged would be drawn as a snap: there is none on a trip
 						if last and not last.teleported then
@@ -265,6 +267,7 @@ return function(t)
 			t.eq(v.phase, "idle")
 			local back = buf:sample(drawAt)[id]
 			t.truthy(back.visible and back.stopped, "in view at home")
+			t.truthy(not back.beacons, "home again: the light bar is off")
 			t.truthy(math.sqrt((back.x - bayX) ^ 2 + (back.z - bayZ) ^ 2) < 0.1, "back in its bay")
 			t.truthy(worstStep <= top / 60 * 1.6 + 0.3, `{worstStep} studs in one frame on the way home`)
 			-- turning round at the scene is a U-turn it drives, onto the other side of the road (it used

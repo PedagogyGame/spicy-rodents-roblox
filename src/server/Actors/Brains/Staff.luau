@@ -121,10 +121,11 @@ function Methods.think(self: Brain, dt: number, ctx: Common.Ctx)
 	local actor = self.actor
 	local intent = actor.intent
 	if Directive.think(self.directive, actor, dt, ctx) then
-		actor.task = nil
+		actor.task = Directive.act(self.directive) -- (a paramedic kneeling by a patient; else nil)
 		return
 	end
 	if Directive.takeReleased(self.directive) then
+		actor.task = nil -- (no longer kneeling by a patient)
 		rejoin(self) -- an order ended (a bitten run, the walk back from the hospital): back to the loop
 	end
 	local back = self.back

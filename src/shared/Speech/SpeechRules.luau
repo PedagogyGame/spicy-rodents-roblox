@@ -72,6 +72,7 @@ SpeechRules.CHANCE = table.freeze({
 	patient = 1,
 	symptoms = 1,
 	crew = 1,
+	nurse = 1,
 	cured = 1,
 	rafters = 0.8,
 	drain = 0.8,

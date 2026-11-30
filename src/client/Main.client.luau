@@ -9,7 +9,8 @@
 -- bites, kicks, RUN OVER, KICKED OUT, and "med": what a bitten player must do (go to the hospital); "doctor": a
 -- doctor's call, the warning (a banner) and the demotion (owner D30, Server/Hospital/DoctorService); "idle": the idle
 -- kick's notice a minute before (owner D38, Input/StillHere pings the server on input). Render/Beacons
--- flashes the light bar of an ambulance out with a doctor.
+-- flashes the light bars of the emergency vehicles out on a call (and an ambulance out with a doctor), with the
+-- ambulance's horn and doors cues (D46).
 -- UI/WalletHud keeps the wallet's balance in the corner (and the pocket money and pass lines).
 -- The bite-to-hospital sequence is drawn by UI/SpeechBubbles (what townspeople say) and
 -- Render/MedicalView (red eyes, a patient out of sight); AnimationDriver sits a patient down.
@@ -231,7 +232,7 @@ end)
 task.spawn(function()
 	-- the cars it draws are solid to the squirrel's motor (ClientWorld.cars) and, as parts, to a person's body
 	VehicleView.start({ cars = world.cars })
-	Beacons.start() -- (D30: an ambulance out with a doctor flashes its light bar)
+	Beacons.start() -- (D30, D46: the emergency vehicles' light bars out on a call, the ambulance's horn and doors)
 	local ghosts = VehicleView.folder()
 	if ghosts then
 		world.ignore({ ghosts })

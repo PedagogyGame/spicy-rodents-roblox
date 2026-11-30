@@ -4,7 +4,8 @@
 -- Builders/Programme for rooms, doors, stations, shelves and pads), with ribbon windows, plus a facade
 -- that reads as a hospital from the street (review 2026-11-09 "a plain 235 x 240 box"): a roof parapet
 -- with a teal cap, the v5.4 "HOSPITAL . EMERGENCY" sign above the roofline over the entrance with a
--- red cross, and an entrance surround (pilasters, lintel, glazed transom) around every front door.
+-- medical cross (green on white: a red cross on white is the Red Cross's protected emblem, and the game's rating
+-- is mild, owner D46; the ambulances' cross is the same green), and an entrance surround (pilasters, lintel, glazed transom) around every front door.
 -- Greybox level; all visual (no collision), so rooms, doors, nav and the checks are unchanged.
 -- Interface (BUILD_PLAN §1.4): plan(ctx) adds the shell to ctx.list. Pure.
 
@@ -14,7 +15,7 @@ local Spec = require("../Spec")
 
 local Hospital = {}
 
-local RED = { 196, 52, 52 }
+local CROSS = { 47, 158, 91 } -- the ambulances' green #2f9e5b (Shared/Traffic/VehiclePuppet)
 local WHITE = { 240, 240, 236 }
 
 function Hospital.facade(ctx: Spec.LotCtx)
@@ -94,7 +95,7 @@ function Hospital.facade(ctx: Spec.LotCtx)
 			mainX = d.x
 		end
 	end
-	-- the v5.4 sign above the roofline over the main entrance, with a red cross beside it
+	-- the v5.4 sign above the roofline over the main entrance, with the medical cross beside it (green, never red)
 	local text = ctx.params.sign or ctx.kit.signText or "HOSPITAL"
 	local signY = roofTop + ph + 4.2
 	add(
@@ -133,8 +134,8 @@ function Hospital.facade(ctx: Spec.LotCtx)
 		face = "Front",
 	})
 	add("CrossBack", mainX + 27, signY, -D / 2 + 0.6, 7.2, 7.2, 0.5, WHITE)
-	add("CrossV", mainX + 27, signY, -D / 2 + 0.2, 1.8, 5.6, 0.4, RED, { material = "Neon" })
-	add("CrossH", mainX + 27, signY, -D / 2 + 0.15, 5.6, 1.8, 0.4, RED, { material = "Neon" })
+	add("CrossV", mainX + 27, signY, -D / 2 + 0.2, 1.8, 5.6, 0.4, CROSS, { material = "Neon" })
+	add("CrossH", mainX + 27, signY, -D / 2 + 0.15, 5.6, 1.8, 0.4, CROSS, { material = "Neon" })
 end
 
 function Hospital.plan(ctx: Spec.LotCtx)

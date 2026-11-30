@@ -8,15 +8,23 @@
 --   hidden  stay put, out of sight (a patient in the ambulance; the service also sinks the body).
 --   route   walk the waypoints in order at `speed` with no lane lock; `after` says what then:
 --           "clear" (the default: the brain resumes) or "stand" (wait there for the next order).
---           `stagger` makes the pace uneven (a sick person walking in).
+--           `stagger` makes the pace uneven (a sick person walking in). `exact` (with "stand"): the last waypoint
+--           counts as reached only within EXACT, so they stand on it (a nurse at a bedside, owner D46), not up to
+--           REACH short of it. `tight`: every waypoint is reached within EXACT, so no corner is cut (a stretcher
+--           wheeled along the hospital's lanes past the end of a wall, owner D46); a brain thinking once a second
+--           then stands on a corner until it next thinks.
 --   hold    walk straight to (x, z) at `speed`, then stand facing (faceX, faceZ): a bystander.
 --   nil     clear the order.
+-- `act` (route with after "stand", and hold): what the person does once standing there, as the actor's task (the
+-- runtime writes it as the body's Task attribute: "kneel" is a paramedic down beside a patient, owner D46). Brains
+-- read it with act(state) and set the actor's task from it while the order holds.
 -- Kinematic like everything else here: it only writes the actor's intent; Movement/HumanAIMotor moves
 -- the body. A brain may think as rarely as once a second (LOD), so a waypoint counts as reached within
 -- REACH and the motor stops exactly on it in between.
 -- Interface: new() -> State; set(state, evt); active(state) -> boolean; think(state, actor, dt, ctx)
 --   -> boolean (true while the order holds); takeReleased(state) -> boolean (true once after an order
---   ended); snapshot(state) -> table; restore(state, snap); REACH
+--   ended); act(state) -> string? (the task while standing at the end of the order); snapshot(state) -> table;
+--   restore(state, snap); REACH; EXACT
 -- Pure; studs. No side effects on require.
 
 local Common = require("./Common")
@@ -28,11 +36,14 @@ export type State = {
 	speed: number,
 	after: string, -- "clear" | "stand"
 	stagger: boolean,
+	exact: boolean, -- the last waypoint is reached within EXACT, not REACH
+	tight: boolean, -- every waypoint is reached within EXACT (no corner cut)
 	done: boolean, -- route walked, or hold spot reached
 	x: number,
 	z: number,
 	faceX: number?,
 	faceZ: number?,
+	act: string?, -- the task once standing at the order's end (nil: just stand)
 	released: boolean, -- an order ended since the brain last asked
 	seq: number, -- bumped by every set (callers match an order to its completion)
 }
@@ -40,6 +51,7 @@ export type State = {
 local Directive = {}
 
 Directive.REACH = 2 -- studs
+Directive.EXACT = 0.25 -- studs: the last waypoint of an `exact` route (the motor steps exactly onto its target)
 
 function Directive.new(): State
 	return {
@@ -49,11 +61,14 @@ function Directive.new(): State
 		speed = 0,
 		after = "clear",
 		stagger = false,
+		exact = false,
+		tight = false,
 		done = false,
 		x = 0,
 		z = 0,
 		faceX = nil,
 		faceZ = nil,
+		act = nil,
 		released = false,
 		seq = 0,
 	}
@@ -66,6 +81,7 @@ function Directive.set(state: State, evt: { [string]: any })
 	state.seq += 1
 	state.done = false
 	state.faceX, state.faceZ = evt.faceX, evt.faceZ
+	state.act = if type(evt.act) == "string" then evt.act else nil
 	if mode == "route" and type(evt.points) == "table" and #evt.points > 0 then
 		state.mode = "route"
 		state.points = evt.points
@@ -73,6 +89,8 @@ function Directive.set(state: State, evt: { [string]: any })
 		state.speed = evt.speed or 8
 		state.after = if evt.after == "stand" then "stand" else "clear"
 		state.stagger = evt.stagger == true
+		state.exact = evt.exact == true and state.after == "stand"
+		state.tight = evt.tight == true
 	elseif mode == "hold" then
 		state.mode = "hold"
 		state.x, state.z = evt.x, evt.z
@@ -89,6 +107,14 @@ end
 
 function Directive.active(state: State): boolean
 	return state.mode ~= nil
+end
+
+-- act: the task of a person standing at the end of their order (a route walked to "stand", a hold reached), else nil.
+function Directive.act(state: State): string?
+	if state.done and (state.mode == "hold" or (state.mode == "route" and state.after == "stand")) then
+		return state.act
+	end
+	return nil
 end
 
 -- takeReleased: true once after an order ended (the brain then finds its way back to its own life).
@@ -145,7 +171,10 @@ function Directive.think(state: State, actor: Common.Actor, _dt: number, ctx: Co
 	local points = state.points
 	while state.index <= #points do
 		local p = points[state.index]
-		if Common.dist2d(actor.x, actor.z, p[1], p[2]) >= Directive.REACH then
+		local reach = if state.tight or (state.exact and state.index == #points)
+			then Directive.EXACT
+			else Directive.REACH
+		if Common.dist2d(actor.x, actor.z, p[1], p[2]) >= reach then
 			break
 		end
 		state.index += 1
@@ -178,11 +207,14 @@ function Directive.snapshot(state: State): { [string]: any }
 		speed = state.speed,
 		after = state.after,
 		stagger = state.stagger,
+		exact = state.exact,
+		tight = state.tight,
 		done = state.done,
 		x = state.x,
 		z = state.z,
 		faceX = state.faceX,
 		faceZ = state.faceZ,
+		act = state.act,
 		seq = state.seq,
 	}
 end
@@ -198,9 +230,12 @@ function Directive.restore(state: State, snap: { [string]: any }?)
 	state.speed = s.speed or 0
 	state.after = s.after or "clear"
 	state.stagger = s.stagger == true
+	state.exact = s.exact == true
+	state.tight = s.tight == true
 	state.done = s.done == true
 	state.x, state.z = s.x or 0, s.z or 0
 	state.faceX, state.faceZ = s.faceX, s.faceZ
+	state.act = s.act
 	state.seq = s.seq or state.seq
 end
 

@@ -12,6 +12,7 @@ local Data = require("@shared/Data")
 local Tunables = require("@shared/Config/Tunables")
 local HospitalLayout = require("@shared/Infection/HospitalLayout")
 local StaffRounds = require("@shared/Actors/StaffRounds")
+local HospitalScene = require("@shared/Hospital/HospitalScene")
 
 local BODY = 1.0 -- studs: the radius of the body that walks the ways (Furnish.BODY, InteriorCheck.BODY)
 local HEAD = 6.5 -- studs above the floor: what hangs higher is over a walker's head
@@ -253,6 +254,38 @@ return function(t)
 		t.eq(#HospitalLayout.walk(layout, l[1], l[2], l[3], l[4]), 1)
 		t.eq(#HospitalLayout.walk(layout, l[1], l[2], l[1], l[2]), 0)
 		print(`      {walks} walks checked`)
+	end)
+
+	t.test("D46: the stretcher's way in (doors, triage, bed) and the staff's stops are on clear floor", function()
+		for i, bed in layout.beds do
+			local legs = HospitalScene.wheelLegs(layout, bed, nil)
+			wayClear(legs[1].points, `stretcher in at the doors to bed {i}`)
+			local triage = table.clone(legs[2].points)
+			table.insert(triage, 1, layout.entrance)
+			wayClear(triage, `stretcher from the doors to triage, bed {i}`)
+			local toBed = table.clone(legs[3].points)
+			table.insert(toBed, 1, layout.intake)
+			wayClear(toBed, `stretcher from triage to bed {i}`)
+			-- the nurse at the bedside stands just in from the bed's foot, off the aisle: clear of the furniture and walls,
+			-- in the bed's ward, and a body's width from the round's stop at the foot
+			local spot = HospitalScene.nurseSpot(bed)
+			t.eq(near(furniture, spot[1], spot[2], BODY), nil, `bed {i}: the nurse stands in furniture`)
+			t.eq(near(walls, spot[1], spot[2], BODY / 2), nil, `bed {i}: the nurse stands in a wall`)
+			t.eq(roomAt(spot[1], spot[2]), bed.ward, `bed {i}: the nurse is outside the ward`)
+			local apart = math.sqrt((spot[1] - bed.foot[1]) ^ 2 + (spot[2] - bed.foot[2]) ^ 2)
+			t.truthy(apart >= 1.8, `bed {i}: the nurse is {apart} studs from the round's stop at the foot`)
+		end
+		for _, post in layout.posts do
+			for slot = 0, 2 do
+				for _, s in HospitalScene.staffStops(layout, post, slot) do
+					if s.hold > 0 then
+						t.eq(near(furniture, s.x, s.z, BODY), nil, `{post.id}: staff stand in furniture`)
+						t.eq(near(walls, s.x, s.z, BODY / 2), nil, `{post.id}: staff stand in a wall`)
+						t.eq(roomAt(s.x, s.z), post.room, `{post.id}: a stop outside its room`)
+					end
+				end
+			end
+		end
 	end)
 
 	t.test("police station: the indoor staff's round is in the locker room, clear of what stands there", function()

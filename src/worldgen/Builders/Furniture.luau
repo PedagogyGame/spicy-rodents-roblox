@@ -84,7 +84,7 @@ local LEAF = { 96, 130, 78 }
 local WATER = { 150, 200, 210 }
 local CORK = { 184, 148, 104 }
 local PAPER = { 240, 236, 222 }
-local RED = { 196, 72, 64 }
+local MEDICAL_GREEN = { 47, 158, 91 } -- the ambulances' cross (Shared/Traffic/VehiclePuppet #2f9e5b)
 local BOOKS = { { 156, 101, 77 }, { 100, 135, 107 }, { 71, 123, 136 }, { 186, 127, 135 }, { 233, 190, 78 } }
 local GOODS = { { 188, 128, 93 }, { 234, 219, 189 }, { 100, 135, 107 }, { 209, 215, 206 } }
 local ART = { { 118, 147, 119 }, { 99, 140, 160 }, { 214, 168, 120 }, { 150, 120, 150 }, { 224, 204, 150 } }
@@ -704,8 +704,9 @@ MAKERS.medicine_cabinet = function(T, _o)
 	for k, s in { -1, 1 } do
 		b.box(`Door{k}`, s * 0.93, 4.4, -0.5, 1.7, 2.8, 0.08, T.accent, "Glass")
 	end
-	b.box("CrossV", 0, 7.5, 0.0, 0.3, 0.9, 0.3, RED)
-	b.box("CrossH", 0, 7.8, 0.0, 0.9, 0.3, 0.34, RED)
+	-- the medical cross is green, never red on white (the Red Cross's emblem; mild rating, owner D46)
+	b.box("CrossV", 0, 7.5, 0.0, 0.3, 0.9, 0.3, MEDICAL_GREEN)
+	b.box("CrossH", 0, 7.8, 0.0, 0.9, 0.3, 0.34, MEDICAL_GREEN)
 	local p = piece("medicine_cabinet", 3.8, 1.0, 8.4, 1.2, false, b)
 	p.mounted = 4.2
 	return p

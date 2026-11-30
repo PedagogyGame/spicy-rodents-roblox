@@ -117,6 +117,14 @@ return function(t)
 				end),
 				"in a bed at the hospital"
 			)
+			-- (owner D46: wheeled in on the stretcher from the ambulance bay, by the lanes; the treatment starts in the bed)
+			t.truthy(
+				rig.runUntil(150, function(): boolean
+					local rec = rig.infection.records[id]
+					return rec == nil or rec.wheel == nil
+				end),
+				"wheeled in to the bed"
+			)
 			t.truthy(victim.infected, "still infected in the bed")
 			t.truthy(
 				rig.runUntil(40, function(): boolean

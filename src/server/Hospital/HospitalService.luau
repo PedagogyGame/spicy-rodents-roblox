@@ -10,11 +10,14 @@
 -- Interface: new(opts { beds, treatSecs }) -> Hospital; :admit(id, now) -> bed?; :step(now) -> { id }
 --   (patients whose treatment just finished); :stateOf(id) -> "none" | "queued" | "bed" | "done";
 --   :bedOf(id) -> bed?; :discharge(id) (frees the bed; also drops a queued patient); :patients() ->
---   { { id, bed?, state } }; :freeBeds() -> n; :stats()
+--   { { id, bed?, state } }; :freeBeds() -> n; :stats(); :moving(id) (the patient has a bed but is still on the way to
+--   it: wheeled in on a stretcher, or walking; the treatment waits); :settle(id, now) (they are in the bed: the
+--   treatment starts now, owner D46: it used to start when the bed was given, so a patient wheeled or walked a long
+--   way could be cured before they reached it)
 
 export type Opts = { beds: number, treatSecs: number }
 
-type Patient = { id: any, bed: number?, since: number, done: boolean }
+type Patient = { id: any, bed: number?, since: number, done: boolean, moving: boolean }
 
 local HospitalService = {}
 HospitalService.__index = HospitalService
@@ -58,7 +61,7 @@ function HospitalService.admit(self: Hospital, id: any, now: number): number?
 	if already then
 		return already.bed
 	end
-	local p: Patient = { id = id, bed = nil, since = now, done = false }
+	local p: Patient = { id = id, bed = nil, since = now, done = false, moving = false }
 	self.byId[id] = p
 	self._stats.admitted += 1
 	local bed = if #self.queue == 0 then freeBed(self) else nil
@@ -91,13 +94,30 @@ function HospitalService.step(self: Hospital, now: number): { any }
 	for bed = 1, self.beds do
 		local id = self.inBed[bed]
 		local p = if id ~= nil then self.byId[id] else nil
-		if p and not p.done and now - p.since >= self.treatSecs then
+		if p and not p.done and not p.moving and now - p.since >= self.treatSecs then
 			p.done = true
 			self._stats.treated += 1
 			table.insert(finished, id)
 		end
 	end
 	return finished
+end
+
+-- moving: the patient is on the way to their bed (wheeled in, or walking): no treatment until they settle.
+function HospitalService.moving(self: Hospital, id: any)
+	local p = self.byId[id]
+	if p and not p.done then
+		p.moving = true
+	end
+end
+
+-- settle: the patient is lying in their bed: the treatment runs from now.
+function HospitalService.settle(self: Hospital, id: any, now: number)
+	local p = self.byId[id]
+	if p and p.moving then
+		p.moving = false
+		p.since = now
+	end
 end
 
 function HospitalService.stateOf(self: Hospital, id: any): string

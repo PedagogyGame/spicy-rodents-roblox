@@ -3,7 +3,8 @@
 -- The AI fleet on its lanes: fixed-tick simulation, the fatal test, the pose stream (BUILD_PLAN §4.4
 -- W1 #9, D9, §1.6 VehiclePoses; traffic.md §5, §8, §13).
 -- Interface: new(opts) -> TrafficService; :step(dt, world) -> { Hit }; :poses() -> { VehiclePose };
---            :poseRecords() -> stream records; :frame(dt, now, world, net?) -> { Hit } (one server frame:
+--            :poseRecords() -> stream records; beaconsOn(v) -> boolean (the light bar on: out on a call);
+--            :frame(dt, now, world, net?) -> { Hit } (one server frame:
 --            step, then the pose stream's send through Traffic/PoseStream);
 --            :dispatchResponder(dest, opts?); :releaseResponder(v); :responderIdle() -> n;
 --            :responderHome() -> {x, z}; :parkedResponders() -> { { vehicle, x, z, yaw } }; :reserveResponder() ->
@@ -585,6 +586,18 @@ function TrafficService.poses(self: TrafficService): { SweptCollision.VehiclePos
 	return out
 end
 
+-- beaconsOn(v): are the vehicle's light bar and siren cue on (Traffic/Ghost BIT_BEACONS; Client/Render/Beacons flashes
+-- the bar and sounds the cue)? An emergency vehicle out on a call: driving out, on scene, turning and driving home with
+-- its patient (owner D46: "arrives with lights", "drives off with lights"); dark while it stands parked in its bay
+-- (idle, or borrowed by a doctor: the doctor's own ambulance has its own lights, Server/Actors/DeviceService).
+function TrafficService.beaconsOn(v: Vehicle): boolean
+	local class = v.class
+	if class ~= "responder" and class ~= "incident" and class ~= "legacy_ambulance" then
+		return false
+	end
+	return v.phase ~= "idle" and v.phase ~= "borrowed"
+end
+
 -- poseRecords(): the VehiclePoses stream records (Traffic/Ghost encoding; Net:stream sends them).
 -- Each call is one send: a jump made since the last call is flagged in this one and then forgotten, so
 -- a wrap on a tick between two sends (30 Hz ticks, 15 Hz sends) still snaps on every client instead of
@@ -604,7 +617,7 @@ function TrafficService.poseRecords(self: TrafficService): { { [string]: number 
 				yaw = v.yaw,
 				speed = v.speed,
 				visible = v.visible,
-				beacons = v.class == "responder" or v.class == "incident" or v.class == "legacy_ambulance",
+				beacons = TrafficService.beaconsOn(v),
 				teleported = v.teleported or jumped[v.id] == true,
 				stopped = v.speed < 0.05,
 			})
