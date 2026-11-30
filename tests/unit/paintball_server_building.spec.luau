@@ -186,7 +186,6 @@ return function(t)
 			local rand = lcg(20261113)
 			local ended, walls = 0, 0
 			local bad: { string } = {}
-			local half, top = ArenaModule.HALF, ArenaModule.HEIGHT
 			local function onEnd(ball: Projectiles.Ball)
 				ended += 1
 				local x, y, z = ball.hx, ball.hy, ball.hz
@@ -207,10 +206,8 @@ return function(t)
 						ball.age
 					)
 				end
-				local inside = math.abs(x) <= half + 0.01
-					and math.abs(z) <= half + 0.01
-					and y >= -0.01
-					and y <= top + 0.01
+				-- (the station, or the annex and its walkways: D46)
+				local inside = ArenaModule.inVolume(x, y, z, 0.01)
 				if (not inside or face == Wire.FACE.none) and #bad < 8 then
 					table.insert(bad, `a ball ended at {x}, {y}, {z} on face {face} (on a box: {ball.hitWall})`)
 				end

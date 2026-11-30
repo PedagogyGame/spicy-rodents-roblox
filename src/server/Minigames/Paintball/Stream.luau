@@ -409,9 +409,8 @@ function Stream.judge(
 	person.heardAt = now
 	local a = person.anchor
 	local x, y, z = rec.x, rec.y, rec.z
-	local half = ArenaModule.HALF
-	-- e. inside
-	if x < -half or x > half or z < -half or z > half or y < -T.groundSlack or y > ArenaModule.HEIGHT then
+	-- e. inside (the station, or the annex and its walkways: Arena.VOLUMES, decision D46)
+	if y < -T.groundSlack or y > ArenaModule.HEIGHT or not ArenaModule.inVolume(x, y + T.groundSlack, z) then
 		return "refused", "wall", "inside"
 	end
 	local chest = y + ArenaModule.CHEST

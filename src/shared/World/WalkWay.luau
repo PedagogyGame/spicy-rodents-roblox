@@ -9,7 +9,7 @@
 --   * The obstacles are the building boxes of World/Colliders (every solid lot, the built venues, the bowling
 --     alley) and, for walkers only, what else stands on the ground: the fence and parapet lines (the harvested
 --     fence routes, drawn as panels by WorldGen/Builders/RouteProps), the venues baked by their own bakes that
---     Colliders leaves out (the TV station's arena, the sky lift's base, the Lookout), the raised decks (the
+--     Colliders leaves out (the TV station's arena and annex, the sky lift's base, the Lookout), the raised decks (the
 --     park's footbridge), the bowling alley's raised rear alley and its yard's house, the farmland under the sky
 --     lift (Rides/SkyLiftCountry: hedges, walls, the farm), the sky lift's tower footings (Rides/SkyLift.towers),
 --     Lookout Hill's rocks, benches and handrails (Rides/LookoutHill.obstacles: the bake's layout, the same numbers;
@@ -42,7 +42,7 @@
 --   data) -> n; bounds() -> the town AI's bounds (studs); posts(data) -> { {x, z, r} } (the telephone poles and tree
 --   trunks: props, not walls); dodges(posts, lane) -> { {u, off} }? (those standing on a lane: where, and the step
 --   aside that clears each); LOW, MARGIN, KEEP, LANE_MIN, DECK_MAX, BAKED_VENUES,
---   VENUE_YARD, RAMP_RUN, PORCH, BRIDGE
+--   VENUE_YARD, VENUE_WINGS, RAMP_RUN, PORCH, BRIDGE
 -- Pure; studs. No side effects on require.
 
 local Colliders = require("./Colliders")
@@ -58,6 +58,8 @@ local StaffRounds = require("../Actors/StaffRounds")
 local SkyLiftCountry = require("../Rides/SkyLiftCountry")
 local SkyLift = require("../Rides/SkyLift")
 local LookoutHill = require("../Rides/LookoutHill")
+local Arena = require("../Minigames/Paintball/Arena")
+local ArenaDataAnnex = require("../Minigames/Paintball/ArenaDataAnnex")
 
 export type Room = {
 	id: string,
@@ -103,6 +105,16 @@ WalkWay.BAKED_VENUES = table.freeze({ "f3_tv_station", "f4_lift_base", "f3_hillt
 -- studs a baked venue's box reaches past its footprint: the TV station's yard (its plinth, steps and the paintball
 -- arena's yard fence stand up to 16 studs out)
 WalkWay.VENUE_YARD = table.freeze({ f3_tv_station = 18 })
+-- what else of a baked venue stands on the ground outside its footprint and yard, as rectangles { X0, D0, X1, D1 } in
+-- the venue's own X/D frame: the TV station's office annex on its plinth behind it (decision D46,
+-- Minigames/Paintball/ArenaDataAnnex.FOOT, the bar and the stem)
+local annexWings: { { number } } = {}
+for _, f in ArenaDataAnnex.FOOT do
+	local X0, _, Da = Arena.toSite(f[1], 0, f[2])
+	local X1, _, Db = Arena.toSite(f[3], 0, f[4])
+	table.insert(annexWings, table.freeze({ X0, math.min(Da, Db), X1, math.max(Da, Db) }))
+end
+WalkWay.VENUE_WINGS = table.freeze({ f3_tv_station = table.freeze(annexWings) })
 
 -- The Quay's stone bridge (World/Height.RIVER, studs): its ramps and deck run x0..x1 (|z| under half); the walk
 -- line keeps walkZ, between the road's traffic and the tower piers, parapets and lamps (the piers stand from
@@ -437,6 +449,23 @@ local function addBakedVenues(c: Colliders.Colliders, data: any): number
 			ridge = nil,
 		})
 		n += 1
+		local place = v.place
+		for i, w in (if place then WalkWay.VENUE_WINGS[v.id] else nil) or {} do
+			local ax, _, az = AlleyLayout.toWorld(place, w[1], 0, w[2])
+			local bx, _, bz = AlleyLayout.toWorld(place, w[3], 0, w[4])
+			Colliders.add(c, {
+				id = `{v.id}_wing{i}`,
+				cx = (ax + bx) / 2,
+				cz = (az + bz) / 2,
+				hw = math.abs(bx - ax) / 2,
+				hd = math.abs(bz - az) / 2,
+				y0 = y0,
+				eave = math.max(v.floorY + (v.height or 10), y0 + WalkWay.LOW),
+				peak = math.max(v.floorY + (v.height or 10), y0 + WalkWay.LOW),
+				ridge = nil,
+			})
+			n += 1
+		end
 	end
 	return n
 end
