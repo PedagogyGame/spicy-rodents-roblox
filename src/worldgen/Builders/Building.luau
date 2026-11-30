@@ -20,6 +20,7 @@ local Building = {}
 local SIGN = { 48, 76, 68 }
 Building.SIGN_TEAL = { 51, 95, 103 } -- v5.4 hospital sign #335f67
 local PLINTH = { 170, 166, 151 }
+Building.PLINTH = PLINTH
 local CHIMNEY = { 132, 92, 78 }
 local PLATE = 0.4
 

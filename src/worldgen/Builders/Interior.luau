@@ -11,9 +11,14 @@
 -- routes are W3), then the gable roof on top.
 -- Every house has a desk with a computer (the home computer, Shared/World/PlayerHomes): the study's or the den's,
 -- else one added to the bedroom (DESK_ROOM).
--- Interface: build(ctx) (ctx.interior is the template); DESK_ROOM. Pure.
+-- The same assembly fits out every other building (owner D44, Builders/Fitout): a template made for the building
+-- (rooms may name their own `kind`), with `Options` for what differs from the FRB homes: the furnishing set
+-- (`building`, `tones`), a flat roof at the eave, the floor drawn as the stone plinth, the shop sign, and whether a
+-- house's desk computer is added.
+-- Interface: build(ctx) (ctx.interior is the template); fit(ctx, tpl, opts); DESK_ROOM. Pure.
 
 local Building = require("./Building")
+local Facade = require("./Facade")
 local Furnish = require("./Furnish")
 local Shell = require("./Shell")
 local Spec = require("../Spec")
@@ -30,8 +35,17 @@ local TONES: { [string]: string } = {
 	frb_cottage = "cottage",
 }
 
-function Interior.build(ctx: Spec.LotCtx)
-	local tpl = ctx.interior :: any
+export type Options = {
+	building: string, -- Furnish's building ("house": pendant lights and curtains; anything else: panels and blinds)
+	tones: string, -- Furniture.TONES
+	plinth: boolean, -- the floor is the stone plinth (Shell.Layout.plinth), its top at floorTop (default PLINTH_TOP)
+	homeDesk: boolean, -- a house without a study or a den gets the desk computer in its DESK_ROOM
+	floorTop: number?, -- above the seat (with plinth)
+}
+
+Interior.PLINTH_TOP = 0.6 -- the fitted-out floors' least height: a plinth one step high (the way in is one step up)
+
+local function assemble(ctx: Spec.LotCtx, tpl: any, o: Options)
 	local W, D, spu = ctx.W, ctx.D, Spec.SPU
 	local function mx(fx: number): number
 		return (fx - 0.5) * W
@@ -48,7 +62,7 @@ function Interior.build(ctx: Spec.LotCtx)
 			x1 = mx(r.rect[2]),
 			z0 = mz(r.rect[4]),
 			z1 = mz(r.rect[3]),
-			kind = Furnish.roomKind("house", r.id),
+			kind = r.kind or Furnish.roomKind("house", r.id),
 		})
 	end
 	local doors: { Shell.Door } = {}
@@ -59,18 +73,23 @@ function Interior.build(ctx: Spec.LotCtx)
 		)
 	end
 	local eave, peak, _kind, alongX = Building.heights(ctx)
-	local floorTop = (tpl.floorU or 0.13) * spu
+	local gable = peak > eave + 0.05
+	local floorTop = if o.plinth then o.floorTop or Interior.PLINTH_TOP else (tpl.floorU or 0.13) * spu
 	local thick = tpl.wallU * spu
+	-- a flat roof is a slab whose top is the eave (where the solid body's top was: roofs are landed on)
+	local wallH = if gable then eave else eave - 0.6
+	local doorH = math.min(tpl.doorHeightU * spu, wallH - floorTop - 0.8)
 	local layout: Shell.Layout = {
 		rooms = rooms,
 		doors = doors,
-		wallH = eave,
-		partH = eave - floorTop,
-		doorH = tpl.doorHeightU * spu,
+		wallH = wallH,
+		partH = wallH - floorTop,
+		doorH = doorH,
 		thick = thick,
 		floorTop = floorTop,
-		roof = "none",
+		roof = if gable then "none" else "flat",
 		extras = {},
+		plinth = o.plinth,
 	}
 
 	-- the rooms are laid out first: the room graph needs to know where the hide spots end up
@@ -96,23 +115,24 @@ function Interior.build(ctx: Spec.LotCtx)
 	-- every home has a desk computer (owner D30: a player withdraws Spicy Stock Options at their home computer;
 	-- Shared/World/PlayerHomes): a house without a study or a den gets the desk in its bedroom
 	local extra: { [string]: { Furnish.Item } }? = nil
-	if not hasDesk then
+	if o.homeDesk and not hasDesk then
 		extra = { [Interior.DESK_ROOM] = { { kind = "desk", pref = "B" } } }
 	end
 	local plan = Furnish.plan(ctx, {
-		building = "house",
-		tones = TONES[tpl.id] or "bungalow",
+		building = o.building,
+		tones = o.tones,
 		rooms = infoRooms,
 		doors = doors,
 		thick = thick,
 		partition = math.max(thick * 0.6, 0.3),
 		floorTop = floorTop,
-		ceiling = math.min(Furnish.CEILING, eave - floorTop - 0.5),
-		doorH = tpl.doorHeightU * spu,
+		ceiling = math.min(Furnish.CEILING, wallH - floorTop - 0.5),
+		doorH = doorH,
 		grid = Shell.grid(ctx, layout),
 		pins = pins,
 		discs = {},
 		extra = extra,
+		retry = o.plinth,
 	})
 	local hides = Furnish.hideSpots(plan)
 	for _, h in hides do
@@ -123,10 +143,14 @@ function Interior.build(ctx: Spec.LotCtx)
 	end
 
 	Shell.build(ctx, layout)
-	if peak > eave + 0.05 then
+	if gable then
 		Building.roof(ctx, eave, peak, alongX)
+		Building.dress(ctx, eave, peak, false, false)
+	else
+		-- the parapet and coping round the roof slab (Shell's Roof is the deck), as Building.plan draws them
+		Building.dress(ctx, eave, peak, true, false)
+		Facade.flatRoof(ctx, eave, Facade.style(ctx), false)
 	end
-	Building.dress(ctx, eave, peak, false, false)
 	Furnish.emit(ctx, plan)
 	for _, h in hides do
 		ctx.list:extra({
@@ -160,9 +184,19 @@ function Interior.build(ctx: Spec.LotCtx)
 	ctx.attributes.Enterable = true
 	ctx.attributes.EaveY = eave
 	ctx.attributes.PeakY = peak
-	ctx.attributes.Roof = "gable"
+	ctx.attributes.Roof = if gable then "gable" else "flat"
 	ctx.attributes.FurnishSkipped = table.concat(plan.skipped, ",")
 	ctx.attributes.FurnishUnreached = #plan.unreached
+end
+
+function Interior.build(ctx: Spec.LotCtx)
+	local tpl = ctx.interior :: any
+	assemble(ctx, tpl, { building = "house", tones = TONES[tpl.id] or "bungalow", plinth = false, homeDesk = true })
+end
+
+-- Fits a building out with a template made for it (Builders/Fitout).
+function Interior.fit(ctx: Spec.LotCtx, tpl: any, o: Options)
+	assemble(ctx, tpl, o)
 end
 
 return Interior

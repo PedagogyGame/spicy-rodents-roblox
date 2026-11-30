@@ -256,6 +256,8 @@ type Site = { id: string, x: number, z: number, w: number, d: number, level: num
 local SITES: { Site } = {
 	{ id = "hospital_main", x = -890, z = 882.5, w = 235, d = 240 },
 	{ id = "west_police_station", x = -1275, z = -267.5, w = 115, d = 77.5 },
+	-- the storage units (owner D44: every building has an inside): 4 u tall on a slope that rises 7 st across them
+	{ id = "west_storage_units", x = -1282.5, z = 532.5, w = 235, d = 197.5 },
 }
 Height.SITES = SITES
 

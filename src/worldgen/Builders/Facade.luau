@@ -95,6 +95,8 @@ export type Door = {
 	canopy: boolean?, -- true: this is the main entrance
 	leaf: boolean?, -- false: no knob and panels
 	slide: boolean?, -- the leaf slides into the wall (Builders/Shell): no knob to drag along its face
+	fitSteps: boolean?, -- the steps reach the ground at the foot of their own run, however far down (Builders/Fitout's
+	-- raised floors: up to FIT_STEPS of them), not only the ground 3 st out
 }
 export type RoofSide = {
 	name: string,
@@ -542,6 +544,7 @@ end
 -- two panels that swing with the leaf (attribute DoorOf, Doors.followers), steps down to the ground
 -- where the sill stands above it, and on the main entrance the style's hood, porch, awning, flat canopy
 -- or portico.
+Facade.FIT_STEPS = 16
 function Facade.entrance(ctx: Spec.LotCtx, d: Door, style: Style)
 	local pal = look(ctx)
 	local f = Facade.faces(ctx)[d.face]
@@ -628,8 +631,20 @@ function Facade.entrance(ctx: Spec.LotCtx, d: Door, style: Style)
 	local g = ground(ctx, gx, gz)
 	local drop = d.y0 - g
 	local sw = d.w + (if d.surround == false then 6.0 else 2.4)
-	if drop > 0.3 and drop <= 4.5 then
-		local n = math.ceil(drop / 0.7)
+	local fitN: number? = nil
+	if d.fitSteps and drop > 0.3 then
+		-- as many steps as it takes for the last to stand no more than a rise over the ground beyond the run
+		for n = math.ceil(drop / 0.7), Facade.FIT_STEPS do
+			local ex, ez = outPoint(f, d.c, n * RUN + 0.75)
+			local endDrop = d.y0 - math.min(g, ground(ctx, ex, ez))
+			if endDrop / n <= 0.7 then
+				fitN, drop = n, endDrop
+				break
+			end
+		end
+	end
+	if fitN or (drop > 0.3 and drop <= 4.5) then
+		local n = fitN or math.ceil(drop / 0.7)
 		local rise = drop / n
 		for k = 1, n do
 			local topY = d.y0 - (k - 1) * rise

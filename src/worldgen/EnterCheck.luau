@@ -38,7 +38,8 @@ local EPS = 0.02
 
 type Rect = { x0: number, x1: number, z0: number, z1: number }
 
-function EnterCheck.lot(p: Spec.BuildPlan, heightAt: (number, number) -> number): { [string]: any }
+function EnterCheck.lot(plan: Spec.BuildPlan, heightAt: (number, number) -> number): { [string]: any }
+	local p = Spec.whole(plan)
 	local failures: { string } = {}
 	local STEP, HALF, TOP, CELL = EnterCheck.STEP, EnterCheck.HALF, EnterCheck.TOP, EnterCheck.CELL
 	local floor: Spec.PartSpec? = nil

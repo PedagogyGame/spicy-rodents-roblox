@@ -71,7 +71,24 @@ InteriorCheck.REQUIRED = {
 	briefing = { { station = "quest_board" }, { kit = "briefing_row", attr = "Seats", min = 8 } },
 	dispatch = { { station = "drone_console" }, { kit = "desk" } },
 	lockers = { { kit = "cell", has = { "Cell" } }, { kit = "locker_bank", attr = "Lockers", min = 6 } },
+	-- the fitted-out buildings (owner D44, Builders/Fitout)
+	living_small = { { kit = "sofa" }, { anyOf = { "tv_stand", "armchair" } } },
+	kitchen_small = { { kit = "counter_run", has = { "Sink", "Hob" } }, { kit = "fridge" } },
+	galley = { { kit = "counter_run", has = { "Sink", "Hob" } }, { kit = "fridge" } },
+	shower = { { anyOf = { "bathtub", "shower" } }, { kit = "toilet" }, { kit = "basin" }, { kit = "mirror" } },
+	restroom = { { kit = "toilet" }, { kit = "basin" } },
+	office = { { kit = "desk", n = 2 } },
+	meeting = { { kit = "dining_set", attr = "Seats", min = 4 } },
+	shop = { { kit = "till" }, { kit = "pantry_shelf", n = 2 } },
+	storeroom = { { kit = "pantry_shelf", n = 2 } },
+	cafe = { { kit = "till" }, { kit = "dining_set" } },
+	parlour = { { kit = "till" }, { anyOf = { "waiting_row", "dining_set" } } },
+	foyer = { { kit = "waiting_row", attr = "Seats", min = 4 } },
+	chapel = { { kit = "sideboard" }, { kit = "waiting_row", attr = "Seats", min = 4 } },
 } :: { [string]: { Rule } }
+
+-- The room kinds a bathroom can be (toilet and basin; every fitted-out interior has one).
+InteriorCheck.BATHROOMS = { bath = true, shower = true, restroom = true } :: { [string]: boolean }
 
 local NO_RULES: { Rule } = table.freeze({})
 local NO_ATTRIBUTES: { string } = table.freeze({})
@@ -89,7 +106,8 @@ local function overlap(a: Box, b: Box, tol: number): boolean
 		and math.min(a.z1, b.z1) - math.max(a.z0, b.z0) > tol
 end
 
-function InteriorCheck.lot(p: Spec.BuildPlan): { [string]: any }
+function InteriorCheck.lot(plan: Spec.BuildPlan): { [string]: any }
+	local p = Spec.whole(plan)
 	local failures: { string } = {}
 	local function fail(msg: string)
 		table.insert(failures, msg)

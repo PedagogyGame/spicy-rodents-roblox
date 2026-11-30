@@ -14,6 +14,7 @@
 
 local BridgeTower = require("./Builders/BridgeTower")
 local Building = require("./Builders/Building")
+local Fitout = require("./Builders/Fitout")
 local Geometry = require("./Geometry")
 local Ground = require("./Builders/Ground")
 local Hospital = require("./Builders/Hospital")
@@ -306,6 +307,9 @@ function Plan.plan(lot: Lot, lotType: string, ctx: Ctx): BuildPlan
 		}
 		if (kit.builder == "Hospital" or kit.builder == "PoliceStation") and not lctx.building then
 			Building.plan(lctx)
+		elseif Fitout.applies(lctx) then
+			-- owner D44: every building has an inside (its parts inside the shell are streamed: BuildPlan.inside)
+			Fitout.build(lctx)
 		else
 			family(lctx)
 		end
@@ -321,7 +325,7 @@ function Plan.plan(lot: Lot, lotType: string, ctx: Ctx): BuildPlan
 	if not isChild and (kit.category == "building" or kit.category == "structure") then
 		Plan.foundation(lot, kit, seat, list)
 	end
-	return {
+	local out: BuildPlan = {
 		kind = "lot",
 		id = lot.id,
 		category = category,
@@ -331,6 +335,10 @@ function Plan.plan(lot: Lot, lotType: string, ctx: Ctx): BuildPlan
 		parts = list.parts,
 		extras = list.extras,
 	}
+	if attributes.StreamedInterior then
+		Spec.splitInside(out)
+	end
+	return out
 end
 
 -- A stone foundation under buildings and structures on a slope (review 2026-11-09: nothing floats):
