@@ -189,3 +189,9 @@ Brief v2 (`reference/Roblox_Rebuild_Brief_v2.md`) is authoritative. Two question
 Owner, verbatim: "put a condominum in town, also make interior developed, match style of rest of town and houses, also put a nice looking laptop in every bedroom on the map"
 
 Attached: a gametemplate.org UE5 PCG building file (26-level courtyard live-work tower, 22 x 20 m, 109.7 m tall). Used only as loose reference for a courtyard footprint; a 110 m tower is out of scale for the town, so the condo is a low-rise in the town's own style.
+
+## D46 (2026-11-30): handling, ambulance/hospital, paintball rules, a second paintball building
+
+Owner, verbatim: "improve the handling of all vehicles, including police drone, improve ambulence and hospital scenes, and make the paintball matches have adjustable rules. as well as use the attached file to combine with the other paintball building, build connecting walkways every other floor, connecting the two buildings toghther and making a larger paintball game, also improve the npc charcters graphics in that game and slow the movement by 5% and take 5 hits to be killed and respawn"
+
+Attached file: a gametemplate.org UE5 PCG building (10-level T-shape "combi cellular" office, 46.08 x 25.6 m, 50.6 m tall, 194 spaces, 2 stair cores). It is the second paintball building: joined to the WBLW Channel 7 TV station by walkways on every other floor into one larger arena. Defaults from this decision: 5 hits takes a player out (then respawn); paintball movement 5% slower than before; the match rules are adjustable.
