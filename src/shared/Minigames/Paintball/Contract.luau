@@ -138,6 +138,12 @@
 --   14 every gate the server keeps is looser than the
 --      client's by a named margin, so an honest client is
 --      never refused                                        MARGIN below
+--   15 THE MATCH'S RULES (owner D46): hits to tag out,
+--      match length, respawn delay, spawn protection, tag
+--      target, players a side, friendly fire. The match's
+--      host chooses them in the briefing; each match holds
+--      its own (Rules.State.setup); told to every client    SETUP below, Rules.configure,
+--                                                           PaintballService ("the host")
 --
 -- WHO IS TRUSTED FOR WHAT (TRUST below holds the numbers; PaintballService, "the remotes", holds the
 -- procedure step by step)
@@ -219,9 +225,11 @@
 --   the shim, which is what the T tables of Contract, Arena, Wire and Rules are for. Inside one root,
 --   and in the specs, plain requires carry everything.
 -- Interface: VERSION; GAME, SITE, STATION, DESK; Rules; FEEL, FEEL_KEYS, FEEL_RANGE, feel(over?) -> Feel,
---   tuned(feel, key, value) -> (Feel?, why?); TEAMS, teamOf(slot); PHASES; TRUST; MARGIN; COST; BOT; BOTS;
+--   tuned(feel, key, value) -> (Feel?, why?); SETUP, SETUP_KEYS, SETUP_RANGE, SETUP_WORDS, SETUP_HOLD, SETUP_GO,
+--   setup(over?) -> Setup, ruled(setup, key, value) -> (Setup?, why?), stepped(setup, word) -> (key?, value?),
+--   setupValue(setup, key) -> string, setupLine(setup) -> string; TEAMS, teamOf(slot); PHASES; TRUST; MARGIN; COST; BOT; BOTS;
 --   COLLISION_GROUP; WHY, textFor(why) -> string, passShort(need, have), nextMatch(seconds); LINES; types
---   Phase, Feel, Pose, SlotView, MatchView, CardRow, Award, EndCard, Result, Event, Extras; T (type witnesses)
+--   Phase, Feel, Setup, Pose, SlotView, MatchView, CardRow, Award, EndCard, Result, Event, Extras; T (type witnesses)
 
 local Config = require("../../Paintball/Config")
 local Bank = require("../../Economy/Bank")
@@ -246,6 +254,23 @@ export type Feel = {
 	protectSecs: number, -- after a respawn: cannot be hit, cannot fire
 }
 
+-- THE MATCH'S RULES (decision 15, owner D46: "make the paintball matches have adjustable rules ... take 5 hits to
+-- be killed and respawn"). What the match's HOST (PaintballService, "the host": the person who opened the match,
+-- and after them whoever has been seated longest) may choose in the briefing, inside SETUP_RANGE; the server
+-- checks every value (ruled below) and the match holds its own table from then on (Rules.State.setup), so no two
+-- screens disagree inside one match. The host's choice carries on to the next match on this server and is
+-- forgotten when the arena empties: nothing is kept across sessions. respawnSecs and protectSecs are also the
+-- feel's: the match's feel takes them from its setup (Rules.configure), so the model reads them in one place.
+export type Setup = {
+	hitsToOut: number, -- hits taken (since the last respawn) that tag a body out
+	matchSecs: number, -- the live part of a match
+	respawnSecs: number, -- tagged out for this long
+	protectSecs: number, -- after a respawn: cannot be hit, cannot fire
+	scoreTarget: number, -- a side that reaches this many tags wins at once; 0: play the clock out
+	teamSize: number, -- the sides are filled with bots to this many each (Rules.teamMin..teamMax)
+	friendlyFire: boolean, -- a ball hits a team-mate (and counts a hit on them, never a point)
+}
+
 -- A body's pose in the arena frame (Arena, Body): feet point, look angles, crouch fraction, and the
 -- Wire.BIT flags.
 export type Pose = { x: number, y: number, z: number, yaw: number, pitch: number, crouch: number, bits: number }
@@ -263,7 +288,8 @@ export type SlotView = {
 	tags: number, -- opponents this slot has tagged out, this match
 	outs: number, -- times it was tagged out
 	shots: number,
-	hits: number, -- balls of its own that tagged somebody
+	hits: number, -- balls of its own that struck somebody (a hit, whether or not it tagged them out)
+	marks: number, -- hits this slot has taken since its last respawn (Setup.hitsToOut of them tag it out)
 }
 
 -- The match as the seated see it: Rules.view(state), which the framework sends as `view.game` of its
@@ -307,7 +333,9 @@ export type Result = {
 
 -- What the match model (Rules, pure) tells the service that runs it; Rules.drain(state) hands them
 -- over, oldest first. One flat record; every time is on the shared clock. The fields a kind uses:
---   phase    phase, at (= endsAt)                      the phase changed
+--   phase    phase, at (= endsAt)                      the phase changed (or the host held the briefing:
+--                                                      phase "briefing" again, at its new end)
+--   hit      by, id (the one hit), at (= now): a hit that did not tag `id` out (Rules.Slot.marks counts them)
 --   tag      by, id (the one tagged), at (= when it respawns)
 --   respawn  id, team, spawn (index into arena.spawns[team]), at (= when its protection ends): the
 --            slot is to stand at that spawn point now, with a full magazine (the briefing, a late join,
@@ -315,7 +343,7 @@ export type Result = {
 --   reload   id, at (= when the magazine is full again)
 -- (Seats taken and left are the framework's to tell: Table.joined, Table.event "left".)
 export type Event = {
-	kind: "phase" | "tag" | "respawn" | "reload",
+	kind: "phase" | "hit" | "tag" | "respawn" | "reload",
 	phase: Phase?,
 	id: number?,
 	by: number?,
@@ -338,11 +366,13 @@ export type Extras = {
 	reloadAt: number, -- the shared clock when your reload ends; 0 when you are not reloading
 	shot: number, -- the counter of your last click the server judged (0: none yet)
 	feel: Feel, -- this match's feel
+	setup: Setup, -- this match's rules (in the briefing: as the host has them so far)
+	host: number, -- the host's slot (who may change the rules); 0: none seated
 }
 
 local Contract = {}
 
-Contract.VERSION = 3
+Contract.VERSION = 4
 
 -- The registry's names (Shared/Minigames/Paintball/Spec).
 Contract.GAME = "paintball"
@@ -364,14 +394,15 @@ Contract.Rules = table.freeze({
 	-- building, on a body the newest bodySplats of that slot
 	splatPool = Config.splatPool, -- 400
 	bodySplats = 24,
-	-- PB-6: team deathmatch 4v4 to 8v8, bots fill; one hit tags you out
+	-- PB-6: team deathmatch 4v4 to 8v8, bots fill; Setup.hitsToOut hits tag you out (owner D46: five by
+	-- default; it was one)
 	teamMin = 4,
 	teamMax = 8,
 	slots = 16, -- 2 x teamMax: the seats of the Session, and the highest slot id
-	friendlyFire = false, -- a ball passes through a team-mate
+	friendlyFire = false, -- by default a ball passes through a team-mate (Setup.friendlyFire)
 	-- PB-7, PB-14: briefing in the spawn rooms, the match, the end card, the next match
 	briefingSecs = 10,
-	matchSecs = 480,
+	matchSecs = 480, -- the default of Setup.matchSecs
 	endCardSecs = 15, -- of end card before the service rolls into the next match (ctx.again)
 	-- the Session's doneSeconds is endCardSecs + this: the service rolls on with this much of it left, so
 	-- the table never resets first and the card's own countdown ("starts in N s") ends on 1
@@ -459,6 +490,157 @@ function Contract.tuned(feel: Feel, key: string, value: any): (Feel?, string?)
 	local open = out :: any
 	open[key] = value
 	return out, nil
+end
+
+-- The default rules (owner D46: five hits take a player out).
+Contract.SETUP = table.freeze({
+	hitsToOut = 5,
+	matchSecs = Contract.Rules.matchSecs,
+	respawnSecs = Contract.FEEL.respawnSecs,
+	protectSecs = Contract.FEEL.protectSecs,
+	scoreTarget = 0,
+	teamSize = Contract.Rules.teamMin,
+	friendlyFire = Contract.Rules.friendlyFire,
+}) :: Setup
+
+-- In the order the host's panel lists them.
+Contract.SETUP_KEYS = table.freeze({
+	"hitsToOut",
+	"matchSecs",
+	"respawnSecs",
+	"protectSecs",
+	"scoreTarget",
+	"teamSize",
+	"friendlyFire",
+})
+
+-- Each number's { lowest, highest, the step of the panel's - and + }. A key whose step is whole takes whole
+-- numbers only (all but the two times). friendlyFire is on or off. respawnSecs and protectSecs keep the
+-- feel's own ranges.
+Contract.SETUP_RANGE = table.freeze({
+	hitsToOut = table.freeze({ 1, 10, 1 }),
+	matchSecs = table.freeze({ 120, 900, 60 }),
+	respawnSecs = table.freeze({ Contract.FEEL_RANGE.respawnSecs[1], Contract.FEEL_RANGE.respawnSecs[2], 1 }),
+	protectSecs = table.freeze({ Contract.FEEL_RANGE.protectSecs[1], Contract.FEEL_RANGE.protectSecs[2], 1 }),
+	scoreTarget = table.freeze({ 0, 100, 5 }),
+	teamSize = table.freeze({ Contract.Rules.teamMin, Contract.Rules.teamMax, 1 }),
+}) :: { [string]: { number } }
+
+-- What each rule is called on the host's panel, the HUD and the monitors.
+Contract.SETUP_WORDS = table.freeze({
+	hitsToOut = "Hits to tag out",
+	matchSecs = "Match length",
+	respawnSecs = "Respawn delay",
+	protectSecs = "Spawn protection",
+	scoreTarget = "Tag target",
+	teamSize = "Players a side",
+	friendlyFire = "Friendly fire",
+}) :: { [string]: string }
+
+-- The host's hold on the briefing: every change of a rule keeps at least Rules.briefingSecs of it to run, but
+-- never past SETUP_HOLD seconds after the briefing began; "go" ends it SETUP_GO seconds from now.
+Contract.SETUP_HOLD = 60
+Contract.SETUP_GO = 3
+
+local WHOLE = table.freeze({ hitsToOut = true, matchSecs = true, scoreTarget = true, teamSize = true })
+
+local function fits(key: string, v: number): boolean
+	local range = Contract.SETUP_RANGE[key]
+	return v == v and v >= range[1] and v <= range[2] and (not WHOLE[key] or v == math.floor(v))
+end
+
+-- A fresh rules table: the defaults, with any of `over` that is a known key and a good value, held inside its
+-- range (whole where it must be).
+function Contract.setup(over: { [string]: any }?): Setup
+	local out: { [string]: any } = {}
+	for _, key in Contract.SETUP_KEYS do
+		local v = (Contract.SETUP :: any)[key]
+		local given = if over then over[key] else nil
+		if key == "friendlyFire" then
+			if type(given) == "boolean" then
+				v = given
+			end
+		elseif type(given) == "number" and given == given then
+			local range = Contract.SETUP_RANGE[key]
+			v = math.clamp(given, range[1], range[2])
+			if WHOLE[key] then
+				v = math.floor(v + 0.5)
+			end
+		end
+		out[key] = v
+	end
+	return (out :: any) :: Setup
+end
+
+-- One rule changed: a new table, or nil and the reason in words (the server's check of the host's verb).
+function Contract.ruled(setup: Setup, key: string, value: any): (Setup?, string?)
+	if Contract.SETUP_WORDS[key] == nil then
+		return nil, `No such rule '{key}' (one of {table.concat(Contract.SETUP_KEYS, ", ")})`
+	end
+	if key == "friendlyFire" then
+		if type(value) ~= "boolean" then
+			return nil, "Friendly fire is on or off"
+		end
+	elseif type(value) ~= "number" or not fits(key, value) then
+		local range = Contract.SETUP_RANGE[key]
+		local kind = if WHOLE[key] then "whole number" else "number"
+		return nil, `{Contract.SETUP_WORDS[key]} must be a {kind} from {range[1]} to {range[2]}`
+	end
+	local out = Contract.setup(setup :: any)
+	local open = out :: any
+	open[key] = value
+	return out, nil
+end
+
+-- A button's word: "hitsToOut+" / "hitsToOut-" (one step up or down, held in range) or "friendlyFire" (on to
+-- off and back). The rule and its new value; nil for a word that is none of these.
+function Contract.stepped(setup: Setup, word: string): (string?, any)
+	if word == "friendlyFire" then
+		return "friendlyFire", not setup.friendlyFire
+	end
+	local key, sign = string.match(word, "^(%a+)([%+%-])$")
+	if key == nil or Contract.SETUP_RANGE[key] == nil then
+		return nil, nil
+	end
+	local range = Contract.SETUP_RANGE[key]
+	local v = ((setup :: any)[key] :: number) + (if sign == "+" then range[3] else -range[3])
+	return key, math.clamp(v, range[1], range[2])
+end
+
+local function clockWords(seconds: number): string
+	local n = math.max(0, math.floor(seconds + 0.5))
+	return `{n // 60}:{string.format("%02d", n % 60)}`
+end
+
+-- One rule's value in words: "5", "8:00", "4 s", "none", "on".
+function Contract.setupValue(setup: Setup, key: string): string
+	local v = (setup :: any)[key]
+	if key == "friendlyFire" then
+		return if v then "on" else "off"
+	elseif key == "matchSecs" then
+		return clockWords(v)
+	elseif key == "respawnSecs" or key == "protectSecs" then
+		return `{v} s`
+	elseif key == "scoreTarget" then
+		return if v > 0 then tostring(v) else "none"
+	end
+	return tostring(v)
+end
+
+-- The rules in one line (the HUD's briefing and scoreboard, the monitors in the lobby).
+function Contract.setupLine(setup: Setup): string
+	local parts = {
+		if setup.hitsToOut == 1 then "1 hit to tag out" else `{setup.hitsToOut} hits to tag out`,
+		`{clockWords(setup.matchSecs)} match`,
+		`respawn {setup.respawnSecs} s`,
+		`protected {setup.protectSecs} s`,
+		`{setup.teamSize} a side`,
+	}
+	if setup.scoreTarget > 0 then
+		table.insert(parts, `first to {setup.scoreTarget} tags`)
+	end
+	table.insert(parts, if setup.friendlyFire then "friendly fire ON" else "no friendly fire")
+	return table.concat(parts, "  ·  ")
 end
 
 -- Decision D4: orange against teal; never blood red.
@@ -628,6 +810,8 @@ Contract.WHY = table.freeze({
 	dropped = "You stopped responding and were taken out of the match.",
 	idle = "You stood still too long and were taken out of the match.",
 	side = "You can change sides in the briefing or while tagged out, when the other side has a bot to trade with.",
+	host = "Only the match's host can change the rules.",
+	rules = "The rules are chosen in the briefing: change them before the next match starts.",
 })
 
 function Contract.textFor(why: string): string
@@ -658,6 +842,7 @@ Contract.LINES = table.freeze({
 Contract.T = ({} :: any) :: {
 	Phase: Phase,
 	Feel: Feel,
+	Setup: Setup,
 	Pose: Pose,
 	SlotView: SlotView,
 	MatchView: MatchView,

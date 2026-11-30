@@ -205,10 +205,12 @@ return function(t)
 		t.near(high + radius, Body.CROUCH_TOP, 1e-9)
 		t.truthy(high > low, "a crouched capsule still has an axis")
 		t.near(Body.eye(0.5), (Body.STAND_EYE + Body.CROUCH_EYE) / 2, 1e-9)
-		-- speeds: the town's walk, the plan's sprint multiplier, half speed crouched
-		t.eq(Body.WALK, Human.WALK)
+		-- speeds: the town's walk slowed 5 % for the match (owner D46), the plan's sprint multiplier, half speed crouched
+		t.eq(Body.TOWN_WALK, Human.WALK)
+		t.eq(Body.MATCH_PACE, 0.95)
+		t.near(Body.WALK, Human.WALK * 0.95, 1e-9)
 		t.near(Body.SPRINT, Body.WALK * Tunables.tree.paintball.sprintMult.v, 1e-9)
-		t.eq(Body.CROUCH_SPEED, Body.WALK / 2)
+		t.near(Body.CROUCH_SPEED, Body.WALK / 2, 1e-9)
 		t.eq(Body.speed(0, false), Body.WALK)
 		t.eq(Body.speed(0, true), Body.SPRINT)
 		t.eq(Body.speed(1, true), Body.CROUCH_SPEED)
@@ -217,7 +219,7 @@ return function(t)
 		local quick = Contract.feel({ sprintMult = 1.6, crouchSecs = 0.1 })
 		t.near(Body.speed(0, true, quick), Body.WALK * 1.6, 1e-9)
 		t.eq(Body.speed(0, false, quick), Body.WALK)
-		t.near(Body.pace(0, 1, quick), 1.6, 1e-9)
+		t.near(Body.pace(0, 1, quick), 1.6 * Body.MATCH_PACE, 1e-9)
 		t.near(Body.crouchStep(0, true, 0.05, quick), 0.5, 1e-9)
 		t.near(Body.crouchStep(0, true, 0.05), 0.25, 1e-9)
 		-- sprint and the marker: the server's gate is the client's less one send interval
@@ -225,9 +227,15 @@ return function(t)
 		t.near(Contract.MARGIN.sprint, 1 / Clock.SEND_HZ, 1e-12)
 		t.truthy(Body.SPRINT_FIRE_DELAY - Contract.MARGIN.sprint > 0)
 		-- the pace the client hands the framework's ctx.pace: Controllers/Human turns it back into these speeds
-		t.eq(Body.pace(0, 0), 1)
-		t.near(Body.pace(0, 1), Tunables.tree.paintball.sprintMult.v, 1e-9)
-		t.eq(Body.pace(1, 1), 0.5)
+		t.near(Body.pace(0, 0), Body.MATCH_PACE, 1e-9)
+		t.near(Body.pace(0, 1), Tunables.tree.paintball.sprintMult.v * Body.MATCH_PACE, 1e-9)
+		t.near(Body.pace(1, 1), 0.5 * Body.MATCH_PACE, 1e-9)
+		t.near(Human.speed(false, Body.pace(0, 0), true), Body.WALK, 1e-9)
+		for _, c in { 0, 0.3, 1 } do
+			for _, k in { 0, 0.5, 1 } do
+				t.near(Body.paceSpeed(c, k), Body.pace(c, k) * Body.TOWN_WALK, 1e-9)
+			end
+		end
 		t.truthy(Body.pace(0, 1) <= Human.MAX_SCALE)
 		t.near(Human.speed(false, Body.pace(0, 1), true), Body.SPRINT, 1e-9)
 		t.near(Human.speed(true, Body.pace(1, 0), true), Body.CROUCH_SPEED, 1e-9)
@@ -721,11 +729,24 @@ return function(t)
 			t.deepEq({ net:receive(p, "Paintball.Cmd", { verb = "join" }, 0) }, { false, "unknown remote" })
 			t.eq(Schemas.REMOTES["Paintball.State"], nil)
 			-- R goes the framework's way, with its stamp; so does a change of side
-			t.deepEq(Wire.VERBS, { "reload", "side" })
+			t.deepEq(Wire.VERBS, { "reload", "side", "rules", "tune" })
 			t.deepEq(Spec.verbs, Wire.VERBS)
 			local input = Schemas.REMOTES["Minigame.Input"].payload :: any
 			t.truthy(Schema.check(input, { gameId = Contract.STATION, seat = 3, verb = "reload", args = { 1000.25 } }))
 			t.truthy(Schema.check(input, { gameId = Contract.STATION, seat = 3, verb = "side", args = {} }))
+			-- the host's rules (owner D46) and the owner's tune reach the wire as well
+			t.truthy(
+				Schema.check(input, { gameId = Contract.STATION, seat = 3, verb = "rules", args = { "hitsToOut", 3 } })
+			)
+			t.truthy(
+				Schema.check(
+					input,
+					{ gameId = Contract.STATION, seat = 3, verb = "rules", args = { "friendlyFire", true } }
+				)
+			)
+			t.truthy(
+				Schema.check(input, { gameId = Contract.STATION, seat = 3, verb = "tune", args = { "ballSpeed", 120 } })
+			)
 			t.truthy(Schema.check(input, { gameId = Contract.STATION, seat = 3, verb = "leave", args = {} }))
 			t.falsy(Schema.check(input, { gameId = Contract.STATION, seat = 3, verb = "fire", args = {} }))
 		end
@@ -807,9 +828,12 @@ return function(t)
 				},
 				now = 5,
 				feel = Contract.feel({ ballSpeed = 120 }),
+				setup = Contract.setup({ hitsToOut = 3, friendlyFire = true }),
+				host = 1,
 				station = Contract.STATION,
 			},
 			{ kind = "paintball_unwatch", station = Contract.STATION },
+			{ kind = "paintball_hit", by = 2, id = 1, ball = 18, marks = 2, x = 0, y = 1, z = 2 },
 			{
 				kind = "paintball_tag",
 				by = 2,
@@ -852,7 +876,7 @@ return function(t)
 			t.truthy(seen[k], `no example of '{k}'`)
 			t.eq(string.sub(k, 1, 10), "paintball_", "a game's kinds carry its name")
 		end
-		t.eq(kinds, 9)
+		t.eq(kinds, 10)
 		t.falsy((Wire.checkMessage({ kind = "paintball_tag", by = 2, id = 1 })))
 		t.falsy((Wire.checkMessage({
 			kind = "paintball_tag",
@@ -1275,7 +1299,7 @@ return function(t)
 			t.eq(g.phase, "briefing")
 			t.deepEq(g.scores, { 0, 0 })
 			t.eq(#g.slots, 2)
-			t.deepEq(g.slots[2], { id = 2, team = 2, on = true, tags = 0, outs = 0, shots = 0, hits = 0 })
+			t.deepEq(g.slots[2], { id = 2, team = 2, on = true, tags = 0, outs = 0, shots = 0, hits = 0, marks = 0 })
 			t.truthy(g.size >= R.teamMin and g.size <= R.teamMax)
 			-- a seat left is a slot off; the same seat can be taken again
 			Session.leave(s, "ada", 2)

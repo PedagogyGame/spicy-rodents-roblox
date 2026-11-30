@@ -4,10 +4,12 @@
 -- Instances for what ShowCore holds, for anyone in the audience. Everything it makes is local to this
 -- screen, anchored, and neither collides nor answers a raycast, and lives in one Folder under the
 -- camera, so stop() leaves nothing behind.
---   puppets  one blocky figure per shown slot (legs, torso in the team's colour, head with goggles, a
---            toy marker along its look), standing where the core drew it and sunk with its crouch;
---            see-through while it cannot be hit; a hand straight up when it is tagged out. A NAME TAG
---            over a team-mate only: an opponent's name would float over the rail they crouch behind
+--   puppets  one rounded figure per shown slot (Figure: the town's round people in a team jersey,
+--            helmet and goggle mask, a toy marker held in both hands; jointed legs that walk, run and
+--            squat from the speed the core draws it at), standing where the core drew it; see-through
+--            while it cannot be hit; a hand straight up when it is tagged out. A NAME TAG over a
+--            team-mate only: an opponent's name would float over the rail they crouch behind. Every
+--            figure's parts are moved with one BulkMoveTo a frame (Figure.COUNT parts a figure)
 --   balls    a small bright ball in the team's colour for every ball in flight, with a short streak
 --            behind it (Tuning.ballStreak) so the eye can follow it and read its drop
 --   splats   the two pools: a flat blot on the wall's face, and blots that ride on a puppet; three
@@ -34,6 +36,7 @@ local Contract: typeof(require(game.ReplicatedStorage.Shared.Minigames.Paintball
 local Wire: typeof(require(game.ReplicatedStorage.Shared.Minigames.Paintball.Wire)) =
 	Import.shared("Minigames/Paintball/Wire")
 local MinigameSounds = require("../MinigameSounds")
+local Figure = require("./Figure")
 local ShowCore = require("./ShowCore")
 local Tuning = require("./Tuning")
 
@@ -50,10 +53,12 @@ local World = {}
 
 local BIT = Wire.BIT
 local NEUTRAL = { 150, 150, 160 }
--- the figure, in studs: half widths and depths of its three blocks
-local LEGS = { 0.7, 0.45 }
-local TORSO = { 1.0, 0.55 }
-local HEAD = 0.6
+-- the figure's round body, in studs: half widths and depths of the ellipse a splat sits on, by Body.PARTS
+local LEGS = { 0.78, 0.45 }
+local TORSO = { 0.93, 0.6 }
+local HEAD = 0.67
+-- the pieces of the marker, put away while a figure is tagged out
+local MARKER = { Marker = true, Barrel = true, Hopper = true }
 local HIDE_EVERY = 0.5 -- seconds between two looks for real bodies to hide (they stream in)
 
 local function teamColor(team: number): Color3
@@ -79,21 +84,20 @@ local function part(name: string, size: Vector3, color: Color3, parent: Instance
 	return p
 end
 
-type Figure = {
+type Fig = {
 	model: Model,
-	legs: Part,
-	torso: Part,
+	parts: { [string]: Part },
 	head: Part,
-	goggles: Part,
-	marker: Part,
-	hand: Part,
+	gait: Figure.Gait,
+	arms: { [string]: number }, -- the length each arm was last sized to
 	tag: TextLabel,
 	board: BillboardGui,
 	named: boolean,
 	team: number,
+	id: number,
 	name: string,
-	crouch: number,
 	faded: boolean,
+	armed: boolean, -- the marker is in its hands (not tagged out)
 }
 
 function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
@@ -104,7 +108,9 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 	folder.Name = "PaintballShow"
 	folder.Parent = camera
 
-	local figures: { [number]: Figure } = {}
+	local figures: { [number]: Fig } = {}
+	local moveParts: { BasePart } = {}
+	local moveFrames: { CFrame } = {}
 	local balls: { [number]: Part } = {}
 	local streaks: { [number]: Part } = {}
 	local wallSplats: { [number]: Part } = {}
@@ -123,32 +129,69 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 		return CFrame.new(wx, wy, wz) * CFrame.Angles(0, ArenaModule.yawToWorld(place, yaw), 0)
 	end
 
-	local function figure(id: number, team: number, name: string): Figure
+	local MATERIALS: { [string]: Enum.Material } = {
+		team = Enum.Material.Fabric,
+		pants = Enum.Material.Fabric,
+		helmet = Enum.Material.SmoothPlastic,
+		skin = Enum.Material.SmoothPlastic,
+		shoe = Enum.Material.SmoothPlastic,
+		glove = Enum.Material.Fabric,
+		dark = Enum.Material.SmoothPlastic,
+		lens = Enum.Material.Glass,
+	}
+
+	local function paintFigure(fig: Fig)
+		local paints = Figure.paints(fig.id, fig.team)
+		for _, piece in Figure.PARTS do
+			local c = paints[piece.paint] or NEUTRAL
+			fig.parts[piece.name].Color = Color3.fromRGB(c[1], c[2], c[3])
+		end
+		fig.tag.TextColor3 = teamColor(fig.team)
+	end
+
+	local function figure(id: number, team: number, name: string): Fig
 		local model = Instance.new("Model")
 		model.Name = `Puppet{id}`
-		local color = teamColor(team)
-		local dark = Color3.fromRGB(46, 48, 58)
-		local fig: Figure = {
+		local parts: { [string]: Part } = {}
+		for _, piece in Figure.PARTS do
+			local size = Vector3.new(piece.size[1], piece.size[2], piece.size[3])
+			local p = part(piece.name, size, teamColor(team), model)
+			p.Material = MATERIALS[piece.paint] or Enum.Material.SmoothPlastic
+			if piece.shape == "ball" then
+				p.Shape = Enum.PartType.Ball
+			elseif piece.shape == "cylinder" then
+				p.Shape = Enum.PartType.Cylinder
+			elseif piece.shape == "ellipsoid" then
+				-- a sphere mesh fills the part's own size: an ellipsoid with no asset to load
+				local mesh = Instance.new("SpecialMesh")
+				mesh.MeshType = Enum.MeshType.Sphere
+				mesh.Parent = p
+			end
+			if piece.paint == "lens" then
+				p.Reflectance = 0.25
+			end
+			parts[piece.name] = p
+		end
+		local fig: Fig = {
 			model = model,
-			legs = part("Legs", Vector3.new(1, 1, 1), dark, model),
-			torso = part("Torso", Vector3.new(1, 1, 1), color, model),
-			head = part("Head", Vector3.new(HEAD * 2, HEAD * 2, HEAD * 2), Color3.fromRGB(232, 222, 204), model),
-			goggles = part("Goggles", Vector3.new(HEAD * 2 + 0.1, 0.4, 0.3), dark, model),
-			marker = part("Marker", Vector3.new(0.3, 0.4, 1.8), Color3.fromRGB(70, 200, 90), model),
-			hand = part("Hand", Vector3.new(0.4, 2.2, 0.4), color, model),
+			parts = parts,
+			head = parts.Head,
+			gait = Figure.new(),
+			arms = {},
 			tag = Instance.new("TextLabel"),
 			board = Instance.new("BillboardGui"),
 			named = true,
 			team = team,
+			id = id,
 			name = name,
-			crouch = -1,
 			faded = false,
+			armed = true,
 		}
 		local board = fig.board
 		board.Name = "NameTag"
 		board.Enabled = true
 		board.Size = UDim2.fromOffset(160, 26)
-		board.StudsOffset = Vector3.new(0, 1.4, 0)
+		board.StudsOffset = Vector3.new(0, 1.6, 0)
 		board.MaxDistance = tune.nameTagFar
 		board.Adornee = fig.head
 		board.Parent = fig.head
@@ -157,13 +200,15 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 		fig.tag.Font = Enum.Font.GothamBold
 		fig.tag.TextScaled = true
 		fig.tag.TextStrokeTransparency = 0.4
-		fig.tag.TextColor3 = color
 		fig.tag.Text = name
 		fig.tag.Parent = board
+		paintFigure(fig)
 		return fig
 	end
 
-	local function drawPuppets(place: Place)
+	local function drawPuppets(place: Place, dt: number)
+		table.clear(moveParts)
+		table.clear(moveFrames)
 		for id, p in show.puppets do
 			local fig = figures[id]
 			if not p.shown then
@@ -178,16 +223,8 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 			end
 			if fig.team ~= p.team or fig.name ~= p.name then
 				fig.team, fig.name = p.team, p.name
-				local color = teamColor(p.team)
-				fig.torso.Color, fig.hand.Color = color, color
-				fig.tag.TextColor3 = color
+				paintFigure(fig)
 				fig.tag.Text = p.name
-			end
-			local top = Body.top(p.crouch)
-			if math.abs(fig.crouch - p.crouch) > 1e-3 then
-				fig.crouch = p.crouch
-				fig.legs.Size = Vector3.new(LEGS[1] * 2, top * 0.45, LEGS[2] * 2)
-				fig.torso.Size = Vector3.new(TORSO[1] * 2, top * 0.35, TORSO[2] * 2)
 			end
 			-- a name over a head is how a TEAM-MATE is told (PB-13); an opponent has none, so nobody
 			-- crouched behind a rail is given away by a word floating over it. (The audience reads every name.)
@@ -201,32 +238,49 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 			if faded ~= fig.faded then
 				fig.faded = faded
 				local a = if faded then tune.markerGhost else 0
-				for _, piece in { fig.legs, fig.torso, fig.head, fig.goggles, fig.marker, fig.hand } do
+				for _, piece in fig.parts do
 					piece.Transparency = a
 				end
 			end
+			-- the marker in its hands, or (tagged out) put away with the right hand up
+			local armed = not p.hand
+			if armed ~= fig.armed then
+				fig.armed = armed
+				for name in MARKER do
+					fig.parts[name].Parent = if armed then fig.model else nil
+				end
+			end
+			local sprint = Wire.has(p.bits, BIT.sprint)
+			Figure.step(fig.gait, p.x, p.z, dt, sprint)
+			local frames, arms = Figure.layout(fig.gait, p.crouch, p.pitch, sprint, p.hand)
 			local base = worldCF(place, p.x, p.y, p.z, p.yaw)
-			local headY = top - HEAD
-			fig.legs.CFrame = base * CFrame.new(0, top * 0.225, 0)
-			fig.torso.CFrame = base * CFrame.new(0, top * 0.625, 0)
-			fig.head.CFrame = base * CFrame.new(0, headY, 0)
-			fig.goggles.CFrame = base * CFrame.new(0, headY + 0.1, -HEAD + 0.05)
-			-- the toy marker: at the right shoulder along the look; down while sprinting; gone when out
-			local tip = if Wire.has(p.bits, BIT.sprint) then -0.9 else p.pitch
-			fig.marker.CFrame = base
-				* CFrame.new(0.75, top * 0.7, -0.3)
-				* CFrame.Angles(tip, 0, 0)
-				* CFrame.new(0, 0, -0.9)
-			if p.hand then
-				fig.hand.CFrame = base * CFrame.new(-TORSO[1] - 0.2, top * 0.8 + 1.1, 0)
-				fig.hand.Parent = fig.model
-				fig.marker.Parent = nil
-			else
-				fig.hand.Parent = nil
-				fig.marker.Parent = fig.model
+			for name, cf in frames do
+				local piece = fig.parts[name]
+				if piece ~= nil and (armed or not MARKER[name]) then
+					table.insert(moveParts, piece)
+					table.insert(moveFrames, base * cf)
+				end
+			end
+			-- an arm is as long as its reach this frame (sized only when it changes by a hair)
+			for name, len in arms do
+				if math.abs((fig.arms[name] or 0) - len) > 0.03 then
+					fig.arms[name] = len
+					local piece = fig.parts[name]
+					piece.Size = Vector3.new(piece.Size.X, piece.Size.Y, len)
+				end
 			end
 			if fig.model.Parent == nil then
 				fig.model.Parent = folder
+			end
+		end
+		if #moveParts > 0 then
+			local ok = pcall(function()
+				workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
+			end)
+			if not ok then
+				for i, piece in moveParts do
+					piece.CFrame = moveFrames[i]
+				end
 			end
 		end
 		for id, fig in figures do
@@ -393,13 +447,13 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 					then LEGS
 					elseif Body.partAt(ly, p.crouch) == 2 then TORSO
 					else { HEAD, HEAD }
-				-- onto the nearest face of the block it struck
+				-- onto the round body where the ball struck it: the point on its ellipse, facing out of it
 				local lx, lz = s.x, s.z
-				local k = math.max(math.abs(lx) / half[1], math.abs(lz) / half[2], 1e-6)
+				local k = math.max(math.sqrt((lx / half[1]) ^ 2 + (lz / half[2]) ^ 2), 1e-6)
 				lx, lz = lx / k, lz / k
-				local out = if math.abs(lx) / half[1] >= math.abs(lz) / half[2]
-					then Vector3.new(if lx >= 0 then 1 else -1, 0, 0)
-					else Vector3.new(0, 0, if lz >= 0 then 1 else -1)
+				local nx, nz = lx / (half[1] * half[1]), lz / (half[2] * half[2])
+				local nl = math.max(math.sqrt(nx * nx + nz * nz), 1e-6)
+				local out = Vector3.new(nx / nl, 0, nz / nl)
 				local base = worldCF(place, p.x, p.y, p.z, p.yaw)
 				local at = base * Vector3.new(lx + out.X * 0.05, ly, lz + out.Z * 0.05)
 				local normal = base:VectorToWorldSpace(out)
@@ -578,7 +632,7 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 		if place == nil then
 			return
 		end
-		drawPuppets(place)
+		drawPuppets(place, dt)
 		drawBalls(place)
 		if drawnVersion ~= show.version then
 			drawnVersion = show.version

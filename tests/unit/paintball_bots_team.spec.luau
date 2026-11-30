@@ -41,6 +41,7 @@ end
 -- bot of the person's.
 local function three(): (Rules.State, Bots.Bots, { [number]: Contract.Pose }, number)
 	local state = Rules.init(3, 5)
+	Rules.configure(state, Contract.setup({ hitsToOut = 1 })) -- (one ball a tag: what these cases read)
 	Rules.sync(state, 100)
 	local now = 100 + R.briefingSecs + F.protectSecs + 1
 	Rules.sync(state, now - 5)
@@ -119,6 +120,7 @@ return function(t)
 			-- (team 2, the victim), 3 nobody in particular (team 1, far off)
 			local function four(): (Rules.State, Bots.Bots, { [number]: Contract.Pose }, number)
 				local state = Rules.init(4, 5)
+				Rules.configure(state, Contract.setup({ hitsToOut = 1 })) -- (one ball a tag: what these cases read)
 				Rules.sync(state, 100)
 				local now = 100 + R.briefingSecs + F.protectSecs + 1
 				Rules.sync(state, now - 5)

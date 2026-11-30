@@ -162,9 +162,7 @@ function BotCheck.run(opts: Opts?): Result
 			local k = if Wire.has(pose.bits, Wire.BIT.sprint)
 				then math.min(1, was.k + dt / Body.SPRINT_RAMP_SECS)
 				else 0
-			local most = if slot.out or state.phase ~= "live"
-				then 0
-				else Body.pace(was.crouch, k, state.feel) * Body.WALK * dt
+			local most = if slot.out or state.phase ~= "live" then 0 else Body.paceSpeed(was.crouch, k, state.feel) * dt
 			local why: string? = nil
 			if not ArenaModule.inVolume(x, y, z) or arena.sweep(x, chest, z, x, chest + 0.01, z) ~= nil then
 				why = "inside a box or out of the building"
@@ -258,7 +256,7 @@ function BotCheck.run(opts: Opts?): Result
 				hx, hy, hz = ax + (bx - ax) * best, ay + (by - ay) * best, az + (bz - az) * best
 			end
 			table.insert(heard, { kind = "ended", id = ball.by, x = hx, y = hy, z = hz })
-			if struck ~= nil and Rules.tag(state, ball.by, struck, now, ball.born) then
+			if struck ~= nil and Rules.tag(state, ball.by, struck, now, ball.born) and state.slots[struck].out then
 				tags += 1
 				table.insert(heard, { kind = "tag", id = struck, by = ball.by, x = hx, y = hy, z = hz })
 			end

@@ -22,13 +22,19 @@ local function bot(name: string): any
 	return { ai = true, name = name }
 end
 
--- A match as the framework starts one: `people` join first, bots fill to `seats`. Synced at T0.
-local function newMatch(people: number, seats: number): Match
+-- MOST CASES HERE ARE THE ONE-HIT MATCH: the rules with hitsToOut = 1 (the host's lowest), so that a tag is
+-- one call. The default, five hits (owner D46), and the other rules have cases of their own ("the rules").
+local ONE_HIT = Contract.setup({ hitsToOut = 1 })
+
+-- A match as the framework starts one: `people` join first, bots fill to `seats`. Synced at T0. Played by
+-- `setup` (default ONE_HIT), handed over as the service does at "start".
+local function newMatch(people: number, seats: number, setup: Contract.Setup?): Match
 	local s = Session.new(Rules, Spec.session)
 	for i = 1, people do
 		assert(Session.join(s, `p{i}`, `Person {i}`, T0))
 	end
 	local state = (s.game :: Minigame.Game).state :: Rules.State
+	Rules.configure(state, setup or ONE_HIT)
 	Rules.sync(state, T0)
 	for i = people + 1, seats do
 		assert(Session.join(s, bot(`b{i}`), `Bot {i}`, T0))
@@ -166,6 +172,7 @@ return function(t)
 		"sync: the first shifts every time once; a later one only sets the clock (a hitch moves no magazine)",
 		function()
 			local state = Rules.init(2, 9)
+			Rules.configure(state, ONE_HIT)
 			Rules.step(state, 3) -- a bare model counts by itself
 			t.eq(state.now, 3)
 			t.deepEq(Rules.drain(state), {}, "nobody is placed before a first sync: there is nobody to place a body")
@@ -249,70 +256,70 @@ return function(t)
 		t.eq(why, Contract.textFor("side"))
 	end)
 
-	t.test(
-		"a tag: one hit and you are out; a point to the other team; back in 4 s, full and protected (PB-6)",
-		function()
-			local m = newMatch(1, 8)
-			goLive(m)
-			local state, at = m.state, m.now
-			m.events = {}
-			local a, b = Rules.slot(state, 1) :: Rules.Slot, Rules.slot(state, 2) :: Rules.Slot
-			t.truthy(a.team ~= b.team)
-			t.truthy(Rules.fire(state, 2, at))
-			t.truthy(Rules.fire(state, 2, at + 0.25))
-			t.truthy(Rules.fire(state, 1, at))
-			t.truthy(Rules.canBeHit(state, 2, at + 0.3))
-			t.falsy(Rules.tag(state, 1, 3, at + 0.3), "no friendly fire: seats 1 and 3 are one team")
-			t.falsy(Rules.tag(state, 1, 1, at + 0.3))
-			t.truthy(Rules.tag(state, 1, 2, at + 0.3, at))
-			t.deepEq(state.scores, { 1, 0 })
-			t.deepEq({ a.tags, a.hits, a.shots }, { 1, 1, 1 })
-			t.deepEq({ b.out, b.outAt, b.outUntil, b.outs }, { true, at + 0.3, at + 0.3 + F.respawnSecs, 1 } :: { any })
-			t.eq(Rules.bits(state, 2, at + 0.4), BIT.out)
-			t.falsy(Rules.canBeHit(state, 2, at + 0.4))
-			t.falsy(Rules.tag(state, 1, 2, at + 0.4), "you cannot be tagged twice")
-			t.falsy(Rules.reload(state, 2, at + 0.4))
-			-- a click made before the tag still counts, whichever packet came first; one made after does not
-			t.deepEq({ Rules.fire(state, 2, at + 0.5) }, { false, "out" } :: { any })
-			t.truthy(Rules.fire(state, 2, at + 0.29, at + 0.5), "stamped before the tag")
-			t.eq(b.mag.rounds, 2)
-			-- and its ball is good whatever has become of the shooter: the tagger is tagged by it
-			t.truthy(Rules.tag(state, 2, 1, at + 0.6, at + 0.29))
-			t.deepEq(state.scores, { 1, 1 })
-			t.eq(b.tags, 1)
-			tick(m, at + 0.7)
-			local tags = kinds(m.events, "tag")
-			t.eq(#tags, 2)
-			t.deepEq(tags[1], { kind = "tag", by = 1, id = 2, at = at + 0.3 + F.respawnSecs } :: any)
-			-- the respawn: at the time said, a full magazine, no reload running, protected for 2 s
-			run(m, at + 0.3 + F.respawnSecs - 0.06)
-			t.truthy(b.out)
-			t.eq(#kinds(m.events, "respawn"), 0)
-			run(m, at + 0.3 + F.respawnSecs + 0.1)
-			t.falsy(b.out)
-			local back = kinds(m.events, "respawn")
-			t.eq(#back, 1)
-			t.eq(back[1].id, 2)
-			t.eq(back[1].team, b.team)
-			t.eq(back[1].spawn, b.spawn)
-			t.eq(b.mag.rounds, R.magazine, "nobody comes back with the two balls they had left")
-			t.eq(b.mag.reloadDoneAt, nil)
-			local safe = back[1].at :: number
-			t.near(safe, at + 0.3 + F.respawnSecs + F.protectSecs, 0.051)
-			t.eq(Rules.bits(state, 2, m.now), BIT.safe)
-			t.deepEq({ Rules.fire(state, 2, m.now) }, { false, "safe" } :: { any })
-			t.falsy(Rules.canBeHit(state, 2, m.now))
-			t.falsy(Rules.tag(state, 3, 2, m.now))
-			t.deepEq({ Rules.canFire(state, 2, safe) }, { true, nil } :: { any })
-			t.truthy(Rules.canBeHit(state, 2, safe))
-			-- a click stamped before the respawn (while it was out) is no shot after it
-			t.deepEq({ Rules.fire(state, 2, at + 2, safe) }, { false, "safe" } :: { any })
-			-- the view carries the tallies; a tag is not a change of view the Session must be told
-			local view = Rules.view(state)
-			t.deepEq(view.scores, { 1, 1 })
-			t.deepEq(view.slots[1], { id = 1, team = a.team, on = true, tags = 1, outs = 1, shots = 1, hits = 1 })
-		end
-	)
+	t.test("a tag at one hit to out: a point to the other team; back in 4 s, full and protected (PB-6)", function()
+		local m = newMatch(1, 8)
+		goLive(m)
+		local state, at = m.state, m.now
+		m.events = {}
+		local a, b = Rules.slot(state, 1) :: Rules.Slot, Rules.slot(state, 2) :: Rules.Slot
+		t.truthy(a.team ~= b.team)
+		t.truthy(Rules.fire(state, 2, at))
+		t.truthy(Rules.fire(state, 2, at + 0.25))
+		t.truthy(Rules.fire(state, 1, at))
+		t.truthy(Rules.canBeHit(state, 2, at + 0.3))
+		t.falsy(Rules.tag(state, 1, 3, at + 0.3), "no friendly fire: seats 1 and 3 are one team")
+		t.falsy(Rules.tag(state, 1, 1, at + 0.3))
+		t.truthy(Rules.tag(state, 1, 2, at + 0.3, at))
+		t.deepEq(state.scores, { 1, 0 })
+		t.deepEq({ a.tags, a.hits, a.shots }, { 1, 1, 1 })
+		t.deepEq({ b.out, b.outAt, b.outUntil, b.outs }, { true, at + 0.3, at + 0.3 + F.respawnSecs, 1 } :: { any })
+		t.eq(Rules.bits(state, 2, at + 0.4), BIT.out)
+		t.falsy(Rules.canBeHit(state, 2, at + 0.4))
+		t.falsy(Rules.tag(state, 1, 2, at + 0.4), "you cannot be tagged twice")
+		t.falsy(Rules.reload(state, 2, at + 0.4))
+		-- a click made before the tag still counts, whichever packet came first; one made after does not
+		t.deepEq({ Rules.fire(state, 2, at + 0.5) }, { false, "out" } :: { any })
+		t.truthy(Rules.fire(state, 2, at + 0.29, at + 0.5), "stamped before the tag")
+		t.eq(b.mag.rounds, 2)
+		-- and its ball is good whatever has become of the shooter: the tagger is tagged by it
+		t.truthy(Rules.tag(state, 2, 1, at + 0.6, at + 0.29))
+		t.deepEq(state.scores, { 1, 1 })
+		t.eq(b.tags, 1)
+		tick(m, at + 0.7)
+		local tags = kinds(m.events, "tag")
+		t.eq(#tags, 2)
+		t.deepEq(tags[1], { kind = "tag", by = 1, id = 2, at = at + 0.3 + F.respawnSecs } :: any)
+		-- the respawn: at the time said, a full magazine, no reload running, protected for 2 s
+		run(m, at + 0.3 + F.respawnSecs - 0.06)
+		t.truthy(b.out)
+		t.eq(#kinds(m.events, "respawn"), 0)
+		run(m, at + 0.3 + F.respawnSecs + 0.1)
+		t.falsy(b.out)
+		local back = kinds(m.events, "respawn")
+		t.eq(#back, 1)
+		t.eq(back[1].id, 2)
+		t.eq(back[1].team, b.team)
+		t.eq(back[1].spawn, b.spawn)
+		t.eq(b.mag.rounds, R.magazine, "nobody comes back with the two balls they had left")
+		t.eq(b.mag.reloadDoneAt, nil)
+		local safe = back[1].at :: number
+		t.near(safe, at + 0.3 + F.respawnSecs + F.protectSecs, 0.051)
+		t.eq(Rules.bits(state, 2, m.now), BIT.safe)
+		t.deepEq({ Rules.fire(state, 2, m.now) }, { false, "safe" } :: { any })
+		t.falsy(Rules.canBeHit(state, 2, m.now))
+		t.falsy(Rules.tag(state, 3, 2, m.now))
+		t.deepEq({ Rules.canFire(state, 2, safe) }, { true, nil } :: { any })
+		t.truthy(Rules.canBeHit(state, 2, safe))
+		-- a click stamped before the respawn (while it was out) is no shot after it
+		t.deepEq({ Rules.fire(state, 2, at + 2, safe) }, { false, "safe" } :: { any })
+		-- the view carries the tallies; a tag is not a change of view the Session must be told
+		local view = Rules.view(state)
+		t.deepEq(view.scores, { 1, 1 })
+		t.deepEq(
+			view.slots[1],
+			{ id = 1, team = a.team, on = true, tags = 1, outs = 1, shots = 1, hits = 1, marks = 1 }
+		)
+	end)
 
 	t.test("spawn points: the one that has stood empty longest, so a respawn is not where the last one was", function()
 		local m = newMatch(1, 8)
@@ -458,6 +465,8 @@ return function(t)
 		local state = (s.game :: Minigame.Game).state :: Rules.State
 		local feel = Contract.feel({ fireInterval = 0.5, reloadSecs = 3, respawnSecs = 6, protectSecs = 1 })
 		Rules.tune(state, feel)
+		-- (the two times are the rules' as well: configure, after tune, writes them into the feel)
+		Rules.configure(state, Contract.setup({ hitsToOut = 1, respawnSecs = 6, protectSecs = 1 }))
 		Rules.sync(state, T0)
 		for i = 2, 8 do
 			Session.join(s, bot(`b{i}`), `Bot {i}`, T0)
@@ -762,4 +771,160 @@ return function(t)
 			)
 		end
 	)
+	-- THE RULES (owner D46): five hits by default, and what the host may choose.
+	t.test("five hits take a player out by default (owner D46): four hits are marks, the fifth a tag", function()
+		t.eq(Contract.SETUP.hitsToOut, 5)
+		local m = newMatch(1, 8, Contract.setup())
+		goLive(m)
+		local state, at = m.state, m.now
+		m.events = {}
+		local a, b = Rules.slot(state, 1) :: Rules.Slot, Rules.slot(state, 2) :: Rules.Slot
+		for n = 1, 4 do
+			t.truthy(Rules.tag(state, 1, 2, at + n * 0.1), `hit {n} counts`)
+			t.eq(b.marks, n)
+			t.falsy(b.out, `still in after {n}`)
+			t.truthy(Rules.canBeHit(state, 2, at + n * 0.1))
+		end
+		t.deepEq(state.scores, { 0, 0 }, "a hit is no point")
+		t.deepEq({ a.hits, a.tags }, { 4, 0 })
+		t.eq(Rules.view(state).slots[2].marks, 4, "the view carries the marks")
+		t.truthy(Rules.tag(state, 1, 2, at + 0.5))
+		t.truthy(b.out)
+		t.deepEq(state.scores, { 1, 0 })
+		t.deepEq({ a.hits, a.tags, b.outs }, { 5, 1, 1 })
+		tick(m, at + 0.55)
+		t.eq(#kinds(m.events, "hit"), 4)
+		t.deepEq(kinds(m.events, "hit")[1], { kind = "hit", by = 1, id = 2, at = at + 0.1 } :: any)
+		t.eq(#kinds(m.events, "tag"), 1)
+		-- the respawn clears the marks
+		run(m, at + 0.5 + F.respawnSecs + 0.1)
+		t.falsy(b.out)
+		t.eq(b.marks, 0)
+		t.eq(Rules.view(state).slots[2].marks, 0)
+	end)
+
+	t.test("the rules' bounds: defaults, clamping, whole numbers, and every refusal in words", function()
+		local d = Contract.setup()
+		t.deepEq(
+			d,
+			{
+				hitsToOut = 5,
+				matchSecs = R.matchSecs,
+				respawnSecs = F.respawnSecs,
+				protectSecs = F.protectSecs,
+				scoreTarget = 0,
+				teamSize = R.teamMin,
+				friendlyFire = false,
+			} :: any
+		)
+		local held =
+			Contract.setup({ hitsToOut = 40, matchSecs = 5, teamSize = 2.6, scoreTarget = -3, friendlyFire = 1 })
+		t.eq(held.hitsToOut, 10)
+		t.eq(held.matchSecs, 120)
+		t.eq(held.teamSize, R.teamMin)
+		t.eq(held.scoreTarget, 0)
+		t.eq(held.friendlyFire, false, "only a boolean turns it on")
+		t.eq(Contract.setup({ hitsToOut = 0 / 0 }).hitsToOut, 5, "not a number: the default")
+		for _, key in Contract.SETUP_KEYS do
+			t.truthy(Contract.SETUP_WORDS[key] ~= nil, key)
+		end
+		local ok = Contract.ruled(d, "hitsToOut", 3) :: Contract.Setup
+		t.eq(ok.hitsToOut, 3)
+		t.eq(d.hitsToOut, 5, "a new table: the old one is untouched")
+		for _, bad in
+			{
+				{ "hitsToOut", 0 },
+				{ "hitsToOut", 11 },
+				{ "hitsToOut", 2.5 },
+				{ "hitsToOut", "3" },
+				{ "matchSecs", 60 },
+				{ "teamSize", 9 },
+				{ "teamSize", 3 },
+				{ "respawnSecs", 0.5 },
+				{ "protectSecs", 6 },
+				{ "scoreTarget", 101 },
+				{ "friendlyFire", 1 },
+				{ "ballSpeed", 100 },
+			} :: { { any } }
+		do
+			local setup, why = Contract.ruled(d, bad[1], bad[2])
+			t.eq(setup, nil, `{bad[1]} = {bad[2]}`)
+			t.truthy(type(why) == "string" and #why > 0)
+		end
+		t.eq((Contract.ruled(d, "respawnSecs", 2.5) :: Contract.Setup).respawnSecs, 2.5, "the times need not be whole")
+		t.eq((Contract.ruled(d, "friendlyFire", true) :: Contract.Setup).friendlyFire, true)
+		-- the panel's buttons: one step, held at the ends
+		t.deepEq({ Contract.stepped(d, "hitsToOut+") }, { "hitsToOut", 6 } :: { any })
+		t.deepEq({ Contract.stepped(d, "matchSecs-") }, { "matchSecs", R.matchSecs - 60 } :: { any })
+		t.deepEq({ Contract.stepped(Contract.setup({ hitsToOut = 10 }), "hitsToOut+") }, { "hitsToOut", 10 } :: { any })
+		t.deepEq({ Contract.stepped(d, "friendlyFire") }, { "friendlyFire", true } :: { any })
+		t.deepEq({ Contract.stepped(d, "nonsense+") }, { nil, nil } :: { any })
+		t.deepEq({ Contract.stepped(d, "hitsToOut") }, { nil, nil } :: { any })
+		-- what the panel, the HUD and the monitors say
+		t.eq(Contract.setupValue(d, "matchSecs"), "8:00")
+		t.eq(Contract.setupValue(d, "scoreTarget"), "none")
+		t.eq(Contract.setupValue(d, "friendlyFire"), "off")
+		t.truthy(string.find(Contract.setupLine(d), "5 hits to tag out", 1, true) ~= nil)
+	end)
+
+	t.test("the rules reach the model: match length, the feel's two times, a tag target, friendly fire", function()
+		local setup = Contract.setup({
+			hitsToOut = 2,
+			matchSecs = 120,
+			respawnSecs = 6,
+			protectSecs = 1,
+			scoreTarget = 3,
+			friendlyFire = true,
+		})
+		local m = newMatch(1, 8, setup)
+		local state = m.state
+		t.deepEq(state.setup, setup)
+		t.eq(state.feel.respawnSecs, 6, "the feel takes the rules' respawn")
+		t.eq(state.feel.protectSecs, 1)
+		run(m, T0 + R.briefingSecs + 1.2)
+		t.eq(state.phase, "live")
+		t.eq(state.endsAt, T0 + R.briefingSecs + 120, "two minutes of play")
+		local at = m.now
+		-- friendly fire: seats 1 and 3 are one team; a team-mate is hit and tagged out, and nobody scores
+		t.falsy(Rules.tag(state, 1, 1, at), "never yourself")
+		t.truthy(Rules.tag(state, 1, 3, at))
+		t.truthy(Rules.tag(state, 1, 3, at + 0.1))
+		local mate = Rules.slot(state, 3) :: Rules.Slot
+		t.truthy(mate.out)
+		t.eq(mate.outUntil, at + 0.1 + 6)
+		t.deepEq(state.scores, { 0, 0 }, "no point for tagging your own side")
+		t.eq((Rules.slot(state, 1) :: Rules.Slot).tags, 0)
+		-- the tag target: the third tag of a side ends the match at once
+		for n, id in { 2, 4, 6 } do
+			Rules.tag(state, 1, id, at + 0.2 + n * 0.01)
+			t.truthy(Rules.tag(state, 1, id, at + 0.25 + n * 0.01))
+		end
+		t.deepEq(state.scores, { 3, 0 })
+		t.eq(state.endsAt, at + 0.28, "the clock runs out at the tag that reached the target")
+		tick(m, at + 0.3)
+		t.eq(state.phase, "ended")
+		local result = Rules.result(state) :: Contract.Result
+		t.eq(result.card.winner, 1)
+	end)
+
+	t.test("the host's hold: the briefing waits within SETUP_HOLD; 'go' and live play end it", function()
+		local m = newMatch(1, 8, Contract.setup())
+		local state = m.state
+		t.eq(state.briefAt, T0)
+		tick(m, T0 + 5)
+		t.truthy(Rules.briefUntil(state, T0 + 15))
+		t.eq(state.endsAt, T0 + 15)
+		t.eq(state.liveAt, T0 + 15)
+		local said = Rules.drain(state)
+		t.eq(said[#said].kind, "phase")
+		t.eq(said[#said].phase, "briefing")
+		t.falsy(Rules.briefUntil(state, T0 + 15), "nothing moved")
+		t.truthy(Rules.briefUntil(state, T0 + 500))
+		t.eq(state.endsAt, T0 + Contract.SETUP_HOLD, "never past the hold")
+		t.truthy(Rules.briefUntil(state, T0 + 1))
+		t.eq(state.endsAt, T0 + 5, "never before now")
+		run(m, T0 + 5.2)
+		t.eq(state.phase, "live")
+		t.falsy(Rules.briefUntil(state, m.now + 30), "live play is not held")
+	end)
 end

@@ -11,7 +11,8 @@
 --     input, result, view. A SEAT IS A SLOT: seat n is slot n.
 --   what the service and the bots call directly, on ctx.session.game.state (typed, and without the
 --     "state changed" broadcast a server verb would cost on every shot): tune, sync, drain, slot,
---     assign, canFire, fire, reload, canBeHit, tag, bits, card.
+--     assign, canFire, fire, reload, canBeHit, tag, bits, card; and configure and briefUntil for the
+--     match's rules (THE RULES below).
 -- TIME: THE MODEL IS SLAVED TO THE SHARED CLOCK (Shared/Minigames/Paintball/Clock). init() cannot know
 -- it, so a fresh State counts from 0. The service calls sync(state, stamp) on the framework's "start"
 -- event and then at the top of EVERY step. The FIRST sync of a State moves every time it holds by the
@@ -32,6 +33,12 @@
 -- tune(state, feel) on "start", before the first sync and before any bot joins, when the feel has been
 -- changed; tune rebuilds every slot's magazine. Every number of FEEL the model uses, it reads there.
 --
+-- THE RULES (Contract decision 15, owner D46). state.setup is this match's Contract.Setup: init takes the
+-- defaults; the service calls configure(state, setup) on "start" (AFTER tune) and again whenever the host
+-- changes a rule in the briefing. The model reads hitsToOut, matchSecs, scoreTarget and friendlyFire there, and
+-- configure writes the setup's respawnSecs and protectSecs into the match's feel, where the model reads them.
+-- briefUntil(state, t) moves the end of the briefing (the host's hold and "go"); it emits a "phase" event for
+-- "briefing" so the service sends the view with the new clock.
 -- WHAT THE MODEL DOES (Contract holds the numbers and the shapes)
 --   * init(seats, seed): slots 1..seats, all on (the people seated when the match starts; the
 --     framework then seats computer players up to the Spec's `fill`, each through join()). Phase
@@ -62,12 +69,16 @@
 --     is "live" as it stands and t not before the match went live: once the clock has run out
 --     nothing more is born, whatever its stamp (the card is already on every screen).
 --   * tag(state, by, id, now, born): the server's verdict that a ball born at `born` (nil = now)
---     from slot `by` struck `id`. Nothing unless `id` is on, on the other team from `by` now
---     (Rules.friendlyFire is false), the phase is "live", and `id` is neither out nor protected at
---     `now`. A BALL IS GOOD WHATEVER HAS BECOME OF ITS SHOOTER SINCE: `by` may be out, or off. The
---     point goes to by's team; the tag and the hit go to slot `by` unless the seat has changed hands
---     since the ball was born (slot.since > born). `id` is out from now (outAt) for feel.respawnSecs
---     (a "tag" event), then gets its "respawn" event.
+--     from slot `by` struck `id`. Nothing unless `id` is on and is not `by`, on the other team from
+--     `by` now (or on either with setup.friendlyFire), the phase is "live", and `id` is neither out
+--     nor protected at `now`. Then it is A HIT: id's marks go up by one, and by's hits (unless the
+--     seat has changed hands since the ball was born: slot.since > born). Below setup.hitsToOut marks
+--     that is all (a "hit" event). At hitsToOut it is A TAG: id is out from now (outAt) for
+--     feel.respawnSecs (a "tag" event), then gets its "respawn" event, which clears its marks. The
+--     point (and the tag, to the same holder) goes to by's team, but never for a team-mate tagged
+--     out by friendly fire. A side that reaches setup.scoreTarget (when above 0) ends the match at
+--     once. A BALL IS GOOD WHATEVER HAS BECOME OF ITS SHOOTER SINCE: `by` may be out, or off.
+--     tag returns true for a hit as for a tag; slot.out says which it was.
 --   * view(): Contract.MatchView. result(): Contract.Result once ended, with the card: the winner or
 --     a draw, a row per slot that is on, most tags first, and the silly awards.
 --   * input(): the client verbs "reload" { t } and "side" {}. The service answers both itself (its
@@ -96,6 +107,7 @@
 --   input(state, seat, verb, args) -> (ok, why?); result(state) -> Result?; view(state) -> MatchView;
 --   drain(state) -> { Event }; slot(state, id) -> Slot?; canFire(state, id, t, m?) -> (ok, why?);
 --   fire(state, id, t, m?) -> (ok, why?); reload(state, id, t) -> ok; canBeHit(state, id, now) -> ok;
+--   configure(state, setup); briefUntil(state, t) -> moved;
 --   tag(state, by, id, now, born?) -> tagged; bits(state, id, now) -> Wire.BIT flags; card(state) ->
 --   EndCard; AWARD_SHOTS; WASTE_SHOTS; types Slot, State; T (type witnesses)
 
@@ -122,6 +134,7 @@ export type Slot = {
 	outs: number,
 	shots: number,
 	hits: number,
+	marks: number, -- hits taken since the last respawn (setup.hitsToOut of them tag it out)
 }
 
 export type State = {
@@ -129,6 +142,8 @@ export type State = {
 	synced: boolean, -- the first sync has been (every time in the State is on the shared clock)
 	seed: number,
 	feel: Contract.Feel, -- this match's feel
+	setup: Contract.Setup, -- this match's rules (THE RULES)
+	briefAt: number, -- when the briefing began (the host may hold it until Contract.SETUP_HOLD after)
 	phase: Contract.Phase,
 	endsAt: number, -- when the phase ends
 	liveAt: number, -- when the match goes, or went, live
@@ -184,6 +199,7 @@ local function newSlot(state: State, id: number, team: number): Slot
 		outs = 0,
 		shots = 0,
 		hits = 0,
+		marks = 0,
 	}
 end
 
@@ -193,6 +209,8 @@ function Rules.init(seats: number, seed: number): State
 		synced = false,
 		seed = seed,
 		feel = Contract.feel(),
+		setup = Contract.setup(),
+		briefAt = 0,
 		phase = "briefing",
 		endsAt = R.briefingSecs,
 		liveAt = R.briefingSecs,
@@ -216,6 +234,31 @@ function Rules.tune(state: State, feel: Contract.Feel)
 	end
 end
 
+-- This match is played by `setup` (a Contract.Setup: the service calls this on "start", after tune, and
+-- whenever the host changes a rule in the briefing). The feel's respawnSecs and protectSecs follow it; the
+-- magazines are left as they are (the feel's marker numbers do not change).
+function Rules.configure(state: State, setup: Contract.Setup)
+	state.setup = Contract.setup(setup :: any)
+	local f = Contract.feel(state.feel :: any) :: any
+	f.respawnSecs, f.protectSecs = state.setup.respawnSecs, state.setup.protectSecs
+	state.feel = f :: Contract.Feel
+end
+
+-- The briefing ends at t instead (the host's hold, or "go"): never before now, never past
+-- Contract.SETUP_HOLD after it began. False when the match is not in its briefing or nothing moved.
+function Rules.briefUntil(state: State, t: number): boolean
+	if state.phase ~= "briefing" then
+		return false
+	end
+	local at = math.clamp(t, state.now, state.briefAt + Contract.SETUP_HOLD)
+	if math.abs(at - state.endsAt) < 1e-6 then
+		return false
+	end
+	state.endsAt, state.liveAt = at, at
+	table.insert(state.events, { kind = "phase", phase = "briefing", at = at })
+	return true
+end
+
 -- The shared clock reads `stamp` now. The first call moves every time the State holds by the
 -- difference; every later call only sets state.now (see TIME).
 function Rules.sync(state: State, stamp: number)
@@ -228,6 +271,7 @@ function Rules.sync(state: State, stamp: number)
 	state.now = stamp
 	state.endsAt += d
 	state.liveAt += d
+	state.briefAt += d
 	for _, slot in state.slots do
 		slot.since += d
 		slot.outAt += d
@@ -281,6 +325,7 @@ local function place(state: State, slot: Slot, now: number)
 	slot.spawnAt = now
 	slot.owed = nil
 	slot.out = false
+	slot.marks = 0
 	slot.safeUntil = now + state.feel.protectSecs
 	local mag = slot.mag
 	mag.rounds = mag.capacity
@@ -402,7 +447,7 @@ function Rules.step(state: State, dt: number)
 	if state.phase == "briefing" and now >= state.endsAt then
 		state.phase = "live"
 		state.liveAt = state.endsAt
-		state.endsAt += R.matchSecs
+		state.endsAt += state.setup.matchSecs
 		table.insert(state.events, { kind = "phase", phase = "live", at = state.endsAt })
 	end
 	if state.phase == "live" and now >= state.endsAt then
@@ -490,6 +535,7 @@ function Rules.view(state: State): Contract.MatchView
 			outs = slot.outs,
 			shots = slot.shots,
 			hits = slot.hits,
+			marks = slot.marks,
 		}
 	end
 	local side = math.max(sideCount(state, 1), sideCount(state, 2))
@@ -598,23 +644,39 @@ end
 function Rules.tag(state: State, by: number, id: number, now: number, born: number?): boolean
 	local shooter = state.slots[by]
 	local target = state.slots[id]
-	if shooter == nil or target == nil or not Rules.canBeHit(state, id, now) then
+	if shooter == nil or target == nil or by == id or not Rules.canBeHit(state, id, now) then
 		return false
 	end
-	if shooter.team == target.team and not R.friendlyFire then
+	local friendly = shooter.team == target.team
+	if friendly and not state.setup.friendlyFire then
 		return false
 	end
-	state.scores[shooter.team] += 1
-	if shooter.since <= (born or now) then
-		-- the same holder as when the ball was born: theirs
-		shooter.tags += 1
+	-- the same holder as when the ball was born: the hit (and any tag) is theirs
+	local theirs = shooter.since <= (born or now)
+	if theirs then
 		shooter.hits += 1
+	end
+	target.marks += 1
+	if target.marks < state.setup.hitsToOut then
+		table.insert(state.events, { kind = "hit", by = by, id = id, at = now })
+		return true
+	end
+	if not friendly then
+		state.scores[shooter.team] += 1
+		if theirs then
+			shooter.tags += 1
+		end
 	end
 	target.out = true
 	target.outAt = now
 	target.outUntil = now + state.feel.respawnSecs
 	target.outs += 1
 	table.insert(state.events, { kind = "tag", by = by, id = id, at = target.outUntil })
+	local goal = state.setup.scoreTarget
+	if goal > 0 and state.phase == "live" and state.scores[shooter.team] >= goal and now < state.endsAt then
+		-- the tag target is reached: the clock runs out now (the next step ends the match)
+		state.endsAt = now
+	end
 	return true
 end
 

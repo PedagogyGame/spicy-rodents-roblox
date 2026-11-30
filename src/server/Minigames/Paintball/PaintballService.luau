@@ -69,6 +69,20 @@
 -- THE FEEL: service.feel is the feel the NEXT match will be played with (deps.feel, else the
 -- defaults); the match in play keeps its own (state.feel), and everything below that says `feel`
 -- means state.feel.
+-- THE HOST AND THE MATCH'S RULES (Contract decision 15, owner D46). service.setup is the rules the next match
+-- is played by (deps.setup, else Contract.SETUP); "start" hands them to the match (Rules.configure, after
+-- Rules.tune). THE HOST is the person who opened the match (the first seated while nobody else was); when the
+-- host leaves, whoever of the people still seated was seated first. Only the host may send the verb "rules"
+-- (command below), and only while the match is in its briefing: { key, value } or one button word
+-- ("hitsToOut+", "matchSecs-", "friendlyFire", "go"). Each change is checked (Contract.ruled), becomes
+-- service.setup AND the match's own (Rules.configure), holds the briefing for at least Rules.briefingSecs more
+-- (never past Contract.SETUP_HOLD after it began; "go" ends it in Contract.SETUP_GO), and is told to the whole
+-- audience ("paintball_watch" carries setup and host; the Extras of "state" too; the monitors print it). The
+-- sides are filled to setup.teamSize (BALANCE); a smaller teamSize takes bots off (never people) until each
+-- side has no more than max(teamSize, the most people on a side). With friendlyFire a ball is tested against
+-- every body but its shooter's (the targets carry no team). The host's rules carry on to the next match and
+-- go back to the defaults when the table resets (nobody left): nothing is kept across sessions. A hit that
+-- does not tag out (Rules.tag true, the slot not out) is broadcast as "paintball_hit".
 --
 -- WHAT THE SERVICE KEEPS FOR A PERSON. It is kept BY PLAYER, not by seat (the people still seated are
 -- dealt new seats at every new match, and their clients' controllers live on across it); "the slot's"
@@ -333,7 +347,7 @@
 --                with `up`, history at SNAP_HZ, view time from Clock.viewTime, Hit.body) with the
 --                95 % bar at 150 ms.
 -- Interface: new(ctx, deps?) -> Service; port(net) -> Port; types Port, Engine, PassDesk, Deps, Stats,
---   Service. Service: hw; feel; join(player, via) -> (ok, why?); joined(player, seat, via);
+--   Service. Service: hw; feel; setup; join(player, via) -> (ok, why?); joined(player, seat, via);
 --   command(player, verb, args) -> (handled, ok?, why?); input(player, seat, verb, args) -> (ok?,
 --   why?); step(dt); event(e); state(player, seat) -> Extras?; inPlay(player, body) -> boolean;
 --   screen(view); sig(view) -> any; prompt() -> (action?, object?); doneText(view) -> string?;
@@ -370,6 +384,7 @@ type Spawn = typeof(ArenaModule.T.Spawn)
 type Pose = typeof(Contract.T.Pose)
 type Extras = typeof(Contract.T.Extras)
 type Feel = typeof(Contract.T.Feel)
+type Setup = typeof(Contract.T.Setup)
 type Event = typeof(Contract.T.Event)
 type State = typeof(Rules.T.State)
 type SnapBody = typeof(Wire.T.SnapBody)
@@ -425,6 +440,7 @@ export type Deps = {
 	arena: Arena?, -- default ArenaData.build()
 	seed: number?,
 	feel: Feel?, -- the feel of the first match; default Contract.feel()
+	setup: Setup?, -- the rules of the first match (and after every reset); default Contract.setup()
 	pass: PassDesk?, -- default: the town's one, ctx.town.pass (else the lane's own, on ctx.town.charge)
 	fit: ((player: any) -> (boolean, string?))?, -- fit to play? (false, a Contract.WHY code): "infected"
 	day: (() -> number)?, -- the in-game day, for the lane's own pass desk (given one, that desk is used)
@@ -466,6 +482,7 @@ export type Service = {
 	bots: Bots.Bots,
 	match: number, -- Contract.Extras.match
 	feel: Feel, -- the feel of the next match (the one in play keeps its own: state.feel)
+	setup: Setup, -- the rules of the next match (THE HOST AND THE MATCH'S RULES; the one in play: state.setup)
 	poses: { [number]: Pose }, -- every slot's pose as last put in a snapshot (a bot's: its present one), arena frame
 	audience: { [any]: boolean },
 	join: (self: Service, player: any, via: ServerGame.StationDef) -> (boolean, string?),
@@ -585,6 +602,7 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		bots = Bots.new(arena, { seed = d.seed }),
 		match = 0,
 		feel = Contract.feel(d.feel :: any),
+		setup = Contract.setup(d.setup :: any),
 		poses = {},
 		audience = {},
 	} :: Service
@@ -622,6 +640,9 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 	local stepNow = 0
 	local lobbyCount = 0
 	local monitors: { any }? = nil
+	local host: any = nil -- THE HOST (a player), nil while nobody is seated
+	local seatedAt: { [any]: number } = {} -- the order people were seated in (who hosts next)
+	local seatCount = 0
 
 	local function matchState(): State?
 		local s = ctx.session
@@ -681,6 +702,12 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		put(body, lobby.x + (k % 4) * 3 - 4.5, lobby.y, lobby.z + (k // 4) * 3, lobby.yaw)
 	end
 
+	-- The host's slot in the match (0: none seated).
+	local function hostSlot(): number
+		local seat = if host ~= nil then ctx.seatOf(host) else nil
+		return seat or 0
+	end
+
 	local function watchMessage(state: State): { [string]: any }
 		local slots: { Watched } = {}
 		for id, slot in state.slots do
@@ -705,6 +732,8 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 			slots = slots,
 			now = ctx.stamp(),
 			feel = Contract.feel(state.feel :: any),
+			setup = Contract.setup(state.setup :: any),
+			host = hostSlot(),
 		}
 	end
 
@@ -733,11 +762,12 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		return one, two
 	end
 
-	-- BALANCE: bots are added (never taken off) until the sides are level and at least teamMin each.
+	-- BALANCE: bots are added (never taken off) until the sides are level and at least setup.teamSize each.
 	local function balance(state: State)
+		local size = math.clamp(state.setup.teamSize, R.teamMin, R.teamMax)
 		for _ = 1, R.slots do
 			local one, two = sideSizes(state)
-			if (one == two and one >= R.teamMin) or one + two >= R.slots then
+			if (one == two and one >= size) or one + two >= R.slots then
 				return
 			end
 			if not ctx.addComputer() then
@@ -796,7 +826,8 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 			end
 			local target: Projectiles.Target = {
 				id = id,
-				team = slot.team,
+				-- (with friendly fire a target has no team: every ball but its own shooter's may strike it)
+				team = if state.setup.friendlyFire then 0 else slot.team,
 				history = history,
 				live = false,
 				room = arena.spawnRooms[slot.team],
@@ -854,6 +885,21 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		table.insert(heard, { kind = "tag", id = id, by = by, x = x, y = y, z = z })
 	end
 
+	-- Rules said a hit that did not tag `id` out: everybody is told (the shooter's marker, the one hit's pips).
+	local function struck(state: State, by: number, id: number, ball: number, x: number, y: number, z: number)
+		local victim = state.slots[id]
+		ctx.broadcast({
+			kind = "paintball_hit",
+			by = by,
+			id = id,
+			ball = ball,
+			marks = math.max(1, if victim then victim.marks else 1),
+			x = x,
+			y = y,
+			z = z,
+		})
+	end
+
 	-- A ball ended (Projectiles hands each over the moment it does, before the next ball is stepped).
 	local function onEnd(ball: Projectiles.Ball)
 		local state = matchState()
@@ -868,7 +914,12 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 			table.insert(splatBatch, Splats.body(pools, ball.id, ball.shooter, ball.team, hit, lx, ly, lz))
 			table.insert(heard, { kind = "ended", id = ball.shooter, x = ball.hx, y = ball.hy, z = ball.hz })
 			if Rules.tag(state, ball.shooter, hit, stepNow, ball.born) then
-				tagged(state, ball.shooter, hit, ball.id, ball.hx, ball.hy, ball.hz)
+				local victim = state.slots[hit]
+				if victim ~= nil and victim.out then
+					tagged(state, ball.shooter, hit, ball.id, ball.hx, ball.hy, ball.hz)
+				else
+					struck(state, ball.shooter, hit, ball.id, ball.hx, ball.hy, ball.hz)
+				end
 			end
 		elseif ball.hitWall then
 			local face = Wire.faceOf(ball.nx, ball.ny, ball.nz)
@@ -1136,6 +1187,18 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		ctx.again()
 	end
 
+	-- The host left (or is no longer seated): whoever of the people still here was seated first.
+	local function nextHost()
+		host = nil
+		local first = math.huge
+		for other in people do
+			local at = seatedAt[other] or math.huge
+			if at < first then
+				host, first = other, at
+			end
+		end
+	end
+
 	local function onStart(now: number)
 		local state = matchState()
 		if state == nil then
@@ -1143,6 +1206,7 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		end
 		service.match += 1
 		Rules.tune(state, service.feel)
+		Rules.configure(state, service.setup)
 		Rules.sync(state, now)
 		-- nothing of the last match is left: paint, balls, where anybody stood
 		Splats.reset(pools)
@@ -1160,11 +1224,15 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 			local seat = ctx.seatOf(player)
 			if seat == nil then
 				people[player] = nil
+				seatedAt[player] = nil
 			else
 				person.seat = seat
 				bySeat[seat] = person
 				Stream.restart(person, now)
 			end
+		end
+		if host ~= nil and people[host] == nil then
+			nextHost()
 		end
 		-- PEOPLE KEEP THEIR SIDES, in seat order, unless the side is already full of people. "Full" is
 		-- counted over the sides people are GOING to, not the ones the new deal happened to hand them: at
@@ -1216,8 +1284,12 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 			return
 		end
 		people[key] = nil
+		seatedAt[key] = nil
 		if bySeat[person.seat] == person then
 			bySeat[person.seat] = nil
+		end
+		if host == key then
+			nextHost()
 		end
 		placeMemo[key] = person.placeFrom
 		sides[key] = nil
@@ -1237,6 +1309,10 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		for player in placed do
 			toLobby(player)
 		end
+		-- (the arena is empty: the next one to open it hosts, with the rules back at their defaults)
+		host = nil
+		table.clear(seatedAt)
+		service.setup = Contract.setup(d.setup :: any)
 		table.clear(people)
 		table.clear(bySeat)
 		table.clear(sides)
@@ -1341,6 +1417,11 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		person.seat = seat
 		people[player] = person
 		bySeat[seat] = person
+		seatCount += 1
+		seatedAt[player] = seatedAt[player] or seatCount
+		if host == nil or people[host] == nil then
+			host = player -- the one who opened the match
+		end
 		local body = ctx.bodyOf(player)
 		if body ~= nil then
 			engine.ghost(body, true)
@@ -1404,9 +1485,89 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		return true, nil
 	end
 
+	-- A smaller teamSize: bots off (never people) until no side has more than max(teamSize, the most people on
+	-- a side); BALANCE then levels the sides up again.
+	local function trim(state: State)
+		local people1, people2 = 0, 0
+		local botsOf: { { { key: any, seat: number } } } = { {}, {} }
+		for id, slot in state.slots do
+			local key = if slot.on then holderOf(id) else nil
+			if key ~= nil and (slot.team == 1 or slot.team == 2) then
+				if isBot(key) then
+					table.insert(botsOf[slot.team], { key = key, seat = id })
+				elseif slot.team == 1 then
+					people1 += 1
+				else
+					people2 += 1
+				end
+			end
+		end
+		local keep = math.max(state.setup.teamSize, people1, people2)
+		for team = 1, 2 do
+			local list = botsOf[team]
+			-- the highest seats go first
+			table.sort(list, function(a, b)
+				return a.seat > b.seat
+			end)
+			local count = (if team == 1 then people1 else people2) + #list
+			for _, bot in list do
+				if count <= keep then
+					break
+				end
+				ctx.removeComputer(bot.key)
+				count -= 1
+			end
+		end
+	end
+
+	-- THE HOST'S VERB "rules" (see the header): { key, value } or { word }.
+	local function rules(player: any, args: { any }): (boolean, string?)
+		local state = matchState()
+		if state == nil or ctx.session.phase ~= "playing" or state.phase ~= "briefing" then
+			return false, Contract.textFor("rules")
+		end
+		if player ~= host then
+			return false, Contract.textFor("host")
+		end
+		local now = ctx.stamp()
+		local word, given = args[1], args[2]
+		if type(word) ~= "string" then
+			return false, `Change one of: {table.concat(Contract.SETUP_KEYS, ", ")}`
+		end
+		if word == "go" then
+			Rules.briefUntil(state, now + Contract.SETUP_GO)
+			return true, nil
+		end
+		local key: string?, value: any = word, given
+		if given == nil then
+			key, value = Contract.stepped(state.setup, word)
+			if key == nil then
+				return false, `Change one of: {table.concat(Contract.SETUP_KEYS, ", ")}`
+			end
+		end
+		local was = state.setup
+		local setup, why = Contract.ruled(was, key :: string, value)
+		if setup == nil then
+			return false, why
+		end
+		service.setup = setup
+		Rules.configure(state, setup)
+		-- the host is choosing: the briefing waits for them (within Contract.SETUP_HOLD)
+		Rules.briefUntil(state, math.max(state.endsAt, now + R.briefingSecs))
+		if setup.teamSize < was.teamSize then
+			trim(state)
+		end
+		refreshRoster(now) -- (balances, re-reads the targets' teams, tells the audience, ctx.dirty)
+		return true, nil
+	end
+
 	function service.command(_self: Service, player: any, verb: string, args: { any }): (boolean, boolean?, string?)
 		if verb == "start" or verb == "again" or verb == "addai" or verb == "mode" then
 			return true, false, Contract.textFor("phase")
+		end
+		if verb == "rules" then
+			local ok, why = rules(player, args)
+			return true, ok, why
 		end
 		if verb == "tune" then
 			local ok, why = tune(player, args)
@@ -1701,6 +1862,8 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 			reloadAt = 0,
 			shot = 0,
 			feel = if state then state.feel else self.feel,
+			setup = if state then state.setup else self.setup,
+			host = hostSlot(),
 		}
 		if state ~= nil then
 			for id, slot in state.slots do
@@ -1759,7 +1922,9 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 				else "FULL TIME"}`
 		end
 		local left = clockText((tonumber(g.endsAt) or 0) - ctx.stamp())
-		return `{line}\n{if g.phase == "briefing" then "STARTS IN " else ""}{left}`
+		local state = matchState()
+		local rulesLine = if state then `\n{Contract.setupLine(state.setup)}` else ""
+		return `{line}\n{if g.phase == "briefing" then "STARTS IN " else ""}{left}{rulesLine}`
 	end
 
 	function service.screen(_self: Service, view: { [string]: any })
@@ -1823,6 +1988,12 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 				return false, why
 			end
 			self.feel = feel
+			if key == "respawnSecs" or key == "protectSecs" then
+				-- (the match's rules hold these two: the owner's number becomes the next match's rule)
+				local over = Contract.setup(self.setup :: any) :: any
+				over[key] = value
+				self.setup = Contract.setup(over)
+			end
 			return true, nil
 		elseif what == "rewind" then
 			-- the furthest back a ball is judged (Clock.MAX_REWIND, 0.25 s in the contract), for the owner's
@@ -1859,7 +2030,12 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 			if by == nil or id == nil or state.slots[by] == nil or state.slots[id] == nil or pose == nil then
 				return false, "debug tag: by and id are slots of the match"
 			end
+			-- (scripted: this hit is the one that tags out, whatever hitsToOut is)
+			local victim = state.slots[id]
+			local marks = victim.marks
+			victim.marks = math.max(marks, state.setup.hitsToOut - 1)
 			if not Rules.tag(state, by, id, now, now) then
+				victim.marks = marks
 				return false, Contract.textFor("phase")
 			end
 			tagged(state, by, id, 0, pose.x, pose.y + ArenaModule.CHEST, pose.z)

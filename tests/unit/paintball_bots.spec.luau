@@ -72,6 +72,7 @@ type Close = {
 }
 local function closeUp(at: number, yaw: number, seed: number?): Close
 	local state = Rules.init(2, 5)
+	Rules.configure(state, Contract.setup({ hitsToOut = 1 })) -- (one ball a tag: what these cases read)
 	Rules.sync(state, 100)
 	local now = 100 + R.briefingSecs + F.protectSecs + 1
 	Rules.sync(state, now - 5)
@@ -306,6 +307,7 @@ return function(t)
 		"the list of brains: one a bot's seat, none for a person's; no pose, no bot; out or not live, it stands",
 		function()
 			local state = Rules.init(4, 1)
+			Rules.configure(state, Contract.setup({ hitsToOut = 1 })) -- (one ball a tag: what these cases read)
 			Rules.sync(state, 50)
 			local bots = Bots.new(arena, { seed = 1 })
 			local poses: { [number]: Contract.Pose } = {}
@@ -368,6 +370,7 @@ return function(t)
 			t.eq(brains[4].team, 1)
 			-- a new match is a new State: nothing of the old one is kept
 			local next = Rules.init(2, 2)
+			Rules.configure(next, Contract.setup({ hitsToOut = 1 })) -- (one ball a tag: what these cases read)
 			Rules.sync(next, now)
 			Bots.sync(bots, next, { [2] = 0.5 }, {}, now)
 			t.eq(brains[4], nil)
@@ -971,7 +974,7 @@ return function(t)
 				)
 				t.truthy(firstBall ~= nil, `seed {seed}: and once it can reach them it fires`)
 				t.truthy(off() < reach, `seed {seed}: it ended {off()} studs off`)
-				t.truthy(off() > 10, "but not on top of them")
+				t.truthy(off() > 10, `seed {seed}: but not on top of them ({off()} studs)`)
 			end
 			-- over whole matches: a little of their time with a target, and never for long
 			for _, whole in { { four() }, { eight() } } do

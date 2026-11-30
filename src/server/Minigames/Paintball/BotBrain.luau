@@ -1564,7 +1564,7 @@ local function move(b: Brain, state: State, now: number, dt: number)
 	-- the pace (PACE): the sprint ramp a person's client keeps, gathering pace from standing, and
 	-- slowing at the end of the way
 	b.ramp = if sprint then math.min(1, b.ramp + dt / Body.SPRINT_RAMP_SECS) else 0
-	local speed = math.min(Body.pace(b.crouch, b.ramp, state.feel) * Body.WALK, was + ACCEL * dt)
+	local speed = math.min(Body.paceSpeed(b.crouch, b.ramp, state.feel), was + ACCEL * dt)
 	local dx, dz = tx - b.x, tz - b.z
 	local d = math.sqrt(dx * dx + dz * dz)
 	local last = peeking or (path ~= nil and path[b.leg + 1] == nil)

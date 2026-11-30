@@ -63,6 +63,9 @@ export type Opts = {
 	perSide: number?, -- 4..8 (default 4)
 	people: number?, -- how many seats the fair player's stand-ins take (they join first); default 0
 	feel: Contract.Feel?,
+	-- the match's rules (default Sim.ONE_HIT: the bots were calibrated, and the record is read, one ball a tag;
+	-- Contract.setup() plays the game's own five-hit default)
+	setup: Contract.Setup?,
 	dt: number?, -- the step (default 1 / Clock.TICK_HZ)
 	arena: Arena.Arena?,
 	profile: BotBrain.Profile?, -- the stand-in's (default FAIR)
@@ -313,6 +316,9 @@ local function newSlotRecord(id: number, bot: boolean, team: number, floors: num
 	}
 end
 
+-- The rules the sim plays by unless told: one ball a tag (see Opts.setup).
+Sim.ONE_HIT = Contract.setup({ hitsToOut = 1 })
+
 function Sim.new(opts: Opts?): Sim
 	local o: Opts = opts or {}
 	local arena = o.arena or ArenaData.build()
@@ -347,6 +353,7 @@ function Sim.new(opts: Opts?): Sim
 	if o.feel ~= nil then
 		Rules.tune(state, o.feel)
 	end
+	Rules.configure(state, o.setup or Sim.ONE_HIT)
 	Rules.sync(state, start)
 	local k = #session.seats - people - (o.dummies or 0)
 	while #session.seats < 2 * perSide do
@@ -730,7 +737,8 @@ local function stepBalls(sim: Sim)
 			hx, hy, hz = p0x + (p1x - p0x) * s, p0y + (p1y - p0y) * s, p0z + (p1z - p0z) * s
 		end
 		table.insert(sim.heard, { kind = "ended", id = ball.by, x = hx, y = hy, z = hz })
-		if struck ~= nil and Rules.tag(state, ball.by, struck, now, ball.born) then
+		-- (a hit that does not tag out, below setup.hitsToOut, is heard as the ball's end and no more)
+		if struck ~= nil and Rules.tag(state, ball.by, struck, now, ball.born) and state.slots[struck].out then
 			table.insert(sim.heard, { kind = "tag", id = struck, by = ball.by, x = hx, y = hy, z = hz })
 			if ball.shot.target == struck then
 				ball.shot.tagged = true
@@ -1128,9 +1136,7 @@ local function legs(sim: Sim, who: { [number]: number }, isBot: boolean)
 		local chest = y + Arena.CHEST
 		local ground = arena.ground(x, y + 0.6, z)
 		-- (out, or not live: it stands)
-		local most = if slot.out or state.phase ~= "live"
-			then 0
-			else Body.pace(was.crouch, k, feel) * Body.WALK * sim.dt
+		local most = if slot.out or state.phase ~= "live" then 0 else Body.paceSpeed(was.crouch, k, feel) * sim.dt
 		local outside = x < -half or x > half or z < -half or z > half or y < 0 or y > arena.height
 		if outside or arena.sweep(x, chest, z, x, chest + 0.01, z) ~= nil then
 			why = "inside"
