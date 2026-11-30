@@ -8,7 +8,9 @@
 --                  room): the gap is the "not ready" light. The hit marker is an X over it, shown
 --                  only when the server said you tagged someone.
 --   the top        both scores in the teams' colours either side of the clock, yours underlined
---   the pips       five, at the bottom; a bar that fills through the reload and flashes on a dry click
+--   the pips       five, at the bottom; a bar that fills through the reload and flashes on a dry click;
+--                  under it YOUR HITS: one segment for each of the match's hitsToOut (owner D46: five), in your
+--                  team's colour while you can still take it, grey once taken; it flashes when you are hit
 --   the status     one line under the crosshair, by priority: tagged out (by whom, the count back),
 --                  protected, about to be taken off for standing idle, safe in your own room, the last
 --                  refusal
@@ -24,7 +26,11 @@
 --                  are on, and the count to the start
 --   the scoreboard held on G / View / SCORES: both sides, tags and times out; with it a button the
 --                  size of a pixel that is Modal, which is what frees a first-person mouse to press
---                  Leave and Change sides
+--                  Leave and Change sides. IN THE BRIEFING it is THE MATCH'S RULES instead (Contract
+--                  decision 15): each rule and its value, for everybody; for the host a - and a + on
+--                  each (friendly fire: one button that turns it on and off) and START NOW, each a
+--                  Seat.rules word the server checks again. The status line under the crosshair says
+--                  the rules in one line through the briefing.
 --   the end card   the framework's (ClientGame.endCard); this adds the WBLW bulletin's awards beside it
 --   touch          FIRE at the lower right as a plain Frame (it does not sink its touch: a drag that
 --                  starts on it still turns the view; Controls reads the touch itself), a second FIRE
@@ -107,7 +113,7 @@ local PHASE_W, PHASE_H = 440, 24
 local PHASE_NARROW = 300 -- narrower than this and the briefing's line says less, or goes under the SCORES button
 local COUNT_W, COUNT_H = 240, 110
 local FEED_W, FEED_ROW = 360, 23
-local PIPS_W, PIPS_H = 150, 40
+local PIPS_W, PIPS_H = 150, 48 -- (the magazine, the reload bar, and your hits under them)
 local STATUS_W, STATUS_H = 560, 30
 local STATUS_BAND = 44 -- the status line with what stands under it (the protection's bar, the briefing's second line)
 local STATUS_NARROW = 420 -- narrower than this and the status line says it in fewer words
@@ -434,6 +440,15 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 	local reloadBar = frame("ReloadBar", pips, UDim2.fromOffset(134, 6), UDim2.fromOffset(8, 26), SLATE)
 	local reloadFill = frame("Fill", reloadBar, UDim2.fromScale(0, 1), UDim2.fromOffset(0, 0), GOLD)
 	local reloadText = label("ReloadText", pips, UDim2.fromOffset(134, 16), UDim2.fromOffset(8, -20), GOLD, true)
+	-- your hits: one segment a hit the match's rules allow (made for the most, Contract.SETUP_RANGE)
+	local hitsMost = Contract.SETUP_RANGE.hitsToOut[2]
+	local health = frame("Hits", pips, UDim2.fromOffset(134, 8), UDim2.fromOffset(8, 37), NAVY, 1)
+	local segs: { Frame } = {}
+	for i = 1, hitsMost do
+		segs[i] = frame(`Hit{i}`, health, UDim2.fromOffset(10, 8), UDim2.fromOffset(0, 0), WHITE)
+		round(segs[i], 3)
+	end
+	local segsFor = -1
 
 	-- the status line, the ring's tick, the goggles
 	local status =
@@ -511,6 +526,7 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 	local boardHint =
 		label("Hint", board, UDim2.fromOffset(620, 20), UDim2.fromOffset(10, 92 + ROWS * 26), { 140, 236, 236 }, false)
 	local heads: { TextLabel } = {}
+	local keyLabels: { TextLabel } = {}
 	local rows: { { { name: TextLabel, tags: TextLabel, outs: TextLabel, back: Frame } } } = {}
 	for team = 1, 2 do
 		local x = 10 + (team - 1) * 315
@@ -525,6 +541,7 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 			true
 		)
 		keys.Text = "TAGS   OUT"
+		keyLabels[team] = keys
 		rows[team] = {}
 		for i = 1, ROWS do
 			local y = 86 + (i - 1) * 26
@@ -541,6 +558,61 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 			}
 		end
 	end
+
+	-- THE MATCH'S RULES: the board in the briefing (see the header)
+	local rulesPanel = frame("Rules", board, UDim2.fromOffset(620, BOARD_H - 72), UDim2.fromOffset(10, 40), NAVY, 1)
+	rulesPanel.Visible = false
+	local rulesHead = label("Head", rulesPanel, UDim2.fromOffset(620, 22), UDim2.fromOffset(0, 0), GOLD, true)
+	local ruleRows: { { name: TextLabel, value: TextLabel, minus: TextButton, plus: TextButton } } = {}
+	local ROW_H = math.min(30, (BOARD_H - 72 - 30 - 40) / #Contract.SETUP_KEYS)
+	local function button(
+		name: string,
+		parent: Instance,
+		text: string,
+		x: number,
+		y: number,
+		w: number,
+		h: number
+	): TextButton
+		local b = Instance.new("TextButton")
+		b.Name = name
+		b.Text = text
+		b.Size = UDim2.fromOffset(w, h)
+		b.Position = UDim2.fromOffset(x, y)
+		b.BackgroundColor3 = rgb({ 40, 50, 100 })
+		b.TextColor3 = rgb(WHITE)
+		b.Font = Enum.Font.GothamBold
+		b.TextScaled = true
+		b.AutoButtonColor = true
+		b.Parent = parent
+		round(b, 6)
+		return b
+	end
+	for i, key in Contract.SETUP_KEYS do
+		local y = 28 + (i - 1) * ROW_H
+		local back =
+			frame(`Rule_{key}`, rulesPanel, UDim2.fromOffset(620, ROW_H - 3), UDim2.fromOffset(0, y), { 26, 32, 66 })
+		round(back, 5)
+		local name = label("Name", back, UDim2.fromOffset(300, ROW_H - 9), UDim2.fromOffset(8, 3), WHITE, false)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		name.Text = Contract.SETUP_WORDS[key]
+		local value = label("Value", back, UDim2.fromOffset(120, ROW_H - 9), UDim2.fromOffset(400, 3), GOLD, true)
+		local toggle = key == "friendlyFire"
+		local minus = button("Minus", back, if toggle then "TURN" else "-", 350, 2, 44, ROW_H - 7)
+		local plus = button("Plus", back, if toggle then "TURN" else "+", 526, 2, 44, ROW_H - 7)
+		minus.Activated:Connect(function()
+			seat:rules(if toggle then key else `{key}-`)
+		end)
+		plus.Activated:Connect(function()
+			seat:rules(if toggle then key else `{key}+`)
+		end)
+		ruleRows[i] = { name = name, value = value, minus = minus, plus = plus }
+	end
+	local goButton = button("StartNow", rulesPanel, "START NOW", 230, BOARD_H - 72 - 36, 160, 30)
+	goButton.BackgroundColor3 = rgb({ 200, 70, 50 })
+	goButton.Activated:Connect(function()
+		seat:rules("go")
+	end)
 
 	-- the bulletin's awards, beside the framework's end card
 	local awards =
@@ -705,7 +777,45 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 		end
 	end
 
+	-- The board in the briefing: the match's rules, with the host's buttons.
+	local function drawRules()
+		local setup = seat.setup
+		local host = seat:isHost()
+		local hostName = if seat.host ~= 0 then seat.names[seat.host] or `Player {seat.host}` else nil
+		set(
+			rulesHead,
+			if host
+				then "MATCH RULES   You are the host: set them, then START NOW"
+				elseif hostName then `MATCH RULES   The host, {hostName}, sets them`
+				else "MATCH RULES"
+		)
+		for i, key in Contract.SETUP_KEYS do
+			local row = ruleRows[i]
+			set(row.value, Contract.setupValue(setup, key))
+			-- (friendly fire is one button that turns it on and off)
+			show(row.minus, host and key ~= "friendlyFire")
+			show(row.plus, host)
+		end
+		show(goButton, host)
+	end
+
 	local function drawBoard()
+		local briefing = seat.phase == "briefing"
+		show(rulesPanel, briefing)
+		for team = 1, 2 do
+			show(heads[team], not briefing)
+			show(keyLabels[team], not briefing)
+		end
+		if briefing then
+			for team = 1, 2 do
+				for i = 1, ROWS do
+					show(rows[team][i].back, false)
+				end
+			end
+			drawRules()
+			set(boardHint, if touchOn then "SCORES again puts this away" else "Let go of G to play")
+			return
+		end
 		for team = 1, 2 do
 			local list = {}
 			for _, slot in seat.slots do
@@ -835,7 +945,7 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 		show(mine, seat.team ~= 0)
 		local left = seat.endsAt - now
 		if phase == "briefing" and not starting then
-			left += R.matchSecs -- live by the clock; the server's own word is on its way
+			left += seat.setup.matchSecs -- live by the clock; the server's own word is on its way
 		end
 		set(clock, if ended then "FULL TIME" elseif phase == "" then "" else clockText(left))
 		set(floorLine, if seat.floor > 0 and phase ~= "" and not ended then `FLOOR {seat.floor}` else "")
@@ -877,6 +987,24 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 			reloadText.TextColor3 = if dry then rgb(WARN) else rgb(GOLD)
 			reloadBar.BackgroundColor3 = if dry then rgb(WARN) else rgb(SLATE)
 		end
+		-- your hits: segments for the match's hitsToOut; the ones taken grey, a flash when hit
+		local need = math.clamp(seat.setup.hitsToOut, 1, hitsMost)
+		if need ~= segsFor then
+			segsFor = need
+			local gap = 3
+			local w = (134 - gap * (need - 1)) / need
+			for i = 1, hitsMost do
+				local seg = segs[i]
+				seg.Visible = i <= need
+				seg.Size = UDim2.fromOffset(w, 8)
+				seg.Position = UDim2.fromOffset((i - 1) * (w + gap), 0)
+			end
+		end
+		local leftHits = if seat.out then 0 else math.max(0, need - seat.marks)
+		local flash = now - seat.markAt < tune.hitMarkerSecs
+		for i = 1, need do
+			segs[i].BackgroundColor3 = if i <= leftHits then (if flash then rgb(WARN) else rgb(team)) else rgb(SLATE)
+		end
 		show(pips, not ended and phase ~= "")
 
 		-- the status line
@@ -901,9 +1029,10 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 			end
 		elseif starting and thumbs then
 			-- the briefing with thumbs only: the two lines a phone's player needs, in place of the card
+			local hits = if need == 1 then "One hit" else `{need} hits`
 			words = if short
-				then "One hit and you are out"
-				else "One hit tags you out. Five shots, then the marker reloads by itself."
+				then `{hits} and you are out`
+				else `{hits} tag you out. Five shots, then the marker reloads by itself.`
 			under = if short
 				then "Drag on FIRE to keep looking"
 				else "Drag on FIRE to keep looking. Push the stick all the way to sprint."
@@ -926,9 +1055,15 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 			words = seat.note
 		end
 		if starting and not thumbs and not seat.out then
+			if words == "" then
+				-- the rules, in one line (the board has them in full)
+				words = Contract.setupLine(seat.setup)
+			end
+			-- (in the briefing the scoreboard is the rules; the host changes them there)
+			local host = if seat:isHost() then "   You host: set the rules there" else ""
 			under = if padOnly
 				then "Hold View: scoreboard. With it, Y leaves and D-pad up changes sides"
-				else "Hold G: scoreboard, Leave, Change sides"
+				else `Hold G: scoreboard, Leave, Change sides{host}`
 		end
 		set(status, words)
 		set(second, under)
@@ -989,7 +1124,7 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 		show(board, boardOn)
 		if boardOn then
 			boardAcc += dt
-			if boardAcc >= 0.25 then
+			if boardAcc >= (if phase == "briefing" then 0.1 else 0.25) then
 				boardAcc = 0
 				drawBoard()
 			end

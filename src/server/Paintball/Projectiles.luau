@@ -277,7 +277,8 @@ local function fly(sim: Sim, b: Ball, now: number, toAge: number, targets: { Tar
 		local loZ, hiZ = math.min(p0z, p1z), math.max(p0z, p1z)
 		local team = b.team
 		for _, target in targets do
-			if target.team == team or target.live == false or target.history.count == 0 then
+			-- (a target of no team, 0, is one a ball of either team may strike: friendly fire; never its own shooter)
+			if target.team == team or target.id == b.shooter or target.live == false or target.history.count == 0 then
 				continue
 			end
 			local nx = target.x

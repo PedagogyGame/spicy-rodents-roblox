@@ -37,7 +37,7 @@
 -- flicked, (4) on every other screen the puppet drawn at that fraction. The client eases its own eye
 -- with the same function, so it agrees with the server's shape to within its latency.
 --
--- SPEEDS (studs/s): WALK is the town's (Client/Controllers/Human.WALK, so the door changes nothing),
+-- SPEEDS (studs/s): WALK is MATCH_PACE (0.95, owner D46) of the town's (Client/Controllers/Human.WALK),
 -- sprint is WALK x feel.sprintMult (slower than the town's sprint: the framework's Shift is switched
 -- off and the client ramps its own scale, k from 0 to 1 over SPRINT_RAMP_SECS), CROUCH_SPEED is half
 -- of WALK.
@@ -50,7 +50,7 @@
 -- "a click is a shot when"); it never measures a speed to decide who is sprinting.
 -- Interface: constants (RADIUS, HIT_RADIUS ...); top(c), eye(c), capsule(c) -> (low, high, radius); eyePoint(x, y, z, c);
 --   crouchStep(c, want, dt, feel?) -> c; speed(c, sprint, feel?) -> studs/s; pace(c, k, feel?) -> the
---   scale for ctx.pace; look(yaw, pitch) -> (dx, dy, dz); yawPitch(dx, dy, dz) -> (yaw, pitch);
+--   scale for ctx.pace; paceSpeed(c, k, feel?) -> the studs/s that scale stands for; look(yaw, pitch) -> (dx, dy, dz); yawPitch(dx, dy, dz) -> (yaw, pitch);
 --   partAt(localY, c) -> 1..3. `feel` is the match's Contract.Feel; nil means the defaults.
 
 local Config = require("../../Paintball/Config")
@@ -68,9 +68,15 @@ Body.STAND_EYE = 4.5
 Body.CROUCH_EYE = Body.STAND_EYE * Body.CROUCH_MULT -- 2.7
 Body.CROUCH_SECS = Contract.FEEL.crouchSecs -- 0.2 at the default feel: standing to fully crouched, and back
 
-Body.WALK = 17
-Body.SPRINT = Body.WALK * Contract.FEEL.sprintMult -- 23.8 at the default feel
-Body.CROUCH_SPEED = 8.5
+-- THE MATCH'S PACE (owner D46: "slow the movement by 5%"): every speed of a body in a match, a person's and a
+-- bot's, walking, sprinting and crouched, is MATCH_PACE of what it was. TOWN_WALK is the town's walk
+-- (Controllers/Human.WALK): pace() is a scale of it, so the framework's ctx.pace slows the stock controls by the
+-- same 5 %, and the server's budget, the bots' legs and their checks all read the speeds below.
+Body.TOWN_WALK = 17
+Body.MATCH_PACE = 0.95
+Body.WALK = Body.TOWN_WALK * Body.MATCH_PACE -- 16.15
+Body.SPRINT = Body.WALK * Contract.FEEL.sprintMult -- 22.61 at the default feel
+Body.CROUCH_SPEED = Body.WALK / 2 -- 8.075
 Body.SPRINT_RAMP_SECS = 0.25 -- walk speed to sprint speed on the client (PB-9 "a short ramp up"); no ramp down
 Body.SPRINT_FIRE_DELAY = 0.15 -- after sprint ends the marker is up and may fire
 Body.JUMP_HEIGHT = 2 -- studs (the client sets Humanoid.JumpHeight to this while in a match): a hop, not a way over a rail
@@ -116,12 +122,18 @@ function Body.speed(c: number, sprint: boolean, feel: Contract.Feel?): number
 end
 
 -- What the owning client hands the framework's ctx.pace(scale, false): this body's speed over the
--- town's walk, at crouch fraction c and sprint ramp k (0 walking, 1 at full sprint; a crouching body
--- does not sprint). Between 0.5 and feel.sprintMult, inside Controllers/Human's 0..2.
+-- town's walk (TOWN_WALK), at crouch fraction c and sprint ramp k (0 walking, 1 at full sprint; a
+-- crouching body does not sprint). Between 0.5 and feel.sprintMult times MATCH_PACE, inside
+-- Controllers/Human's 0..2.
 function Body.pace(c: number, k: number, feel: Contract.Feel?): number
+	return Body.paceSpeed(c, k, feel) / Body.TOWN_WALK
+end
+
+-- The speed pace() stands for, in studs/s: how fast a body at crouch fraction c and sprint ramp k moves (a
+-- bot's legs, and the checks of them, read this).
+function Body.paceSpeed(c: number, k: number, feel: Contract.Feel?): number
 	local sprint = if c <= 0 then clamp01(k) else 0
-	local speed = Body.speed(c, false, feel) + (Body.speed(0, true, feel) - Body.WALK) * sprint
-	return speed / Body.WALK
+	return Body.speed(c, false, feel) + (Body.speed(0, true, feel) - Body.WALK) * sprint
 end
 
 -- The look direction of (yaw, pitch): a body's CFrame in its frame is CFrame.new(x, y, z) *

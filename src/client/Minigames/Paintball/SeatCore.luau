@@ -72,6 +72,7 @@ local Tuning = require("./Tuning")
 
 type Arena = typeof(ArenaModule.T.Arena)
 type Feel = typeof(Contract.T.Feel)
+type Setup = typeof(Contract.T.Setup)
 type SlotView = typeof(Contract.T.SlotView)
 type Mag = typeof(Magazine.new(1, 1, 1))
 
@@ -125,6 +126,8 @@ export type Seat = {
 	you: number,
 	team: number, -- 0 until the first "state"
 	feel: Feel,
+	setup: Setup, -- this match's rules (Contract decision 15): from "state" and "paintball_watch"
+	host: number, -- the host's slot (who sets the rules in the briefing); 0: none
 	mag: Mag,
 	shot: number,
 	place: number,
@@ -161,6 +164,8 @@ export type Seat = {
 	out: boolean,
 	outUntil: number,
 	outBy: number,
+	marks: number, -- hits taken since the last respawn (setup.hitsToOut of them tag you out)
+	markAt: number, -- you were last hit (not out)
 	tagFrom: { x: number, y: number, z: number }?, -- where the one who tagged you stood (as drawn)
 	result: any?, -- view.result at the end card (Contract.Result)
 	safeUntil: number, -- the protection of the last respawn ends
@@ -192,6 +197,9 @@ export type Seat = {
 	reloading: (self: Seat, now: number) -> number?, -- 0..1 through the running reload; nil: none
 	protected: (self: Seat, now: number) -> number?, -- seconds of protection left; nil: none
 	idle: (self: Seat, now: number) -> number?, -- seconds until an idle player is taken off; nil: no warning due
+	isHost: (self: Seat) -> boolean, -- this seat is the match's host (it may change the rules in the briefing)
+	-- the host's verb: a button's word ("hitsToOut+", "friendlyFire", "go"; Contract.stepped) or a rule and a value
+	rules: (self: Seat, word: string, value: any?) -> (),
 }
 
 local SeatCore = {}
@@ -234,6 +242,7 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 	local port: Port = opts.port or {}
 	local tuning = opts.tuning or Tuning
 	local feel = Contract.feel()
+	local setup = Contract.setup()
 
 	local unacked: { number } = {} -- the clicks sent and not yet answered, oldest first
 	local firstState = true
@@ -262,6 +271,8 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 		you = 0,
 		team = 0,
 		feel = feel,
+		setup = setup,
+		host = 0,
 		mag = Magazine.new(R.magazine, feel.fireInterval, feel.reloadSecs),
 		shot = 0,
 		place = 0,
@@ -295,6 +306,8 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 		out = false,
 		outUntil = 0,
 		outBy = 0,
+		marks = 0,
+		markAt = -math.huge,
 		tagFrom = nil,
 		result = nil,
 		safeUntil = -math.huge,
@@ -357,7 +370,7 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 		if self.phase == "live" then
 			return (briefEnds == nil or now >= briefEnds + M.gate) and now < self.endsAt - M.gate
 		elseif self.phase == "briefing" then
-			return now >= self.endsAt + M.gate and now < self.endsAt + R.matchSecs - M.gate
+			return now >= self.endsAt + M.gate and now < self.endsAt + self.setup.matchSecs - M.gate
 		end
 		return false
 	end
@@ -640,6 +653,12 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 		if type(msg.feel) == "table" then
 			rebuildMag(Contract.feel(msg.feel))
 		end
+		if type(msg.setup) == "table" then
+			self.setup = Contract.setup(msg.setup)
+		end
+		if type(msg.host) == "number" then
+			self.host = msg.host
+		end
 		if type(msg.bots) == "table" then
 			self.bots = msg.bots
 		end
@@ -665,6 +684,10 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 				local mine = self.slots[self.you]
 				if mine then
 					setTeam(mine.team)
+					-- (the server's count of your hits puts right one this seat missed)
+					if not self.out and type(mine.marks) == "number" then
+						self.marks = mine.marks
+					end
 				end
 			end
 			if type(game.scores) == "table" then
@@ -775,6 +798,7 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 			ctx.sound("paintball.back", tuning.volBack)
 		end
 		seat.out = false
+		seat.marks = 0
 		seat.safeUntil = msg.at
 		if not seat.legs then
 			seat.legs = true
@@ -797,6 +821,12 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 		local now = clock()
 		local kind = msg.kind
 		if kind == "paintball_watch" then
+			if type(msg.setup) == "table" then
+				self.setup = Contract.setup(msg.setup)
+			end
+			if type(msg.host) == "number" then
+				self.host = msg.host
+			end
 			local me = if port.user then port.user() else 0
 			if me ~= 0 and type(msg.slots) == "table" then
 				for _, slot in msg.slots :: { any } do
@@ -823,6 +853,27 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 		elseif kind == "paintball_correct" then
 			placed(msg, false)
 			say(Contract.textFor(tostring(msg.why)), now)
+		elseif kind == "paintball_hit" then
+			-- a hit that did not tag out (Setup.hitsToOut): the shooter's marker, the pips of the one hit
+			local need = self.setup.hitsToOut
+			if msg.by == self.you then
+				self.hitAt = now
+				ctx.sound("paintball.tag", tuning.volTag * 0.6)
+				local left = math.max(1, need - (msg.marks or 0))
+				say(`Hit {nameOf(msg.id)}: {left} more to tag them out`, now)
+			end
+			if msg.id == self.you and not self.out then
+				self.marks = math.max(self.marks, msg.marks or 0)
+				self.markAt = now
+				ctx.sound("paintball.tagged", tuning.volTagged * 0.5)
+				local left = math.max(1, need - self.marks)
+				say(
+					if left == 1
+						then `Hit by {nameOf(msg.by)}: one more and you are out`
+						else `Hit by {nameOf(msg.by)}: {left} more and you are out`,
+					now
+				)
+			end
 		elseif kind == "paintball_tag" then
 			if type(msg.scores) == "table" then
 				self.scores = { msg.scores[1] or 0, msg.scores[2] or 0 }
@@ -844,6 +895,7 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 			end
 			if msg.id == self.you then
 				self.out = true
+				self.marks = self.setup.hitsToOut
 				self.outUntil = msg.at
 				self.outBy = msg.by
 				local show = opts.show()
@@ -926,6 +978,22 @@ function SeatCore.new(ctx: ClientGame.Ctx, opts: Opts): Seat
 					feedLine(`{nameOf(msg.id)}: {text}`, slot.team, false, now)
 				end
 			end
+		end
+	end
+
+	function seat.isHost(self: Seat): boolean
+		return self.you ~= 0 and self.host == self.you
+	end
+
+	-- The host's verb (the server checks it again: only the host, only in the briefing, inside the bounds).
+	function seat.rules(self: Seat, word: string, value: any?)
+		if not self:isHost() or self.phase ~= "briefing" then
+			return
+		end
+		if value ~= nil then
+			ctx.send("rules", { word, value })
+		else
+			ctx.send("rules", { word })
 		end
 	end
 

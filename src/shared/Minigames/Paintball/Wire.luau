@@ -51,7 +51,10 @@
 --                   arithmetic on it), vt and ft (Clock.stamp), the origin (the eye point) and the unit
 --                   look direction.
 --   Minigame.Input  verb "reload" { t }: R was pressed at t (the shared clock). Verb "side" {}: put me
---                   on the other team (PaintballService, "the roster"). The framework's "leave".
+--                   on the other team (PaintballService, "the roster"). Verb "rules" { key, value } or
+--                   { word }: the host changes one of the match's rules in the briefing (Contract.SETUP_KEYS;
+--                   a word is a button's: "hitsToOut+", "friendlyFire", "go"; PaintballService, "the host").
+--                   Verb "tune": the owner's (PaintballService.command). The framework's "leave".
 -- SERVER TO THE AUDIENCE (everybody near: Arena.AUDIENCE_MARGIN; the seated are always in it)
 --   Paintball.Snap  unreliable buffer, SNAP_HZ a second: a 12-byte head (t, seq, match, n) and 13 bytes
 --                   a body (id, x y z, yaw, pitch, crouch fraction, bits). Every slot that is on is in
@@ -77,11 +80,12 @@
 --                   those pools as one batch, oldest first (at most 400 + 16 x 24 records, 17 kB).
 --                   (Declared unreliable before this contract; reliable now, because a splat must stay
 --                   on every screen: PB-4.)
---   Minigame.State  kind "paintball_watch" { match, slots, now, feel }: you are in the audience (sent
+--   Minigame.State  kind "paintball_watch" { match, slots, now, feel, setup, host }: you are in the audience (sent
 --                   on coming near, at each new match and when the roster changes, a change of side
 --                   included): who is in which slot and on which team (for a person, `user` is the
 --                   UserId on that body's DriverUserId attribute: how a client finds the real body to
---                   hide; 0 for a bot), and this match's feel; a new `match` clears every splat and
+--                   hide; 0 for a bot), this match's feel and rules (Contract.Setup; also sent when the host
+--                   changes one) and the host's slot (0: none); a new `match` clears every splat and
 --                   ball. kind "paintball_unwatch" {}: you are out of it, or the match is over and
 --                   nobody is left: clear everything. Both go by ctx.send to one player who may not be
 --                   seated, so they are the game's `kinds` (ClientGame.watch hears them).
@@ -93,6 +97,9 @@
 --                      `id` out with that ball at x y z (the entry point: Hit); the new scores; `tags`
 --                      = by's tags now, `outs` = id's outs now (the scoreboard needs no "state" for
 --                      them); `at` = when `id` respawns. THE hit marker and hit sound (PB-3, PB-8).
+--   paintball_hit      { by, id, ball, marks, x, y, z }   ctx.broadcast. `by` hit `id` with that ball at x y z
+--                      and did not tag them out: `id` has taken `marks` hits since its respawn (Setup.hitsToOut
+--                      of them tag it out). The shooter's hit marker; the one hit sees a pip of their health go.
 --   paintball_respawn  { id, x, y, z, yaw, at, place }   ctx.broadcast. `id` stands at a spawn point,
 --                      looking along yaw, with a full magazine; protected until `at`; `place` is its
 --                      new placement number (for a bot: 0). Sent for every placement the match makes:
@@ -122,7 +129,7 @@
 --   -> buffer; decodeSnap(b) -> (t?, seq, match, bodies); quantPose(x, y, z, crouch) -> the same four
 --   as a snapshot returns them; between(a, ta, b, tb, t) -> (x, y, z, crouch); pack(layout, records)
 --   -> buffer; unpack(layout, b) -> records; toBody, fromBody; KINDS, EVERYONE_KINDS, checkMessage(msg)
---   -> (ok, err?); budget(bodies) -> { snap, stream, tables, down, up, join }; T (type witnesses)
+--   -> (ok, err?); FEEL, SETUP (schemas); budget(bodies) -> { snap, stream, tables, down, up, join }; T (type witnesses)
 
 local BufferCodec = require("../../Util/BufferCodec")
 local Schema = require("../../Util/Schema")
@@ -243,7 +250,9 @@ Wire.SHOTS_PER_MESSAGE = 25
 -- Paintball's verbs on Minigame.Input (the Spec's `verbs`, which is what puts them on the Net schema).
 --   reload { t }   R was pressed at t (the shared clock); refused with words when it does nothing
 --   side {}        put me on the other team; refused with words (Contract.WHY.side) when it cannot be
-Wire.VERBS = table.freeze({ "reload", "side" }) -- (and "tune", the owner's alone: PaintballService.command)
+--   rules { key, value } or { word }   the host changes a rule (PaintballService, "the host")
+--   tune { name, value }   the owner's alone (PaintballService.command)
+Wire.VERBS = table.freeze({ "reload", "side", "rules", "tune" })
 
 -- Flags of a pose. A client's Move may set crouch (it WANTS to crouch), sprint and air; the server
 -- sets all six in snapshots (crouch there still means "wants to": the shape is the crouch fraction).
@@ -451,6 +460,12 @@ for _, key in Contract.FEEL_KEYS do
 	feelFields[key] = Schema.num({ min = range[1], max = range[2] })
 end
 local feel = Schema.rec(feelFields)
+local setupFields: { [string]: Schema.Schema } = {}
+for _, key in Contract.SETUP_KEYS do
+	local range = Contract.SETUP_RANGE[key]
+	setupFields[key] = if range then Schema.num({ min = range[1], max = range[2] }) else Schema.bool()
+end
+local setup = Schema.rec(setupFields)
 local function message(kind: string, fields: { [string]: Schema.Schema }): Schema.Schema
 	fields.kind = Schema.enum({ kind })
 	fields.station = Schema.opt(Schema.str({ max = 64 }))
@@ -473,6 +488,9 @@ Wire.KINDS = table.freeze({
 		),
 		now = num,
 		feel = feel,
+		-- (the server always sends both; a watch without them reads as the default rules and no host)
+		setup = Schema.opt(setup),
+		host = Schema.opt(int(0, slots)),
 	}),
 	paintball_unwatch = message("paintball_unwatch", {}),
 	paintball_tag = message("paintball_tag", {
@@ -483,6 +501,15 @@ Wire.KINDS = table.freeze({
 		tags = count,
 		outs = count,
 		at = num,
+		x = num,
+		y = num,
+		z = num,
+	}),
+	paintball_hit = message("paintball_hit", {
+		by = slotId,
+		id = slotId,
+		ball = int(0, 65535),
+		marks = int(1, Contract.SETUP_RANGE.hitsToOut[2]),
 		x = num,
 		y = num,
 		z = num,
@@ -523,6 +550,8 @@ Wire.KINDS = table.freeze({
 
 -- The schema of a feel table on the wire (in "paintball_watch"; Contract.Extras.feel has the same shape).
 Wire.FEEL = feel
+-- And of the match's rules (in "paintball_watch"; Contract.Extras.setup).
+Wire.SETUP = setup
 
 -- The kinds that go to players who may not be seated (ctx.send to each of the audience): the client
 -- half lists exactly these as its `kinds`, so ClientGame.watch hears them.

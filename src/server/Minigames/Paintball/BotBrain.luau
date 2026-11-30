@@ -366,6 +366,7 @@ local OPEN_VIEW = 12 -- studs of clear view that make a direction worth looking 
 -- bot fires at whomever it sees, misjudging the range as it misjudges any. Calibrated at 150 as at 90.)
 local ADVANCE_INSIDE = 0.75 -- of its range: how near the place it moves up to must be to the target
 local ADVANCE_OFF = 18 -- studs: and no nearer than this
+local KEEP_OFF = 12.5 -- studs: on its way, a bot stops this far from an opponent it is fighting (NEVER ONTO THEM)
 local STUCK = 9 -- seconds in one place before the stuck watch sends a bot somewhere else
 local STUCK_REACH = 6 -- studs: "one place" is this far across
 -- THE TRUCES: two courtesies a bot keeps so that nobody is spawn-trapped, and only those two, each as
@@ -1345,6 +1346,24 @@ local function think(b: Brain, squad: Squad, state: State, poses: { [number]: Po
 				end
 			end
 		end
+		-- NEVER ONTO THEM: a bot whose way ends within KEEP_OFF of an opponent it is fighting on its own storey
+		-- stops short, KEEP_OFF from them, and fights from there (a bot only passing by keeps going; a bot keeping
+		-- a person company goes where they go; nobody stops on a door of the other team's). Found when owner D46's
+		-- slower pace let a bot walk its route on to the person it was firing at.
+		local way = b.path
+		local last = if way ~= nil and #way > 0 then nav.nodes[way[#way]] else nil
+		if
+			last ~= nil
+			and b.mode == "travel"
+			and squad.escort[b.id] == nil
+			and not nav.keepOff[b.team][b.at]
+			and math.abs(pose.y - b.y) < 4
+			and (last.x - pose.x) ^ 2 + (last.z - pose.z) ^ 2 < KEEP_OFF * KEEP_OFF
+			and (pose.x - b.x) ^ 2 + (pose.z - b.z) ^ 2 < KEEP_OFF * KEEP_OFF
+		then
+			b.halt = true
+			b.stance = "stand"
+		end
 
 		-- shot at while standing in the open: move
 		if b.alarm > b.shiftAt and b.alarm > b.fightAt and cover == nil and (b.halt or b.mode == "hold") then
@@ -1564,7 +1583,7 @@ local function move(b: Brain, state: State, now: number, dt: number)
 	-- the pace (PACE): the sprint ramp a person's client keeps, gathering pace from standing, and
 	-- slowing at the end of the way
 	b.ramp = if sprint then math.min(1, b.ramp + dt / Body.SPRINT_RAMP_SECS) else 0
-	local speed = math.min(Body.pace(b.crouch, b.ramp, state.feel) * Body.WALK, was + ACCEL * dt)
+	local speed = math.min(Body.paceSpeed(b.crouch, b.ramp, state.feel), was + ACCEL * dt)
 	local dx, dz = tx - b.x, tz - b.z
 	local d = math.sqrt(dx * dx + dz * dz)
 	local last = peeking or (path ~= nil and path[b.leg + 1] == nil)

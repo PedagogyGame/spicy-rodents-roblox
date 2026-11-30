@@ -477,7 +477,10 @@ else
 		end
 		local crouch = paces[#paces]
 		numbers.pace = { sprint = sprint, crouch = crouch, eye = eye }
-		return near(sprint, Contract.feel().sprintMult) and crouch < 1 and near(eye, Body.CROUCH_EYE - Body.STAND_EYE),
+		return near(sprint, Contract.feel().sprintMult * Body.MATCH_PACE) and crouch < Body.MATCH_PACE and near(
+			eye,
+			Body.CROUCH_EYE - Body.STAND_EYE
+		),
 			`sprint pace {sprint}, crouch pace {crouch}, the eye at {eye}`
 	end)
 

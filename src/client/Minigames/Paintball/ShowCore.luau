@@ -12,7 +12,8 @@
 --             it; they stop on a wall by the arena's own test and on a body when the server's Splat
 --             record says so. YOUR OWN is predicted (predict): it flies in REAL time from the click
 --             and is tested every step the way the server tests it (arena.sweep, then Hit.body against
---             every opposing body, the first thing along the step winning). Told the click's view time
+--             every opposing body (every body but yours with the match's friendly fire, Contract.Setup),
+--             the first thing along the step winning). Told the click's view time
 --             (predict's vt), a step ending at age a tests each body where the snapshots put it at
 --             (birth + a) - rewind, the rewind being the click's own (ft - vt) held to Clock.MAX_REWIND
 --             as the server holds it: on a slow, jittery link the picture can be further back than the
@@ -144,6 +145,7 @@ export type Show = {
 	arena: Arena,
 	match: number,
 	feel: Feel,
+	friendly: boolean, -- the match's rules let a ball strike a team-mate ("paintball_watch" setup.friendlyFire)
 	place: SitePlace?, -- the site's place, as the framework told it
 	frame: Place?, -- the arena's own (Arena.placeOf(place))
 	view: View,
@@ -213,6 +215,7 @@ function ShowCore.new(opts: Opts): Show
 		arena = arena,
 		match = 0,
 		feel = Contract.feel(),
+		friendly = false,
 		place = nil,
 		frame = nil,
 		view = Clock.newView(),
@@ -393,6 +396,9 @@ function ShowCore.new(opts: Opts): Show
 		end
 		if type(msg.feel) == "table" then
 			self.feel = Contract.feel(msg.feel)
+		end
+		if type(msg.setup) == "table" then
+			self.friendly = msg.setup.friendlyFire == true
 		end
 		if type(msg.slots) == "table" then
 			local was = self.slots
@@ -615,7 +621,7 @@ function ShowCore.new(opts: Opts): Show
 		z: number,
 		team: number
 	): boolean
-		if id == self.you or side == 0 or side == team then
+		if id == self.you or side == 0 or (side == team and not self.friendly) then
 			return false
 		end
 		if Wire.has(bits, BIT.out) or Wire.has(bits, BIT.safe) then

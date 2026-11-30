@@ -187,7 +187,10 @@ function Kit.play(fn: (kit: Kit) -> (), opts: { [string]: any }?)
 	local undo = if real then function() end else Model.install()
 	local wires = PaintballRig.new({ lag = o.lag })
 	local arena = o.arena or Kit.hall()
-	local deps: { [string]: any } = { arena = arena, feel = o.feel, seed = 5 }
+	-- (the cases here judge one ball at a time: a tag is one hit unless a case asks for the rules it wants;
+	-- the five-hit default of owner D46 and the host's rules have cases of their own)
+	local setup = o.setup or Contract.setup({ hitsToOut = 1 })
+	local deps: { [string]: any } = { arena = arena, feel = o.feel, seed = 5, setup = setup }
 	if not o.realEngine then
 		deps.engine = Kit.fakeEngine()
 	end
