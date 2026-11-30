@@ -1129,10 +1129,25 @@ return function(t)
 				kit.run(0.3)
 				t.deepEq(roster(kit).sides, { 4, 4 })
 				t.eq(roster(kit).people, 2)
+				-- a host clicking faster than anybody clicks is paced: a burst, then a few a second
+				local refused = 0
+				for _ = 1, 12 do
+					local okFast, words = rules(ada, "matchSecs+")
+					if not okFast then
+						refused += 1
+						t.eq(words, Contract.textFor("slow"))
+					end
+				end
+				t.truthy(refused > 0 and refused < 12, `paced: {refused} of 12 refused`)
+				kit.run(0.5)
 				-- "go": live in a few seconds, and then the rules hold
 				t.deepEq({ rules(ada, "go") }, { true, nil } :: { any })
 				t.near(state.endsAt, kit.now() + Contract.SETUP_GO, 0.05)
-				kit.run(Contract.SETUP_GO + 0.2)
+				local goAt = state.endsAt
+				kit.run(1)
+				t.deepEq({ rules(ada, "go") }, { true, nil } :: { any })
+				t.eq(state.endsAt, goAt, "a second go never puts the start off")
+				kit.run(Contract.SETUP_GO - 1 + 0.2)
 				t.eq(state.phase, "live")
 				t.eq(state.endsAt, state.liveAt + state.setup.matchSecs)
 				t.deepEq({ rules(ada, "hitsToOut", 2) }, { false, Contract.textFor("rules") } :: { any })

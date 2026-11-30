@@ -12,8 +12,9 @@
 --             doneSeconds is the end card, a little longer than Rules.endCardSecs, after which the
 --             service itself rolls into the next match (ctx.again).
 --   computers the bots (Contract.BOTS); fill = 8: four a side from the first moment (PB-6). The
---             service keeps the sides even and at least four a side from then on (PaintballService).
---   verbs     "reload" and "side" (Wire.VERBS). Movement and the click go on paintball's own
+--             service keeps the sides even and at least the host's players a side (Contract.Setup.teamSize,
+--             four by default) from then on (PaintballService).
+--   verbs     "reload", "side", the host's "rules" and the owner's "tune" (Wire.VERBS). Movement and the click go on paintball's own
 --             remotes (Wire).
 --   stations  two, when the site is baked: the arena's own (its prompt is at the arena door in the
 --             lobby, Arena.GATE) and the pass desk (Arena.DESK), which `joins` it: the service's

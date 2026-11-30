@@ -399,6 +399,8 @@ local SIDE_EVERY = 3 -- seconds between two changes of side by one person (the h
 -- seconds into live play after which nobody changes sides: Rules.result counts whoever is on the winning side at
 -- the end as a winner, so a late change would put a losing player on the end card as a winner
 local SIDE_LIVE = 60
+-- the host's changes of the rules: this many at once, then this many a second (THE HOST'S VERB)
+local RULES_BURST, RULES_RATE = 8, 5
 -- what debug("rewind", seconds) may set Clock.MAX_REWIND to (the pose history keeps Clock.HISTORY_SECS, a
 -- second, and a ball is judged at most MAX_REWIND + MAX_LATE back)
 local REWIND_MIN, REWIND_MAX = 0.1, 0.4
@@ -1520,7 +1522,10 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		end
 	end
 
-	-- THE HOST'S VERB "rules" (see the header): { key, value } or { word }.
+	-- THE HOST'S VERB "rules" (see the header): { key, value } or { word }. A host's changes are paced
+	-- (RULES_BURST at once, then RULES_RATE a second: quicker than anybody clicks), since each one tells the whole
+	-- audience and a change of side size seats or takes off bots.
+	local rulesTokens, rulesAt = RULES_BURST, -math.huge
 	local function rules(player: any, args: { any }): (boolean, string?)
 		local state = matchState()
 		if state == nil or ctx.session.phase ~= "playing" or state.phase ~= "briefing" then
@@ -1530,12 +1535,19 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 			return false, Contract.textFor("host")
 		end
 		local now = ctx.stamp()
+		rulesTokens = math.min(RULES_BURST, rulesTokens + math.max(0, now - rulesAt) * RULES_RATE)
+		rulesAt = now
+		if rulesTokens < 1 then
+			return false, Contract.textFor("slow")
+		end
 		local word, given = args[1], args[2]
 		if type(word) ~= "string" then
 			return false, `Change one of: {table.concat(Contract.SETUP_KEYS, ", ")}`
 		end
 		if word == "go" then
-			Rules.briefUntil(state, now + Contract.SETUP_GO)
+			-- (never later than the briefing already ends)
+			rulesTokens -= 1
+			Rules.briefUntil(state, math.min(state.endsAt, now + Contract.SETUP_GO))
 			return true, nil
 		end
 		local key: string?, value: any = word, given
@@ -1550,6 +1562,7 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		if setup == nil then
 			return false, why
 		end
+		rulesTokens -= 1
 		service.setup = setup
 		Rules.configure(state, setup)
 		-- the host is choosing: the briefing waits for them (within Contract.SETUP_HOLD)

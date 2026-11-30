@@ -812,6 +812,7 @@ Contract.WHY = table.freeze({
 	side = "You can change sides in the briefing or while tagged out, when the other side has a bot to trade with.",
 	host = "Only the match's host can change the rules.",
 	rules = "The rules are chosen in the briefing: change them before the next match starts.",
+	slow = "One change at a time: give the rules a moment.",
 })
 
 function Contract.textFor(why: string): string

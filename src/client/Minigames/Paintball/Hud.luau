@@ -792,7 +792,8 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 		for i, key in Contract.SETUP_KEYS do
 			local row = ruleRows[i]
 			set(row.value, Contract.setupValue(setup, key))
-			show(row.minus, host)
+			-- (friendly fire is one button that turns it on and off)
+			show(row.minus, host and key ~= "friendlyFire")
 			show(row.plus, host)
 		end
 		show(goButton, host)

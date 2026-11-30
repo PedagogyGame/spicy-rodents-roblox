@@ -1347,8 +1347,12 @@ return function(t)
 	t.test(
 		"the predicted ball stops on an opposing puppet, and passes a team-mate, a safe one and an out one",
 		function()
-			local function shootAt(more: { [string]: any }?, id: number?): Kit.Bench
+			local function shootAt(more: { [string]: any }?, id: number?, friendly: boolean?): Kit.Bench
 				local b = Kit.playing()
+				if friendly then
+					-- the host's rules (owner D46): friendly fire on, told in "paintball_watch"
+					b.show:onWatch({ setup = Contract.setup({ friendlyFire = true }) }, nil)
+				end
 				local who = id or 2
 				for i = 3, 0, -1 do
 					Kit.snap(b, { Kit.body(who, 0, 0, 0, more) }, b.now() - i * 0.05)
@@ -1367,6 +1371,10 @@ return function(t)
 			b = shootAt(nil, 3)
 			t.eq(#b.show.puffs, 0)
 			t.eq(#b.show.balls, 1)
+			-- unless the match plays with friendly fire: then a team-mate stops it as the server's ball stops
+			b = shootAt(nil, 3, true)
+			t.eq(#b.show.puffs, 1, "friendly fire: the team-mate is struck")
+			t.eq(#b.show.balls, 0)
 			-- protected, tagged out, in its own spawn room, crouched behind a rail: all passed
 			b = shootAt({ bits = BIT.safe })
 			t.eq(#b.show.puffs, 0)

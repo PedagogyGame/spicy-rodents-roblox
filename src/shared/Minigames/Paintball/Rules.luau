@@ -250,7 +250,8 @@ function Rules.briefUntil(state: State, t: number): boolean
 	if state.phase ~= "briefing" then
 		return false
 	end
-	local at = math.clamp(t, state.now, state.briefAt + Contract.SETUP_HOLD)
+	-- (math.clamp throws on an empty range: the hold's end is never put before now)
+	local at = math.clamp(t, state.now, math.max(state.now, state.briefAt + Contract.SETUP_HOLD))
 	if math.abs(at - state.endsAt) < 1e-6 then
 		return false
 	end
