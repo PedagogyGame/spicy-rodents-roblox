@@ -3,16 +3,22 @@
 -- Kinematic arcade motor for every player-driven vehicle (BUILD_PLAN §1.4, D10, §4.4 #5): car,
 -- cart, pickup and SUV (motor "car"), bike (motor "bike": balance-free, leans into turns) and the
 -- jet ski (motor "jetski": rides the water surface, stops at the shore). Parameter sets come from
--- Vehicles/VehicleKinds. Bicycle model: yaw rate = speed * tan(steer) / wheelbase; the steering
--- angle eases toward the input and narrows with speed; throttle accelerates, the opposite pedal
--- brakes then reverses, Space is the handbrake; coasting drag. Ground and roof via
+-- Vehicles/VehicleKinds. Bicycle model: yaw rate = speed * tan(steer) / wheelbase; throttle accelerates, the
+-- opposite pedal brakes then reverses, Space is the handbrake; coasting drag. Ground and roof via
 -- world.groundAt(x, z, refY); walls via world.blocked (the car stops and rebounds slightly).
+-- The feel is Vehicles/Handling's (owner D46, "improve the handling of all vehicles"): the input is shaped (a stick
+-- drives as the keys do), the pedal eases in, acceleration tapers toward the top speed, a stop settles and waits a
+-- moment before reversing; the wheel moves as a share of a lock that narrows with speed (sharp at a crawl, calm at
+-- the top), slows at speed and straightens itself when let go; the yaw rate follows the wheels with a short lag;
+-- the travel follows the heading at the kind's slide rate (the handbrake slides, never more than SLIP_MAX: no
+-- spin-out); bikes lean into the turn. Top speeds, and so the envelope, are as before.
 -- AI traffic keeps Traffic/LaneMath (Track B); this motor is for player vehicles.
 -- Interface: new(kind, x, y, z, yaw?), idleInput(), step(state, input, dt, world) -> state, events,
 --            serialize, deserialize, envelope(prev, next, dt), corners(state) (logical box, studs)
 -- Pure; studs; yaw is the HTML yaw (0 faces +Z). No side effects on require.
 
 local VehicleKinds = require("../Vehicles/VehicleKinds")
+local Handling = require("../Vehicles/Handling")
 
 export type State = {
 	kind: string,
@@ -20,18 +26,25 @@ export type State = {
 	y: number,
 	z: number,
 	yaw: number,
-	speed: number, -- signed, along the heading (studs/s)
+	speed: number, -- signed, along the travel (studs/s)
 	steer: number, -- current wheel angle (rad)
 	vy: number,
-	lean: number, -- bikes: visual lean (rad)
+	lean: number, -- bikes: visual lean (rad; negative leans right, Handling.leanTarget)
 	grounded: boolean,
 	clock: number,
+	-- D46 handling
+	wheel: number, -- the wheel as a share of the lock, -1 (left) to 1 (right)
+	yawRate: number, -- rad/s, following the wheels
+	travel: number, -- HTML yaw of the way it moves (the heading less the slip)
+	pedal: number, -- the eased throttle (-1 brake/reverse to 1)
+	wait: number, -- s left at rest before the held pedal reverses the way it goes
 }
 
 export type Input = {
 	throttle: number, -- W/S: +1 forward, -1 back
 	steer: number, -- D/A: +1 right, -1 left
 	handbrake: boolean,
+	pedals: boolean?, -- the throttle is a gamepad trigger (Controllers/Vehicle.pedals), not the stick (Handling.shape)
 }
 
 export type World = {
@@ -46,6 +59,7 @@ export type Event = { kind: string }
 local CarMotor = {}
 
 local GRAVITY = 75
+local H = Handling.C
 
 function CarMotor.new(kindId: string, x: number, y: number, z: number, yaw: number?): State
 	VehicleKinds.kind(kindId)
@@ -61,6 +75,11 @@ function CarMotor.new(kindId: string, x: number, y: number, z: number, yaw: numb
 		lean = 0,
 		grounded = true,
 		clock = 0,
+		wheel = 0,
+		yawRate = 0,
+		travel = yaw or 0,
+		pedal = 0,
+		wait = 0,
 	}
 end
 
@@ -75,40 +94,61 @@ local function approach(v: number, target: number, rate: number): number
 	return math.max(target, v - rate)
 end
 
-local function substep(s: State, input: Input, h: number, world: World, k: VehicleKinds.Kind, events: { Event })
-	-- longitudinal
-	local t = math.clamp(input.throttle, -1, 1)
-	if input.handbrake then
-		s.speed = approach(s.speed, 0, k.brake * 1.2 * h)
+-- the speed for one substep of pedal `t` (Handling: taper, soft stop, the wait before reversing, rolling drag)
+local function longitudinal(s: State, t: number, handbrake: boolean, h: number, k: VehicleKinds.Kind)
+	if handbrake then
+		s.speed = approach(s.speed, 0, k.brake * H.HANDBRAKE_BRAKE * h)
+		s.wait = 0
+	elseif t ~= 0 and s.speed * t < 0 then
+		-- the opposite pedal brakes, and once stopped waits a moment before going the other way
+		s.speed = approach(s.speed, 0, Handling.brakeAt(k, s.speed) * math.abs(t) * h)
+		s.wait = H.REVERSE_WAIT
+	elseif t ~= 0 and s.speed == 0 and s.wait > 0 then
+		s.wait = math.max(0, s.wait - h)
 	elseif t > 0 then
-		if s.speed < 0 then
-			s.speed = approach(s.speed, 0, k.brake * h)
-		else
-			s.speed = math.min(k.maxSpeed, s.speed + k.accel * t * h)
-		end
+		s.speed = math.min(k.maxSpeed, s.speed + Handling.accelAt(k, s.speed, false) * t * h)
 	elseif t < 0 then
-		if s.speed > 0 then
-			s.speed = approach(s.speed, 0, k.brake * h)
-		else
-			s.speed = math.max(-k.reverseSpeed, s.speed + k.accel * 0.6 * t * h)
-		end
+		s.speed = math.max(-k.reverseSpeed, s.speed + Handling.accelAt(k, s.speed, true) * t * h)
 	else
-		s.speed = approach(s.speed, 0, k.drag * h)
+		s.wait = 0
+		s.speed = approach(s.speed, 0, Handling.dragAt(k, s.speed) * h)
 	end
-	-- steering narrows with speed (full lock below 25 % of top speed, 40 % of it at top speed)
-	local frac = math.clamp(math.abs(s.speed) / k.maxSpeed, 0, 1)
-	local lock = k.maxSteer * (1 - 0.6 * math.max(0, frac - 0.25) / 0.75)
+end
+
+local function substep(
+	s: State,
+	throttle: number,
+	steer: number,
+	handbrake: boolean,
+	h: number,
+	world: World,
+	k: VehicleKinds.Kind,
+	events: { Event }
+)
+	-- longitudinal
+	s.pedal = Handling.pedal(s.pedal, throttle, h)
+	longitudinal(s, s.pedal, handbrake, h, k)
+	-- steering: the wheel as a share of a lock that narrows with speed; back to the centre on its own when let go
+	local lock = Handling.lockAt(k, s.speed, handbrake)
+	local centring = (steer - s.wheel) * s.wheel < 0
+	s.wheel = approach(s.wheel, steer, Handling.wheelRate(k, s.speed, centring) * h)
 	-- HTML yaw grows to the left (+X is yaw pi/2), so steering right (+1) lowers the yaw
-	s.steer = approach(s.steer, -math.clamp(input.steer, -1, 1) * lock, k.steerRate * h)
-	local yawRate = s.speed * math.tan(s.steer) / k.wheelbase
-	s.yaw += yawRate * h
+	s.steer = -s.wheel * lock
+	s.yawRate = Handling.yawFollow(s.yawRate, s.speed * math.tan(s.steer) / k.wheelbase, h)
+	s.yaw += s.yawRate * h
+	-- the travel follows the heading (a slide that scrubs speed; never past SLIP_MAX)
+	local slip = Handling.slipStep(s.yaw - s.travel, Handling.slideRate(k, handbrake, s.speed), h)
+	if slip ~= 0 then
+		s.speed = approach(s.speed, 0, k.brake * H.SCRUB * math.abs(math.sin(slip)) * h)
+	end
+	s.travel = s.yaw - slip
 	if k.motor == "bike" then
-		s.lean = approach(s.lean, math.clamp(-yawRate * math.abs(s.speed) * 0.02, -0.5, 0.5), 2 * h)
+		s.lean = approach(s.lean, Handling.leanTarget(s.yawRate, s.speed), 2 * h)
 	end
 	-- planar move with wall stop
 	local ox, oz = s.x, s.z
-	local nx = s.x + math.sin(s.yaw) * s.speed * h
-	local nz = s.z + math.cos(s.yaw) * s.speed * h
+	local nx = s.x + math.sin(s.travel) * s.speed * h
+	local nz = s.z + math.cos(s.travel) * s.speed * h
 	local radius = k.size[1] * 0.5
 	local blocked = world.blocked
 	if blocked and blocked(nx, nz, s.y, radius) then
@@ -116,6 +156,7 @@ local function substep(s: State, input: Input, h: number, world: World, k: Vehic
 			table.insert(events, { kind = "bump" })
 		end
 		s.speed = -s.speed * 0.2
+		s.travel = s.yaw -- (a wall ends a slide)
 		nx, nz = ox, oz
 	end
 	-- surface: water for the jet ski, ground for the rest
@@ -129,6 +170,7 @@ local function substep(s: State, input: Input, h: number, world: World, k: Vehic
 				table.insert(events, { kind = "shore" })
 			end
 			s.speed = 0
+			s.travel = s.yaw
 			nx, nz = ox, oz
 			w = if waterAt then waterAt(ox, oz) else nil
 		end
@@ -164,8 +206,10 @@ function CarMotor.step(s: State, input: Input, dt: number, world: World): (State
 	local k = VehicleKinds.kind(s.kind)
 	local frameDt = math.min(dt, 0.1)
 	local steps = math.clamp(math.ceil(frameDt * 60 - 1e-9), 1, 6)
+	-- the input as the motor takes it (Handling.shape: a stick drives as the keys do)
+	local throttle, steer = Handling.shape(input.throttle, input.steer, input.pedals)
 	for _ = 1, steps do
-		substep(s, input, frameDt / steps, world, k, events)
+		substep(s, throttle, steer, input.handbrake, frameDt / steps, world, k, events)
 	end
 	return s, events
 end
@@ -182,6 +226,11 @@ function CarMotor.deserialize(t: { [string]: any }): State
 	s.lean = t.lean or 0
 	s.grounded = if t.grounded == nil then true else t.grounded
 	s.clock = t.clock or 0
+	s.wheel = t.wheel or 0
+	s.yawRate = t.yawRate or 0
+	s.travel = t.travel or s.yaw
+	s.pedal = t.pedal or 0
+	s.wait = t.wait or 0
 	return s
 end
 

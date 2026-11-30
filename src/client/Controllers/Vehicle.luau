@@ -18,13 +18,18 @@
 -- whole screen" when steering the scooter and the moped: a leaned box's corner was pressed up to 0.15 studs into the
 -- ground every frame of a turn, the physics pushed it back out and rolled it upright between the motor's writes, and
 -- the first-person camera on it shook; Camera/CameraRig keeps its own roll gentle as well).
+-- Handling (owner D46): the motor shapes the input itself (Vehicles/Handling: a gamepad's or the touch thumbstick's
+-- push drives as the keys do); on a gamepad the triggers are the pedals as well (R2 gas, L2 brake and reverse, pedals);
+-- the root moves along the motor's travel (a slide shows as the body turned against the way it goes).
 -- Interface: start(vehicle, kind, metrics, ctx) -> stop(); ctx = { world, input }; blocked(state, cars, walls) (the motor's
--- wall test); afterBump(speed, seen, stamp) -> (speed, seen); leanLift(kind, lean) -> studs (pure)
+-- wall test); afterBump(speed, seen, stamp) -> (speed, seen); leanLift(kind, lean) -> studs; pedals(fw, r2, l2) ->
+-- (throttle, pedalled) (pure)
 -- No side effects on require.
 
 local Import = require("../Import")
 local CarMotor = Import.shared("Movement/CarMotor") :: typeof(require("../../shared/Movement/CarMotor"))
 local VehicleKinds = Import.shared("Vehicles/VehicleKinds") :: typeof(require("../../shared/Vehicles/VehicleKinds"))
+local Handling = Import.shared("Vehicles/Handling") :: typeof(require("../../shared/Vehicles/Handling"))
 local Solid = Import.shared("Traffic/Solid") :: typeof(require("../../shared/Traffic/Solid"))
 local SharedRides = Import.shared("Vehicles/SharedRides") :: typeof(require("../../shared/Vehicles/SharedRides"))
 local BodyDriver = require("./BodyDriver")
@@ -78,6 +83,40 @@ function Vehicle.leanLift(kind: string, lean: number): number
 	return math.max(0, size[2] / 2 * math.cos(a) + size[1] / 2 * math.sin(a) - size[2] / 2)
 end
 
+-- pedals(fw, r2, l2) -> (throttle, pedalled): the throttle from the stick or keys (fw) and a gamepad's triggers (0 to 1
+-- each): a trigger pressed past PEDAL_DEAD (Handling's dead zone, so a trigger that takes over also moves the car) is
+-- the pedal (R2 gas, L2 brake then reverse; `pedalled` true: CarMotor's Input.pedals), otherwise the stick or keys. Pure
+Vehicle.PEDAL_DEAD = Handling.C.DEADZONE
+function Vehicle.pedals(fw: number, r2: number, l2: number): (number, boolean)
+	if r2 > Vehicle.PEDAL_DEAD or l2 > Vehicle.PEDAL_DEAD then
+		return math.clamp(r2, 0, 1) - math.clamp(l2, 0, 1), true
+	end
+	return fw, false
+end
+
+-- the gamepad's two triggers (0 to 1), or 0, 0 with no gamepad
+local function triggers(): (number, number)
+	local UserInputService = game:GetService("UserInputService")
+	if not UserInputService.GamepadEnabled then
+		return 0, 0
+	end
+	local ok, r2, l2 = pcall(function()
+		local r, l = 0, 0
+		for _, io in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+			if io.KeyCode == Enum.KeyCode.ButtonR2 then
+				r = io.Position.Z
+			elseif io.KeyCode == Enum.KeyCode.ButtonL2 then
+				l = io.Position.Z
+			end
+		end
+		return r, l
+	end)
+	if ok then
+		return r2, l2
+	end
+	return 0, 0
+end
+
 function Vehicle.start(vehicle: Model, kind: string, metrics: { [string]: any }, ctx: { [string]: any }): () -> ()
 	local root = vehicle.PrimaryPart
 	if root == nil then
@@ -95,12 +134,16 @@ function Vehicle.start(vehicle: Model, kind: string, metrics: { [string]: any },
 	}
 	metrics.vehicleKind = kind
 	local bumpSeen = vehicle:GetAttribute("BumpAt")
+	local drive = CarMotor.idleInput() -- (one table, refilled every frame)
 	return BodyDriver.drive(root, function(dt: number)
 		local f = input:sample(BodyDriver.cameraYawHtml())
 		state.speed, bumpSeen = Vehicle.afterBump(state.speed, bumpSeen, vehicle:GetAttribute("BumpAt"))
-		CarMotor.step(state, { throttle = f.fw, steer = f.side, handbrake = f.handbrake }, dt, motorWorld)
+		local r2, l2 = triggers()
+		drive.throttle, drive.pedals = Vehicle.pedals(f.fw, r2, l2)
+		drive.steer, drive.handbrake = f.side, f.handbrake
+		CarMotor.step(state, drive, dt, motorWorld)
 		metrics.vehicleSpeed = state.speed
-		local vel = Vector3.new(math.sin(state.yaw) * state.speed, state.vy, math.cos(state.yaw) * state.speed)
+		local vel = Vector3.new(math.sin(state.travel) * state.speed, state.vy, math.cos(state.travel) * state.speed)
 		local tilt = if state.lean ~= 0
 			then CFrame.new(0, Vehicle.leanLift(kind, state.lean), 0) * CFrame.Angles(0, 0, state.lean)
 			else nil
