@@ -337,7 +337,8 @@ end
 -- furniture, the room dressing and the doors' leaves do not, nor take queries. The room volumes and the nav anchor
 -- (and its attachments) are data for the checks and the server-side room graph, not drawn: they are left out.
 -- Each Model carries LotId, CX, CZ, HW, HD (the lot's footprint, world studs), AutoDoors (Client/Render/DoorView)
--- and NightLights (Client/Render/TownLights), and the folder carries Lots and PartCount.
+-- and NightLights (Client/Render/TownLights), and the folder carries Lots (Models) and PartCount. A building of
+-- several storeys (Builders/Condo) gives one Model a storey, <lot>_F<k>, with Storey, Y0 and Y1 (world heights).
 Bake.INTERIOR_COLLIDES = { Wall = true, Ceiling = true } :: { [string]: boolean }
 
 function Bake.interiors(plans: { Plan.BuildPlan }, lots: { Plan.Lot }, factory: Factory.Factory): any
@@ -350,53 +351,67 @@ function Bake.interiors(plans: { Plan.BuildPlan }, lots: { Plan.Lot }, factory: 
 	for _, p in plans do
 		local inside = p.inside
 		if p.kind == "lot" and inside then
-			local keep: { Spec.PartSpec } = {}
-			local names: { [string]: boolean } = {}
-			local doors, lights = 0, 0
-			for _, s in inside.parts do
-				if s.role ~= "Room" and s.role ~= "Anchor" then
-					local c = table.clone(s)
-					c.inside = nil
-					if not Bake.INTERIOR_COLLIDES[s.role or ""] then
-						c.canCollide = false
-						c.canQuery = false
+			-- a building of several storeys (Builders/Condo) is one Model a storey, so a client builds the storey it is
+			-- on (Client/Render/InteriorView: the storey's band of heights, Y0 to Y1)
+			local storeys = p.attributes.Storeys
+			local S = if type(storeys) == "number" then storeys else 1
+			for k = 1, S do
+				local keep: { Spec.PartSpec } = {}
+				local names: { [string]: boolean } = {}
+				local doors, lights = 0, 0
+				for _, s in inside.parts do
+					if s.role ~= "Room" and s.role ~= "Anchor" and (S == 1 or Spec.storeyOf(s.name) == k) then
+						local c = table.clone(s)
+						c.inside = nil
+						if not Bake.INTERIOR_COLLIDES[s.role or ""] then
+							c.canCollide = false
+							c.canQuery = false
+						end
+						if s.role == "Door" and s.attrs and s.attrs.Auto then
+							doors += 1
+						end
+						if s.attrs and s.attrs.NightLight then
+							lights += 1
+						end
+						table.insert(keep, c)
+						names[s.name] = true
 					end
-					if s.role == "Door" and s.attrs and s.attrs.Auto then
-						doors += 1
-					end
-					if s.attrs and s.attrs.NightLight then
-						lights += 1
-					end
-					table.insert(keep, c)
-					names[s.name] = true
 				end
-			end
-			local extras: { Spec.ExtraSpec } = {}
-			for _, e in inside.extras do
-				if names[e.part] then
-					table.insert(extras, e)
+				local extras: { Spec.ExtraSpec } = {}
+				for _, e in inside.extras do
+					if names[e.part] then
+						table.insert(extras, e)
+					end
 				end
+				local attributes: Spec.Attrs = { LotId = p.id, AutoDoors = doors, NightLights = lights }
+				local lot = byId[p.id]
+				if lot then
+					local w, d = Plan.footprint(lot)
+					attributes.CX, attributes.CZ, attributes.HW, attributes.HD = lot.x, lot.z, w / 2, d / 2
+				end
+				if S > 1 then
+					local seat, ft, H =
+						p.attributes.SeatY :: number, p.attributes.FloorTop :: number, p.attributes.StoreyH :: number
+					local y0 = seat + ft + (k - 1) * H
+					attributes.Storey = k
+					attributes.Y0 = y0
+					attributes.Y1 = y0 + H
+				end
+				local model = Greybox.build({
+					kind = "interior",
+					id = if S > 1 then `{p.id}_F{k}` else p.id,
+					category = "interior",
+					lod = "Disabled",
+					streaming = "Default",
+					attributes = attributes,
+					parts = keep,
+					extras = extras,
+				}, factory)
+				model.Parent = folder
+				n += 1
+				parts += #keep
+				Yield.breathe()
 			end
-			local attributes: Spec.Attrs = { LotId = p.id, AutoDoors = doors, NightLights = lights }
-			local lot = byId[p.id]
-			if lot then
-				local w, d = Plan.footprint(lot)
-				attributes.CX, attributes.CZ, attributes.HW, attributes.HD = lot.x, lot.z, w / 2, d / 2
-			end
-			local model = Greybox.build({
-				kind = "interior",
-				id = p.id,
-				category = "interior",
-				lod = "Disabled",
-				streaming = "Default",
-				attributes = attributes,
-				parts = keep,
-				extras = extras,
-			}, factory)
-			model.Parent = folder
-			n += 1
-			parts += #keep
-			Yield.breathe()
 		end
 	end
 	folder:SetAttribute("Lots", n)

@@ -147,10 +147,10 @@ return function(t)
 		t.truthy(string.find(table.concat(short.failures, "; "), "bottom step stands 1.40", 1, true), short.failures[1])
 	end)
 
-	t.test("town: all 83 exterior doors stand on a threshold at ground level or on steps down to it", function()
+	t.test("town: all 84 exterior doors stand on a threshold at ground level or on steps down to it", function()
 		local r = DoorSill.run(plans, Height.at)
 		print(`      {r.doors} exterior doors: {r.level} on a level threshold, {r.stepped} on steps`)
-		t.eq(r.doors, 83)
+		t.eq(r.doors, 84) -- (84 since 2026-11-30: the condominium's street door, owner D45)
 		t.eq(table.concat(r.failures, "; "), "")
 		t.eq(r.level + r.stepped, r.doors)
 		-- the doors that stood under the ground before: the sill is at the ground now, the leaf whole

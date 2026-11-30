@@ -79,6 +79,7 @@ export type Style = {
 	transom: boolean, -- a glazed light over the door
 	awning: { number }?,
 	glow: boolean, -- windows that light up at night (homes and the quay)
+	ends: boolean?, -- false: no windows on the side faces (the condominium's blind gable ends; default true)
 }
 
 export type Win = { face: string, floor: number, i: number, c: number, y: number, w: number, h: number, kind: string }
@@ -283,6 +284,12 @@ function Facade.style(ctx: Spec.LotCtx): Style
 			or string.find(id, "outer_home_", 1, true) ~= nil
 			or (string.find(id, "west_old_house_", 1, true) ~= nil and i % 2 == 0)
 		s.canopy = if porch then "porch" else "hood"
+	elseif t == "condo" then
+		-- the condominium (owner D45, Builders/Condo): the brick homes' window and door language and a portico; for the
+		-- town's part budget, blind gable ends, sill courses on the upper floors and corner boards
+		s.kind, s.lintel, s.corners, s.winW, s.winH = "brick", true, "boards", 3.0, 4.8
+		s.glow, s.transom, s.canopy, s.columns = true, true, "portico", 2
+		s.ends, s.courses = false, true
 	elseif t == "estate_mansion" then
 		s.kind, s.lintel, s.courses, s.corners, s.canopy = "estate", true, true, "quoins", "portico"
 		s.columns, s.winW, s.winH, s.transom, s.glow = 4, 4.4, 6.4, true, true
@@ -358,7 +365,7 @@ function Facade.windowGrid(
 		local f = faces[fid]
 		-- terraced quay rows hide their side walls: front and back only there
 		local side = not f.alongX
-		if f.len >= 9 and not (side and (pal.timber or f.len < 14)) then
+		if f.len >= 9 and not (side and (pal.timber or f.len < 14 or style.ends == false)) then
 			local bays = math.clamp(math.floor(f.len / 12), 1, 5)
 			if f.len >= 60 then
 				bays = math.clamp(math.floor(f.len / 15), 5, Facade.KNOBS.maxBays)

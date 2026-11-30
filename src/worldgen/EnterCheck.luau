@@ -15,6 +15,8 @@
 -- door. So this fails when a leaf collides, a wall has no opening, a threshold or a step is too tall, a
 -- piece of furniture stands in a doorway, a lintel is lower than a person, or the ground comes up
 -- through the floor (also checked directly, on a 2 st grid).
+-- A building of several storeys (Builders/Condo: the slabs F<k>_Floor) is walked up its stairs: the grid is walked
+-- once a storey (the level of the feet), and a room must be reached on its own storey.
 -- Interface: lot(plan, heightAt) -> { rooms, doors, cells, failures }; run(plans, heightAt) -> the same
 --   summed over the enterable lots, plus `lots`, failures prefixed with the lot id; STEP, HALF, TOP,
 --   CELL, REACH
@@ -53,6 +55,24 @@ function EnterCheck.lot(plan: Spec.BuildPlan, heightAt: (number, number) -> numb
 	end
 	local floorTop = floor.cy + floor.sy / 2
 	local fx0, fx1, _, _, fz0, fz1 = Geometry.aabb(floor :: any)
+	-- a building of several storeys (Builders/Condo): the walk goes up its stairs, and a cell of the grid is walked
+	-- once on each storey (the level of the feet: the highest storey floor they are within 2 st under or over)
+	local tops: { number } = { floorTop }
+	for _, s in p.parts do
+		if string.match(s.name, "^F%d+_Floor$") then
+			table.insert(tops, s.cy + s.sy / 2)
+		end
+	end
+	table.sort(tops)
+	local function levelOf(y: number): number
+		local l = 0
+		for i = 2, #tops do
+			if y >= tops[i] - 2 then
+				l = i - 1
+			end
+		end
+		return l
+	end
 
 	-- what a body at floor level can stand on or run into (ceilings and roofs are out of its reach)
 	local bx0: { number }, bx1: { number } = {}, {}
@@ -66,7 +86,7 @@ function EnterCheck.lot(plan: Spec.BuildPlan, heightAt: (number, number) -> numb
 	for _, s in p.parts do
 		if s.canCollide then
 			local x0, x1, y0, y1, z0, z1 = Geometry.aabb(s :: any)
-			if y0 < floorTop + TOP + 1 then
+			if y0 < tops[#tops] + TOP + 1 then
 				n += 1
 				bx0[n], bx1[n], by0[n], by1[n], bz0[n], bz1[n] = x0, x1, y0, y1, z0, z1
 				for i = math.floor(x0 / BUCKET), math.floor(x1 / BUCKET) do
@@ -175,52 +195,57 @@ function EnterCheck.lot(plan: Spec.BuildPlan, heightAt: (number, number) -> numb
 	end
 
 	-- the walk
-	local feetAt: { number } = table.create(nx * nz, math.huge)
+	local N = nx * nz
+	local feetAt: { number } = table.create(N * #tops, math.huge)
 	local function cellOf(x: number, z: number): (number, number)
 		return math.clamp(math.floor((x - gx0) / CELL), 0, nx - 1), math.clamp(math.floor((z - gz0) / CELL), 0, nz - 1)
 	end
 	local si, sj = cellOf(starts[1].x, starts[1].z)
 	local sk = sj * nx + si + 1
 	local sx, sz = gx0 + (si + 0.5) * CELL, gz0 + (sj + 0.5) * CELL
+	local feet0 = groundAt(sk, sx, sz, heightAt(sx, sz) + 0.5)
+	sk += levelOf(feet0) * N
 	local queue: { number } = { sk }
-	feetAt[sk] = groundAt(sk, sx, sz, heightAt(sx, sz) + 0.5)
-	if blocked(sx, sz, feetAt[sk]) then
+	feetAt[sk] = feet0
+	if blocked(sx, sz, feet0) then
 		table.insert(failures, `the ground in front of {starts[1].name} is not clear`)
 	end
 	local head = 1
 	local DI, DJ = { 1, -1, 0, 0 }, { 0, 0, 1, -1 }
 	while head <= #queue do
-		local k = queue[head]
+		local key = queue[head]
 		head += 1
 		if head % 20000 == 0 then
 			Yield.breathe()
 		end
+		local k = (key - 1) % N + 1
 		local i, j = (k - 1) % nx, (k - 1) // nx
-		local feet = feetAt[k]
+		local feet = feetAt[key]
 		for m = 1, 4 do
 			local ii, jj = i + DI[m], j + DJ[m]
 			if ii >= 0 and ii < nx and jj >= 0 and jj < nz then
 				local kk = jj * nx + ii + 1
-				if feetAt[kk] == math.huge then
-					local x, z = gx0 + (ii + 0.5) * CELL, gz0 + (jj + 0.5) * CELL
-					if inRegion(x, z) then
-						local g = groundAt(kk, x, z, feet)
-						if math.abs(g - feet) <= STEP + 1e-6 and not blocked(x, z, g) then
-							feetAt[kk] = g
-							table.insert(queue, kk)
-						end
+				local x, z = gx0 + (ii + 0.5) * CELL, gz0 + (jj + 0.5) * CELL
+				-- (one storey: a cell walked once is done)
+				if (#tops > 1 or feetAt[kk] == math.huge) and inRegion(x, z) then
+					local g = groundAt(kk, x, z, feet)
+					local kl = kk + levelOf(g) * N
+					if feetAt[kl] == math.huge and math.abs(g - feet) <= STEP + 1e-6 and not blocked(x, z, g) then
+						feetAt[kl] = g
+						table.insert(queue, kl)
 					end
 				end
 			end
 		end
 	end
 
-	local function reached(x: number, z: number, r: number, box: Rect?): boolean
+	local function reached(x: number, z: number, r: number, box: Rect?, level: number?): boolean
+		local base = (level or 0) * N
 		local ci, cj = cellOf(x, z)
 		local span = math.ceil(r / CELL)
 		for j = math.max(cj - span, 0), math.min(cj + span, nz - 1) do
 			for i = math.max(ci - span, 0), math.min(ci + span, nx - 1) do
-				if feetAt[j * nx + i + 1] ~= math.huge then
+				if feetAt[base + j * nx + i + 1] ~= math.huge then
 					local px, pz = gx0 + (i + 0.5) * CELL, gz0 + (j + 0.5) * CELL
 					if
 						(px - x) ^ 2 + (pz - z) ^ 2 <= r * r
@@ -241,7 +266,8 @@ function EnterCheck.lot(plan: Spec.BuildPlan, heightAt: (number, number) -> numb
 		if s.role == "Room" and a.Exterior ~= true then
 			rooms += 1
 			local x0, x1, _, _, z0, z1 = Geometry.aabb(s :: any)
-			if not reached(s.cx, s.cz, EnterCheck.REACH, { x0 = x0, x1 = x1, z0 = z0, z1 = z1 }) then
+			local level = levelOf(s.cy - s.sy / 2 + 0.1)
+			if not reached(s.cx, s.cz, EnterCheck.REACH, { x0 = x0, x1 = x1, z0 = z0, z1 = z1 }, level) then
 				table.insert(failures, `no way from {starts[1].name} into the room {a.RoomId}`)
 			end
 		end

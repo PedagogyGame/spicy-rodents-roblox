@@ -505,6 +505,19 @@ Furnish.RECIPES.chapel = compose(
 	{ kind = "plant", pref = "corner", variant = 1 },
 	{ kind = "picture", pref = "hang", variant = 0 }
 )
+-- The condominium's halls (owner D45, Builders/Condo): the lobby with the residents' mailboxes and a bench, and the
+-- landing of each storey above it (the stairs stand in both, kept clear as fixed pins).
+Furnish.RECIPES.condo_lobby = {
+	{ kind = "mailboxes", pref = "A", req = true },
+	{ kind = "waiting_row", pref = "B", seats = 3 },
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "notice_board", pref = "hang" },
+	{ kind = "picture", pref = "hang", variant = 2 },
+}
+Furnish.RECIPES.landing = {
+	{ kind = "plant", pref = "corner", variant = 1 },
+	{ kind = "picture", pref = "hang", variant = 3 },
+}
 
 export type Finish = { floor: { number }, floorMaterial: string, wall: { number }, skirt: { number } }
 
@@ -548,6 +561,8 @@ Furnish.FINISH = {
 	parlour = fin({ 236, 222, 226 }, "CeramicTiles", { 246, 236, 238 }, { 150, 196, 214 }),
 	foyer = fin({ 208, 200, 182 }, "Marble", { 232, 226, 210 }, { 150, 132, 96 }),
 	chapel = fin({ 140, 104, 74 }, "WoodPlanks", { 218, 212, 196 }),
+	condo_lobby = fin({ 208, 200, 182 }, "Marble", { 232, 224, 206 }, { 118, 90, 68 }),
+	landing = fin({ 150, 112, 78 }, "WoodPlanks", { 230, 222, 204 }),
 	generic = fin({ 170, 164, 150 }, "Concrete", { 226, 222, 210 }),
 } :: { [string]: Finish }
 
@@ -1544,6 +1559,13 @@ export type Info = {
 	-- (Builders/Interior: the home computer's desk in a house that has no study or den)
 	extra: { [string]: { Item } }?,
 	retry: boolean?, -- a piece that does not fit gets its Furnish.RETRY (the fitted-out buildings, Builders/Fitout)
+	-- a building of several storeys (Builders/Condo): which storey this is (its windows: Facade.Win.floor), the
+	-- openings in its floor and in its ceiling (the stairwells: model-local { x0, x1, z0, z1 }; the floor finishes and
+	-- the ceiling are cut round them) and no skirting and no pictures (the part budget)
+	storey: number?,
+	floorHoles: { { number } }?,
+	ceilingHoles: { { number } }?,
+	lean: boolean?,
 }
 export type Plan = {
 	info: Info,
@@ -1634,7 +1656,7 @@ function Furnish.plan(ctx: Spec.LotCtx, info: Info): Plan
 				-- the ceiling
 				if
 					onEdge
-					and w.floor == 1
+					and w.floor == (info.storey or 1)
 					and w.kind == "sash"
 					and w.c - w.w / 2 - 1.6 >= lo
 					and w.c + w.w / 2 + 1.6 <= hi
@@ -1687,6 +1709,16 @@ function Furnish.plan(ctx: Spec.LotCtx, info: Info): Plan
 			table.insert(rooms, room)
 			Yield.breathe() -- (engine bakes: a big room is many flood fills)
 			local recipe = Furnish.RECIPES[r.kind] or Furnish.RECIPES.generic
+			if info.lean then
+				-- (the part budget: no pictures)
+				local kept: { Item } = {}
+				for _, item in recipe do
+					if item.req or item.kind ~= "picture" then
+						table.insert(kept, item)
+					end
+				end
+				recipe = kept
+			end
 			local extra = info.extra and info.extra[r.id]
 			if extra then
 				recipe = Furnish.withExtra(recipe, extra)
@@ -1714,6 +1746,41 @@ function Furnish.hideSpots(plan: Plan): { { id: string, room: string, x: number,
 			end
 		end
 	end
+	return out
+end
+
+-- A rect { x0, x1, z0, z1 } less the holes it meets: the rects that are left (the first the biggest strip). Pure.
+local NO_HOLES: { { number } } = table.freeze({})
+function Furnish.carve(rect: { number }, holes: { { number } }): { { number } }
+	local out = { rect }
+	for _, h in holes do
+		local nextOut = {}
+		for _, r in out do
+			local x0, x1 = math.max(r[1], h[1]), math.min(r[2], h[2])
+			local z0, z1 = math.max(r[3], h[3]), math.min(r[4], h[4])
+			if x1 - x0 <= 1e-3 or z1 - z0 <= 1e-3 then
+				table.insert(nextOut, r)
+			else
+				-- the strips beside the hole along x (the whole depth), then before and after it along z
+				for _, q in
+					{
+						{ r[1], x0, r[3], r[4] },
+						{ x1, r[2], r[3], r[4] },
+						{ x0, x1, r[3], z0 },
+						{ x0, x1, z1, r[4] },
+					}
+				do
+					if q[2] - q[1] > 0.05 and q[4] - q[3] > 0.05 then
+						table.insert(nextOut, q)
+					end
+				end
+			end
+		end
+		out = nextOut
+	end
+	table.sort(out, function(a, b)
+		return (a[2] - a[1]) * (a[4] - a[3]) > (b[2] - b[1]) * (b[4] - b[3])
+	end)
 	return out
 end
 
@@ -1764,23 +1831,26 @@ function Furnish.emit(ctx: Spec.LotCtx, plan: Plan)
 	end
 
 	-- one ceiling over the whole floor, let a little way into the outer walls (a body, a camera and the
-	-- light stay under it)
-	deco(
-		"Ceiling",
-		0,
-		ceilY + 0.15,
-		0,
-		W - 2 * info.thick + 0.1,
-		0.3,
-		D - 2 * info.thick + 0.1,
-		CEIL,
-		"SmoothPlastic",
-		{
-			canCollide = true,
-			canQuery = true,
-			role = "Ceiling",
-		}
-	)
+	-- light stay under it), cut round the stairwells
+	local cw, cd = W - 2 * info.thick + 0.1, D - 2 * info.thick + 0.1
+	for i, r in Furnish.carve({ -cw / 2, cw / 2, -cd / 2, cd / 2 }, info.ceilingHoles or NO_HOLES) do
+		deco(
+			if i == 1 then "Ceiling" else `Ceiling{i}`,
+			(r[1] + r[2]) / 2,
+			ceilY + 0.15,
+			(r[3] + r[4]) / 2,
+			r[2] - r[1],
+			0.3,
+			r[4] - r[3],
+			CEIL,
+			"SmoothPlastic",
+			{
+				canCollide = true,
+				canQuery = true,
+				role = "Ceiling",
+			}
+		)
+	end
 
 	-- a strip on wall k of a room: `a0..a1` along it, `b0..b1` above the floor, standing `depth` into the room
 	local function strip(
@@ -1815,8 +1885,20 @@ function Furnish.emit(ctx: Spec.LotCtx, plan: Plan)
 		local finish = Furnish.FINISH[room.kind] or Furnish.FINISH.generic
 		local rw, rd = room.x1 - room.x0, room.z1 - room.z0
 		local cx, cz = (room.x0 + room.x1) / 2, (room.z0 + room.z1) / 2
-		-- floor finish: drawn 0.05 over the structural floor a body stands on
-		deco("Finish_" .. room.id, cx, y0 + 0.025, cz, rw, 0.05, rd, finish.floor, finish.floorMaterial)
+		-- floor finish: drawn 0.05 over the structural floor a body stands on (round a stairwell)
+		for i, r in Furnish.carve({ room.x0, room.x1, room.z0, room.z1 }, info.floorHoles or NO_HOLES) do
+			deco(
+				if i == 1 then "Finish_" .. room.id else `Finish_{room.id}_{i}`,
+				(r[1] + r[2]) / 2,
+				y0 + 0.025,
+				(r[3] + r[4]) / 2,
+				r[2] - r[1],
+				0.05,
+				r[4] - r[3],
+				finish.floor,
+				finish.floorMaterial
+			)
+		end
 
 		-- wall lining and skirting, split round the doors
 		for k = 1, 4 do
@@ -1839,7 +1921,7 @@ function Furnish.emit(ctx: Spec.LotCtx, plan: Plan)
 				if a1 - a0 > 0.05 then
 					n += 1
 					strip(room, k, `Liner_{room.id}_{k}_{n}`, a0, a1, 0, info.ceiling, 0, 0.06, finish.wall, "Plaster")
-					if knobs.skirting then
+					if knobs.skirting and not info.lean then
 						strip(room, k, `Skirt_{room.id}_{k}_{n}`, a0, a1, 0, 0.5, 0.03, 0.14, finish.skirt)
 					end
 				end

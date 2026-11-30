@@ -385,7 +385,7 @@ local function compile(o: Opts, outDir: string, writeReport: boolean)
 	end
 
 	-- count comparisons against the specs and the task targets
-	compare("lots (90 core + 153 districts)", 243, #lots)
+	compare("lots (90 core + 153 districts + the D45 condominium)", 244, #lots)
 	local coreCount = 0
 	for _, lot in lots do
 		if lot.src and lotTypes then

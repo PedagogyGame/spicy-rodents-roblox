@@ -88,6 +88,7 @@ FarTown.GABLE = table.freeze({
 	house = true,
 	guesthouse = true,
 	estate_mansion = true,
+	condo = true,
 	cottage = true,
 	farmhouse = true,
 	barn = true,

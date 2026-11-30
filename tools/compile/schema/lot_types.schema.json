@@ -92,6 +92,7 @@
         "builder": {
           "enum": [
             "Building",
+            "Condo",
             "House",
             "Hospital",
             "PoliceStation",

@@ -76,8 +76,9 @@ return function(t)
 		-- cars stand on the drawn asphalt), and the street lamps beside them stand on that surface; and again
 		-- the same day: the radio mast and the cell tower are a mast and a pole (Builders/Fixtures), so
 		-- the far skyline's two towers are slim; re-pinned 2026-11-18: the hollow log lot is an invisible marker
-		-- (Server/World/HollowShell draws the log), so its far massing box is its sunk foundation only
-		t.eq(Bake.fnv(table.concat(sky, "\n")), "a37e207bd7c39d91", "Skyline or lamps moved: re-pin only on purpose")
+		-- (Server/World/HollowShell draws the log), so its far massing box is its sunk foundation only; re-pinned
+		-- 2026-11-30: the condominium's far massing box (owner D45, Builders/Condo; no lamp moved)
+		t.eq(Bake.fnv(table.concat(sky, "\n")), "07d297c7c7af01b9", "Skyline or lamps moved: re-pin only on purpose")
 		-- re-pinned 2026-11-11: the police station stands on a level site (World/Height.SITES), which
 		-- flattened the one segment of its slab road that tilted (rd_114_police_slab Seg003)
 		-- re-pinned 2026-11-21: the trees' leaf sprays are baked leaf green, not the importer's grey (owner: "make sure
@@ -115,15 +116,19 @@ return function(t)
 		-- 1267 since 2026-11-30 (owner D44, Builders/Fitout): every building without an inside became an enterable
 		-- shell (floor, walls with the street door's opening, a flat roof slab or its gable), the three FRB homes'
 		-- bathrooms added partitions, and the storage units' slab road was levelled with their site
-		t.eq(#lines, 1267, "collidable massing parts")
+		-- 1319 since 2026-11-30 (owner D45): the condominium's shell (walls, roof plates, the upper storeys' slabs and the
+		-- stairs' treads, Builders/Condo); nothing else moved
+		t.eq(#lines, 1319, "collidable massing parts")
 		-- re-pinned 2026-11-11: 16 front door leaves moved up to the ground on their lot's uphill side
 		-- (Building.door; they stood 0.3 to 3.6 st under the grass), and the 37 leaves above left the
 		-- list. Nothing else moved.
 		-- re-pinned 2026-11-18: the hollow log lot's greybox left the list (it no longer collides)
-		t.eq(Bake.fnv(table.concat(lines, "\n")), "0b6043171926f6bd", "massing moved: re-pin only on purpose")
+		-- re-pinned 2026-11-30: the condominium's lines added (owner D45); without them the hash is as it was
+		t.eq(Bake.fnv(table.concat(lines, "\n")), "10d20f9d6f8dfe13", "massing moved: re-pin only on purpose")
+		-- re-pinned 2026-11-30: the condominium (owner D45) starts with its Floor too
 		t.eq(
 			Bake.fnv(table.concat(firsts, "\n")),
-			"ff8c93722f915e00",
+			"5a1bc6b0a6517082",
 			"a lot's first part changed (D44: a fitted-out shell starts with its Floor)"
 		)
 	end)

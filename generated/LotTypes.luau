@@ -151,6 +151,31 @@ return {
 			lod = "Disabled",
 			streaming = "Default",
 		},
+		condo = {
+			builder = "Condo",
+			category = "building",
+			door = true,
+			heightU = 21,
+			lod = "SLIM",
+			paramSchema = {
+				["type"] = "object",
+				additionalProperties = false,
+				properties = {
+					eaveU = { ["type"] = "number", maximum = 40, minimum = 0.5, ["x-unit"] = "u" },
+					peakU = { ["type"] = "number", maximum = 50, minimum = 0.5, ["x-unit"] = "u" },
+					ridge = {
+						enum = { "x", "z" },
+					},
+					roof = {
+						enum = { "gable", "flat" },
+					},
+					sign = { ["type"] = "string", maxLength = 24, minLength = 1 },
+				},
+			},
+			roof = "gable",
+			skyline = "box",
+			streaming = "Atomic",
+		},
 		detail = { builder = "Prop", category = "prop", heightU = 1.2, lod = "Disabled", streaming = "Default" },
 		district_ground = {
 			builder = "Plate",

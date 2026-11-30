@@ -36,7 +36,8 @@
     },
     "src": {
       "type": "string",
-      "pattern": "^v5\\.4 L\\d+"
+      "pattern": "^(v5\\.4 L\\d+|owner D\\d+)",
+      "description": "the v5.4 line a lot was read off, or the owner decision that added it (docs/spec/BRIEF_ADDENDUM.md)"
     },
     "u": {
       "type": "number",
