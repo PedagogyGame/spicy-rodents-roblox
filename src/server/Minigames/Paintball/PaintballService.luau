@@ -1936,7 +1936,17 @@ function PaintballService.new(ctx: ServerGame.Ctx, deps: Deps?): Service
 		end
 		local left = clockText((tonumber(g.endsAt) or 0) - ctx.stamp())
 		local state = matchState()
-		local rulesLine = if state then `\n{Contract.setupLine(state.setup)}` else ""
+		local rulesLine = ""
+		if state then
+			-- the match's rules in short lines (the monitor's text is scaled to its longest line: the HUD's one
+			-- long line would shrink the score and the clock to a fifth)
+			local u = state.setup
+			local hits = `{u.hitsToOut} {if u.hitsToOut == 1 then "HIT" else "HITS"} OUT`
+			local to = if u.scoreTarget > 0 then `\nFIRST TO {u.scoreTarget} TAGS` else ""
+			rulesLine = `\n{hits} · {u.teamSize}v{u.teamSize} · {clockText(u.matchSecs)}`
+				.. `\nRESPAWN {u.respawnSecs}s · SAFE {u.protectSecs}s`
+				.. `\nFRIENDLY FIRE {if u.friendlyFire then "ON" else "OFF"}{to}`
+		end
 		return `{line}\n{if g.phase == "briefing" then "STARTS IN " else ""}{left}{rulesLine}`
 	end
 

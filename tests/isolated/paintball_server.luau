@@ -926,7 +926,19 @@ return function(t)
 				t.truthy(string.find(shown(), "ORANGE 0  -  0 TEAL", 1, true), shown())
 				t.truthy(string.find(shown(), "\n7:5%d\n"), "eight minutes on the clock, counting down: " .. shown())
 				-- and under it the match's rules (owner D46), for the lobby to read
-				t.truthy(string.find(shown(), "to tag out", 1, true), shown())
+				t.truthy(
+					string.find(
+						shown(),
+						"\n1 HIT OUT · 4v4 · 8:00\nRESPAWN 4s · SAFE 2s\nFRIENDLY FIRE OFF",
+						1,
+						true
+					),
+					shown()
+				)
+				-- in short lines: none much wider than the score's, which the monitor's text is scaled to
+				for _, row in string.split(shown(), "\n") do
+					t.truthy(utf8.len(row) :: number <= 24, `"{row}" is short`)
+				end
 				t.truthy((kit.service:debug("tag", bea.seat, ada.seat)))
 				kit.run(1.1)
 				t.truthy(string.find(shown(), "ORANGE 0  -  1 TEAL", 1, true), shown())

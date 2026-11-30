@@ -143,7 +143,8 @@
 --                records; the reload rattle of your own from your prediction and of every other slot
 --                from the rising edge of BIT.reload in the snapshots (the server sends
 --                "paintball_reload" to the reloader alone); "paintball_tag": the hit marker and hit
---                sound when `by` is you, the louder one when `id` is you.
+--                sound when `by` is you, the louder one when `id` is you; "paintball_hit" (a hit short of
+--                the match's hitsToOut, owner D46) the same, softer, and a segment of your hits on the HUD.
 --   HUD          five pips, the reload, the clock counted down from view.game.endsAt, both scores
 --                (from "paintball_tag" as they come, put right by "state"), the tagged-out and
 --                protection timers, "safe" while you stand in your own spawn room, the controls card
