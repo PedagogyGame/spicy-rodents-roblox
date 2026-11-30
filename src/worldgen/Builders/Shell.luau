@@ -546,7 +546,8 @@ function Shell.build(ctx: Spec.LotCtx, L: Layout): Built
 	for _, d in L.doors do
 		table.insert(doors, { id = d.id, a = d.a, b = d.b, at = { d.x, d.z } })
 	end
-	for _, d in L.links or {} do
+	local NO_LINKS: { Door } = {}
+	for _, d in L.links or NO_LINKS do
 		table.insert(doors, { id = d.id, a = d.a, b = d.b, at = { d.x, d.z } })
 	end
 	local extras = {}

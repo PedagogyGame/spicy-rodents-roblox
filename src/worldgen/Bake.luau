@@ -392,9 +392,10 @@ function Bake.interiors(plans: { Plan.BuildPlan }, lots: { Plan.Lot }, factory: 
 				if S > 1 then
 					local seat, ft, H =
 						p.attributes.SeatY :: number, p.attributes.FloorTop :: number, p.attributes.StoreyH :: number
+					local y0 = seat + ft + (k - 1) * H
 					attributes.Storey = k
-					attributes.Y0 = seat + ft + (k - 1) * H
-					attributes.Y1 = attributes.Y0 + H
+					attributes.Y0 = y0
+					attributes.Y1 = y0 + H
 				end
 				local model = Greybox.build({
 					kind = "interior",
