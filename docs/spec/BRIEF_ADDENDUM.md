@@ -195,3 +195,9 @@ Attached: a gametemplate.org UE5 PCG building file (26-level courtyard live-work
 Owner, verbatim: "improve the handling of all vehicles, including police drone, improve ambulence and hospital scenes, and make the paintball matches have adjustable rules. as well as use the attached file to combine with the other paintball building, build connecting walkways every other floor, connecting the two buildings toghther and making a larger paintball game, also improve the npc charcters graphics in that game and slow the movement by 5% and take 5 hits to be killed and respawn"
 
 Attached file: a gametemplate.org UE5 PCG building (10-level T-shape "combi cellular" office, 46.08 x 25.6 m, 50.6 m tall, 194 spaces, 2 stair cores). It is the second paintball building: joined to the WBLW Channel 7 TV station by walkways on every other floor into one larger arena. Defaults from this decision: 5 hits takes a player out (then respawn); paintball movement 5% slower than before; the match rules are adjustable.
+
+## D47 (2026-12-10): roomier squirrel nests
+
+Owner, verbatim: "fix the squirrel's abodes inside the trees" and, asked what is wrong: "the squirrel nearly gets stuck inside some of the nests, make the nests unrealistically 15% bigger, once inside, that shoould fix it, too hard to turn around maneuaver and see, as it is"
+
+The squirrel's spaces inside the trees (the hollow trees' insides, and any enclosed nook or hangout the squirrel goes into) are made 15% bigger inside than now, even where that is more than the trunk could really hold, so the squirrel can turn round, move and see. Being bigger inside than the bark outside is allowed; nothing inside may show through the bark.
