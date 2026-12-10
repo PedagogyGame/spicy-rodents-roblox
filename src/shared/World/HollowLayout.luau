@@ -12,7 +12,21 @@
 -- THE TREE-LOCAL FRAME: a point is [bearing, radius, height]: bearing in degrees clockwise from +z seen from above
 -- (x = sin, z = cos), radius from the trunk route's own axis at that height, height above the trunk's foot. The bark
 -- is the harvested trunk's visual radius (Builders/Trees and the Blender trees: r(1 - 0.48 t), giants
--- max(0.45 u, r/0.95 - 1.05 u t)); a cavity keeps C.wall of it.
+-- max(0.45 u, r/0.95 - 1.05 u t)).
+--
+-- ROOMIER THAN THE TRUNK (owner D47: "the squirrel nearly gets stuck inside some of the nests, make the nests
+-- unrealistically 15% bigger, once inside ... too hard to turn around maneuaver and see"). The inside of every tree
+-- is C.roomy times what its bark alone could hold (HollowLayout.barkWall: the closed ring of staves whose corners stay
+-- inside the bark's flats): the wall's radius, the chambers' height, the doors, the holes, the ledges and the headroom
+-- over them, the camera's room. That wall stands past the bark, so there the staves are the tree's outside: they stand
+-- clear of the bark all round (C.swellClear; a stave half in and half out of the bark would show in patches) and wear
+-- the tree's bark outward (Server/World/HollowShell). A tall hollow's wall stops at its roof, and the roof is a collar
+-- out over the staves' ends; a one-chamber tree's wall is one straight lean from its floor back into the bark
+-- C.swellTaper studs over its roof (its staves are single boards), wide enough at the roof. So the trunk swells a
+-- little round its hollow, as old hollow trees do, and nothing of the inside shows: the outside is the bark or, where
+-- the wall stands past it, the wall (HollowLayout.wall: its skin). The body keeps C.bodyClear from every piece beside
+-- it and C.headClear over it, the turning room C.turn round its middle where it stops, and every hole it goes through
+-- is at least half as wide again as it is (C.stave.doorWide, C.stave.window).
 --
 -- THE KINDS (`variant`; every one entered on foot through a knothole at the ground, mouth "ground", any facing into
 -- it, never with E: the ball return's run-through style, so a squirrel chased across a lawn dives in without
@@ -65,14 +79,18 @@
 --   HollowLayout.flight(harvest, from, vel, target, opts?) -> (t?, d)   where a hop or leap from `from` lands on route
 --                                    `target` by the motor's air-catch rule (C.flight), or nil
 --   HollowLayout.rngOf(text) -> () -> [0, 1)   the seeded stream a hollow's shape is drawn from
+--   HollowLayout.barkWall(trunk, h) -> (n, inner(h))   the staves the bark alone holds (n round, from height h)
+--   HollowLayout.wall(trunk, floor, roof, cone) -> Wall   the wall a hollow has (owner D47: C.roomy times that)
+--   HollowLayout.hollowWall(trunk, hollow) -> Wall   a compiled hollow tree's
 -- A Hollow (compiled): id, tier, variant, tree, trunk (route id; nil for the log), space, claimable, x, y, z (the
 --   trunk's foot; the log's middle on the ground), routes { id } (its enclosed runs), perches { id } (its short
 --   branches outside: open routes of kind branch, not in the hollow), mouths { Mouth } (a Mouth's depth and hop as the
 --   route's; perch: the branch a hop out of it lands on), chambers { Chamber } (where nuts are stored: a route and t),
---   cavities { Cavity } (each a vertical cylinder: x, z, radius, bottom, top; the log's is along its axis: a, b,
---   radius), meter { capacity, ownAt }, parts { Piece } (the shell the server builds: Piece = role, shape "Block" |
---   "Cylinder" | "Ball", p {x, y, z} centre, xv / yv the frame's right and up (unit), size {x, y, z}, tone? -1..1 a
---   shade either side of the role's colour), view? { {x, z, radius, bottom, top} } (a tree's: where the camera may be,
+--   cavities { Cavity } (each a vertical cylinder: x, z, radius, bottom, top, outer: its tree's outside, bark: its
+--   bark's least radius; the log's is along its axis: a, b, radius), meter { capacity, ownAt }, parts { Piece } (the
+--   shell the server builds: Piece = role, shape "Block" | "Cylinder" | "Ball", p {x, y, z} centre, xv / yv the
+--   frame's right and up (unit), size {x, y, z}, tone? -1..1 a shade either side of the role's colour, skin? past the
+--   bark, the tree's outside), view? { {x, z, radius, bottom, top} } (a tree's: where the camera may be,
 --   slices up its cavities round the trunk's own axis, inside its staves).
 
 local Curve = require("../Routes/Curve")
@@ -82,24 +100,40 @@ local HollowLayout = {}
 
 HollowLayout.C = {
 	spu = 2.5, -- studs per HTML unit (Config/Units; data/hollows.json keeps the design's x, z in HTML units)
-	wall = 0.45, -- studs of bark kept round a cavity
+	-- (owner D47) the inside of a tree, every length of it, over what its bark alone holds (the lengths below that
+	-- are the inside's own are their D33 values times this)
+	roomy = 1.15,
+	swellClear = 0.1, -- studs: where the wall stands past the bark, its staves' outer faces stand this far past it
+	swellTaper = 8, -- studs over the roof within which a one-chamber tree's wall leans back into the bark
+	floorReach = 1.3, -- the ground a floor sits on is sampled out to this many times the bark at the foot (the wall)
 	holeOut = 1.5, -- studs from the bark's outside to the ground hole's mouth point (the walk-in must not reach the
 	-- outside trunk first: Motion.C.walkInReach less Enclosure.C.reach is 3.8 from the axis of a 2.95 stud trunk)
 	holeMin = 4.4, -- studs: never nearer the axis than this
-	floorLift = 0.3, -- studs: a floor's top above the highest ground under its cavity (and a lawn's grass plate)
-	room = 2.8, -- studs: a chamber's height from its floor to its roof
+	floorLift = 0.3, -- studs: a floor's top above the highest ground under its wall (and a lawn's grass plate)
+	wall = 0.45, -- studs a planning ring keeps inside the wall's outside (Wall.trunk's bark)
+	room = 3.22, -- studs: a chamber's height from its floor to its roof (2.8 x roomy)
 	liner = 0.25, -- studs: the thickness of a liner board
 	tier = 6, -- studs: the height of one ring of liner boards up a shaft or the spiral
 	ringMin = 9, -- boards in a ring (more on a wide cavity: one each C.ringArc studs of the circumference)
 	ringArc = 2.2,
 	gap = 1.9, -- studs: the chord a passage cuts through a ring (the body is 1.6 wide)
-	shaftIn = 0.4, -- studs: a climb's line inside its cavity's wall (the belly's edges stay off the curved wall, and
+	shaftIn = 0.46, -- studs: a climb's line inside its cavity's wall (the belly's edges stay off the curved wall, and
 	-- off a ring centred on the leaning axis half a tier away)
+	-- THE BODY'S ROOM (owner D47; the body: Enclosure.BODY, 1.6 wide and 1.7 high)
+	bodyClear = 0.3, -- studs every piece keeps beside the body's box (more than the box's own 0.05)
+	headClear = 0.25, -- and over it (the box is the section's 1.8 headroom: 0.4 over the body's own 1.7 in all)
+	turn = 1.35, -- studs: where the body stops (a chamber, a dead end, a ledge), nothing comes nearer its middle (a
+	-- level disc half as wide again as the body, and a margin: room to turn round; narrower as low as the body's
+	-- rounded underside is, Actors/RigSpec's capsule)
+	cavityIn = 0.1, -- studs a cavity's radius reaches past the wall's nearest face (into the staves)
+	withinPad = 0.6, -- studs past its cavity a body is still in a hollow (layout.within)
+	withinBark = 0.3, -- but never further past the bark's least along it (a body climbing the trunk outside is drawn
+	-- 0.7 out from the bark, and over the wall where it swells past it)
 	boughOut = 0.6, -- studs past the bark where a bough's link is taken (its route comes out of the trunk's axis)
 	treadStep = 30, -- degrees of the spiral per tread
 	treadDrop = 0.08, -- studs: a tread's top under the run's line
 	treadLength = 0.92, -- of the chord between its ends
-	shelfMax = 2.3, -- studs: the most a round shelf under the winding climb is across
+	shelfMax = 2.645, -- studs: the most a round shelf under the winding climb is across
 	shelfDeep = { 1.0, 1.4 }, -- its thickness under its top, in the board's 0.3 (seeded)
 	post = 0.55, -- studs: the spiral's heartwood post's clearance inside the ramp's inner edge
 	shelf = 1.5, -- studs: a hideout shelf's length across the shaft
@@ -110,6 +144,8 @@ HollowLayout.C = {
 	logThreshold = 1.2,
 	logOpen = 1.0, -- studs: a body nearer an open end of the log than this is in its opening, seen (not in the cavity)
 	cameraIn = 0.3, -- studs: the tunnel camera kept this far inside a cavity's wall (the liner boards stand outside it)
+	eyeIn = 0.15, -- studs: and this far inside the bark's flats (a wall past the bark: the eye must not see the bark
+	-- mesh from outside it)
 	viewSlice = 2, -- studs: the height of a slice of where the camera may be (a hollow's `view`)
 	-- the bark mesh has 14 flats (Builders/Trees, the Blender trees): between its corners it is this much of the
 	-- nominal radius; every corner of the shell stays C.barkClear inside that at its height, lean included
@@ -117,23 +153,24 @@ HollowLayout.C = {
 	barkClear = 0.08,
 	-- THE WINDING CLIMB (spiral)
 	nodeArc = 1.0, -- studs between the climb's points
-	laneClear = 0.2, -- studs between the body's side (Enclosure.BODY width / 2) and the liner boards
+	laneClear = 0.55, -- studs between the body's side (Enclosure.BODY width / 2) and the liner boards (C.turn round
+	-- its middle: a ledge has room to turn round on)
 	maxSlope = 0.5, -- the steepest the climb rises, studs per stud along it (27 degrees: the old spiral's 0.48)
 	minSlope = 0.2, -- and the shallowest, off the ledges
 	slopeSwing = 0.45, -- the pitch swings this fraction either side of the authored mean
 	crossRise = 0.7, -- studs the root across the hollow rises, all in its middle part (level where it turns at each
 	-- end); half a turn either side of it the climb is at its steepest, so the runs over and under it clear it
 	rootRadius = 0.45, -- studs: the root's thickness (a log under the run, its top C.ledgeDrop under the line)
-	passGap = 2.4, -- studs (level) within which one turn of the climb passes over another: a body's half and a ledge
-	passRise = 2.5, -- and the height it must clear it by there: the headroom, a ledge and its drop, and a margin
-	crossFoot = 1.5, -- studs of level ledge at each end of a root across
-	ledgeWide = 0.35, -- studs further in a chamber's ledge reaches
+	passGap = 2.76, -- studs (level) within which one turn of the climb passes over another: a body's half and a ledge
+	passRise = 2.875, -- and the height it must clear it by there: the headroom, a ledge and its drop, and a margin
+	crossFoot = 1.725, -- studs of level ledge at each end of a root across
+	ledgeWide = 0.4, -- studs further in a chamber's ledge reaches
 	ledgeDrop = 0.15, -- studs: a ledge's or a root's top under the winding climb's line (a board laid straight under
 	-- a run that turns and rises pokes up at its corners by the turn's angle times the rise)
 	crossBow = 3.0, -- the S across: its end tangents this many lane radii long (turns of about 0.75 lane radii)
-	landingArc = { 4.5, 6.5 }, -- studs of flat ledge at a chamber (a seeded length between)
-	ledgeArc = { 2.4, 3.4 }, -- and at a ledge without one
-	holeClear = 3.0, -- studs along the climb between a hole and a ledge or the root across
+	landingArc = { 5.175, 7.475 }, -- studs of flat ledge at a chamber (a seeded length between)
+	ledgeArc = { 2.76, 3.91 }, -- and at a ledge without one
+	holeClear = 3.45, -- studs along the climb between a hole and a ledge or the root across
 	burlRoom = 0.4, -- studs between the body's side and the wall a knot needs to bulge into
 	burlGap = 0.15, -- studs left between a knot and the body's side
 	burlMax = 1.9, -- studs: a knot's largest diameter
@@ -149,13 +186,15 @@ HollowLayout.C = {
 		jitter = 0.06, -- studs: the most a stave stands in from the ring
 		bend = 0.2, -- studs: the most the trunk's axis strays from a straight board up it
 		streak = 0.18, -- the share of staves that are a dark streak
-		door = 2.1, -- studs over the floor the ground hole's opening reaches (the body's section and a margin)
-		doorWide = 2.4, -- studs: the chord it keeps clear at the staves (the body is 1.6 wide; the run in is not
+		door = 2.415, -- studs over the floor the ground hole's opening reaches (the body's section and a margin)
+		doorWide = 2.76, -- studs: the chord it keeps clear at the staves (the body is 1.6 wide; the run in is not
 		-- square to a leaning wall)
-		window = 1.8, -- studs: the chord of a hole's opening up the trunk at the staves
-		sill = -0.15, -- studs over the climb's line at the hole: the opening's bottom
-		head = 1.95, -- and its top (the oval on the bark is 2 studs tall, its middle 0.85 over the line)
+		window = 2.4, -- studs: the chord a hole's opening up the trunk keeps clear inside its lining (the body's width
+		-- and a half)
+		sill = -0.1725, -- studs over the climb's line at the hole: the opening's bottom
+		head = 2.2425, -- and its top (the oval on the bark is 2.3 studs tall, its middle 0.98 over the line)
 		rim = 0.25, -- studs: the thickness of a hole's lining back to the bark
+		overcut = 0.15, -- studs the staves are cut past a hole's sill and lintel (a leaning board's end is not level)
 		lip = 0.12, -- studs the lining stands proud of the staves
 	},
 	-- GETTING OUT ABOVE THE GROUND
@@ -195,6 +234,7 @@ export type Piece = {
 	yv: { number },
 	size: { number },
 	tone: number?,
+	skin: boolean?, -- a stave (or a roof's collar) past the bark: the tree's outside there (it wears the bark outward)
 }
 export type Mouth = {
 	route: number,
@@ -227,6 +267,8 @@ export type Cavity = {
 	radius: number,
 	bottom: number,
 	top: number,
+	outer: number?, -- a tree's: the least radius of its outside (the bark, or the wall past it) along the cavity
+	bark: number?, -- and of its bark (past it a body is out on the trunk, climbing it, even where the wall swells)
 	a: { number }?,
 	b: { number }?,
 }
@@ -729,6 +771,113 @@ local function chamberAt(list: { Chamber }, design: any, route: number, t: numbe
 	})
 end
 
+-- a board of its share's width (lap included) in a ring of n at inner radius r: its outer corners at (r + thick) times
+-- this
+local function cornerOf(n: number): number
+	local k = math.tan(math.pi / n) * (1 + C.stave.lap)
+	return math.sqrt(1 + k * k)
+end
+
+-- The staves the bark alone holds: their inner radius at a height (their faces' distance from the axis) with their
+-- outer corners C.barkClear inside the bark's flats, and how many go round from height h0 (pure).
+function HollowLayout.barkWall(tr: Trunk, h0: number): (number, (h: number) -> number)
+	local S = C.stave
+	local function innerAt(n: number, h: number): number
+		return (tr.bark(h) * C.barkFace - C.barkClear - 0.02) / cornerOf(n) - S.thick
+	end
+	local n = math.max(S.minN, math.ceil(2 * math.pi * innerAt(S.minN, h0) / S.width))
+	return n, function(h: number): number
+		return innerAt(n, h)
+	end
+end
+
+-- A hollow's wall (owner D47): as many staves round as the bark alone holds (barkWall from the floor), their inner
+-- faces C.roomy times as far out and their outer faces C.swellClear past the bark (C.stave.jitter allowed), from a hair
+-- under the floor's top (bottom: over a lawn's grass plate) up to the roof (top: there the roof covers them out to the
+-- outside, a collar round the trunk). A `cone` (a one-chamber tree: its staves are single boards) leans back into the
+-- bark instead: one straight lean from the bottom to the bark C.swellTaper over the roof (top), as far out at every
+-- height up to the roof.
+-- `trunk` is the tree with its outside where the wall stands past the bark: the bark at each height that holds the
+-- staves as barkWall's bark holds its own (every other piece's outside is measured against it).
+export type Wall = {
+	n: number,
+	bottom: number,
+	roof: number,
+	top: number,
+	cone: boolean,
+	inner: (h: number) -> number, -- the staves' inner radius (a stave stands in up to C.stave.jitter)
+	skin: (h: number) -> number, -- the tree's outside: the bark, or the staves' outer corners past it (bottom to top)
+	trunk: Trunk,
+}
+function HollowLayout.wall(tr: Trunk, floor: number, roof: number, cone: boolean): Wall
+	local S = C.stave
+	local n, barkIn = HollowLayout.barkWall(tr, floor)
+	-- (the staves stand on the floor's edge, over a lawn's grass plate)
+	local bottom = floor - 0.05
+	local top = if cone then roof + C.swellTaper else roof
+	local function need(h: number): number
+		return math.max(C.roomy * barkIn(h) + S.jitter, tr.bark(h) + C.swellClear + S.jitter - S.thick)
+	end
+	local inner = need
+	if cone then
+		-- the lean from `bottom` to the bark at `top` that is far enough out at every height up to the roof
+		local tip = barkIn(top)
+		local at = need(bottom)
+		for k = 0, 24 do
+			local h = bottom + (roof - bottom) * k / 24
+			at = math.max(at, tip + (need(h) - tip) * (top - bottom) / (top - h))
+		end
+		inner = function(h: number): number
+			if h >= top then
+				return barkIn(h)
+			end
+			return at + (tip - at) * math.clamp((h - bottom) / (top - bottom), 0, 1)
+		end
+	end
+	-- the staves' outer corners at a height (a cone's single boards are as wide as their share at the bottom)
+	local k = math.tan(math.pi / n) * (1 + S.lap)
+	local function corners(h: number): number
+		local wide = if cone then inner(bottom) else inner(h)
+		return math.sqrt((inner(h) + S.thick) ^ 2 + ((wide + S.thick) * k) ^ 2)
+	end
+	local swollen = table.clone(tr)
+	swollen.bark = function(h: number): number
+		return math.max(tr.bark(h), (corners(h) + C.barkClear + 0.02) / C.barkFace)
+	end
+	return {
+		n = n,
+		bottom = bottom,
+		roof = roof,
+		top = top,
+		cone = cone,
+		inner = inner,
+		skin = function(h: number): number
+			return if h < bottom or h > top then tr.bark(h) else math.max(tr.bark(h), corners(h))
+		end,
+		trunk = swollen,
+	}
+end
+
+-- The wall a compiled hollow tree was built with (its trunk's frame `tr`): from its cavities' floor to their roof, a
+-- cone for a one-chamber tree.
+function HollowLayout.hollowWall(tr: Trunk, h: Hollow): Wall
+	local lo, hi = math.huge, -math.huge
+	for _, c in h.cavities do
+		lo, hi = math.min(lo, c.bottom), math.max(hi, c.top)
+	end
+	return HollowLayout.wall(tr, lo - tr.foot.y, hi - tr.foot.y, h.variant == "knothole")
+end
+
+-- the least of f over heights h0 to h1 (sampled each quarter stud)
+local function least(f: (h: number) -> number, h0: number, h1: number): number
+	local m = math.huge
+	local k = math.max(1, math.ceil((h1 - h0) / 0.25))
+	for i = 0, k do
+		m = math.min(m, f(h0 + (h1 - h0) * i / k))
+	end
+	return m
+end
+
 type Build = {
 	rand: () -> number,
 	harvest: Harvest,
@@ -737,7 +886,11 @@ type Build = {
 	hollow: Hollow,
 	base: number,
 	routes: { any },
-	wallIn: ((h: number) -> number)?, -- the staves' inner radius at a height (wallOf), once the floor is known
+	-- once the floor is known (holeRun): the wall (HollowLayout.wall), its staves' inner radius at a height, and the
+	-- points where the body stops (where the knots leave it C.turn to turn round)
+	wall: Wall?,
+	wallIn: ((h: number) -> number)?,
+	stops: { { number } },
 }
 
 -- The highest ground under a disc of `radius` round the trunk's foot and at the hole: the floor sits on it.
@@ -753,20 +906,34 @@ local function floorHeight(b: Build, radius: number, hole: { number }): number
 	return best - tr.foot.y + C.floorLift
 end
 
-local function cavityOf(tr: Trunk, radius: number, h0: number, h1: number): Cavity
+-- a cavity from h0 to h1 (tree-local) round the trunk's axis at its middle: C.cavityIn past the wall's nearest face,
+-- and the least of the tree's outside and of its bark along it
+local function cavityOf(b: Build, h0: number, h1: number): Cavity
+	local tr, w = b.trunk, b.wall :: Wall
 	local x, _, z = tr.axisAt((h0 + h1) / 2)
-	return { x = r4(x), z = r4(z), radius = r4(radius), bottom = r4(tr.foot.y + h0), top = r4(tr.foot.y + h1) }
+	return {
+		x = r4(x),
+		z = r4(z),
+		radius = r4(least(w.inner, h0, h1) - C.stave.jitter + C.cavityIn),
+		bottom = r4(tr.foot.y + h0),
+		top = r4(tr.foot.y + h1),
+		outer = r4(least(w.skin, h0, h1)),
+		bark = r4(least(tr.bark, h0, h1)),
+	}
 end
 
--- the ground hole: its mouth point on the ground outside the bark, then in to the cavity's floor
-local function holeRun(b: Build, bearing: number): ({ { number } }, number, number)
+-- the ground hole: its mouth point on the ground outside the bark, then in to the cavity's floor (through the wall);
+-- the wall (HollowLayout.wall: to `roof`, a cone to a chamber's height when there is none) laid out from the floor
+local function holeRun(b: Build, bearing: number, roof: number?): ({ { number } }, number)
 	local tr = b.trunk
 	local holeR = math.max(C.holeMin, tr.bark(0) + C.holeOut)
 	local hole = tr.toWorld(bearing, holeR, 0)
 	hole[2] = b.heightAt(hole[1], hole[3])
-	local floorH = floorHeight(b, tr.bark(0), hole)
-	local rc0 = tr.bark(floorH + C.room) - C.wall
-	return { hole, tr.toWorld(bearing, rc0 + 0.3, floorH) }, floorH, rc0
+	-- (the ground under the wall, out past the bark)
+	local floorH = floorHeight(b, tr.bark(0) * C.floorReach, hole)
+	local w = HollowLayout.wall(tr, floorH, roof or floorH + C.room, roof == nil)
+	b.wall, b.wallIn = w, w.inner
+	return { hole, tr.toWorld(bearing, w.inner(floorH) + 0.3, floorH) }, floorH
 end
 
 -- The rings of liner boards from h0 to h1 (tree-local heights): each tier C.tier high (a short last one joins the
@@ -817,27 +984,56 @@ local function ringNear(rings: { Tier }, h: number): number
 	return rc
 end
 
-local function caps(b: Build, floorH: number, rcFloor: number, roofH: number, rcRoof: number)
-	local tr = b.trunk
-	local fx, _, fz = tr.axisAt(floorH)
-	disc(b.hollow.parts, "floor", fx, fz, rcFloor, tr.foot.y + floorH, 0.4)
-	local rx, _, rz = tr.axisAt(roofH)
-	local roofR = rcRoof + C.liner
-	for _ = 1, 40 do
-		local trial: { Piece } = {}
-		disc(trial, "roof", rx, rz, roofR, tr.foot.y + roofH + 0.3, 0.3)
-		local over = HollowLayout.barkOver(tr, trial)
-		if over <= 0 then
-			break
+-- the floor (its top at floorH, its edge under the staves) and the roof (its underside at roofH, its edge over them):
+-- each narrowed until it keeps inside the tree's outside; but where the staves end at the roof (a wall that is no cone,
+-- HollowLayout.wall) the roof is a collar over their ends out past every one of them, the tree's outside there
+local function caps(b: Build, floorH: number, roofH: number)
+	local tr, w = b.trunk, b.wall :: Wall
+	local collar = 0
+	if not w.cone then
+		local ax, _, az = tr.axisAt(roofH)
+		for _, pc in b.hollow.parts do
+			if pc.role == "liner" then
+				for _, c in HollowLayout.corners(pc) do
+					if c[2] - tr.foot.y >= roofH - 0.6 then
+						collar = math.max(collar, math.sqrt((c[1] - ax) ^ 2 + (c[3] - az) ^ 2) + 0.03)
+					end
+				end
+			end
 		end
-		roofR -= over + 0.002
 	end
-	disc(b.hollow.parts, "roof", rx, rz, roofR, tr.foot.y + roofH + 0.3, 0.3)
+	-- (the floor's edge under the staves, down to their foot: where the wall stands past the bark, nothing of it shows
+	-- under them)
+	local discs: { { role: string, top: number, radius: number, thick: number } } = {
+		{ role = "floor", top = floorH, radius = w.inner(floorH) + 0.15, thick = floorH - w.bottom },
+		{ role = "roof", top = roofH + 0.3, radius = w.inner(roofH) + C.liner, thick = 0.3 },
+	}
+	for _, cap in discs do
+		local role, top, radius, thick = cap.role, cap.top, cap.radius, cap.thick
+		local x, _, z = tr.axisAt(top)
+		if role == "roof" and collar > 0 then
+			disc(b.hollow.parts, role, x, z, collar, tr.foot.y + top, thick)
+			local pc = b.hollow.parts[#b.hollow.parts]
+			pc.skin = if HollowLayout.barkOver(tr, { pc }) > 0 then true else nil
+			continue
+		end
+		for _ = 1, 40 do
+			local trial: { Piece } = {}
+			disc(trial, role, x, z, radius, tr.foot.y + top, thick)
+			local over = HollowLayout.barkOver(w.trunk, trial)
+			if over <= 0 then
+				break
+			end
+			radius -= over + 0.002
+		end
+		disc(b.hollow.parts, role, x, z, radius, tr.foot.y + top, thick)
+	end
 end
 
+-- the dark oval of a hole on the bark (where the wall stands past the bark, in the hole through it)
 local function holeKnot(b: Build, bearing: number, h: number)
 	local tr = b.trunk
-	knot(b.hollow.parts, tr.toWorld(bearing, tr.bark(h) + 0.03, h), outOf(bearing), 1.9, 2.0)
+	knot(b.hollow.parts, tr.toWorld(bearing, tr.bark(h) + 0.03, h), outOf(bearing), 2.185, 2.3)
 end
 
 -- The body's box along each span of the build's enclosed runs, as the clearance sweep has it (Enclosure.BODY: half
@@ -872,9 +1068,10 @@ local function boxesOf(b: Build): { Box }
 	return out
 end
 
--- does any of `points` stand in a body's box (from 0.1 over the line, 0.05 wider either side than the body; `margin`
--- more all round)? The boxes of route `own` from span i0 to i1 (the stretch the piece is laid under: the drop under
--- its own line keeps it out of those, and the clearance sweep holds it to that) are not asked.
+-- does any of `points` stand in a body's box (from 0.1 over the line, 0.05 wider either side than the body; and
+-- C.bodyClear more beside it, C.headClear over it; `margin` more all round)? The boxes of route `own` from span i0 to
+-- i1 (the stretch the piece is laid under: the drop under its own line keeps it out of those, and the clearance sweep
+-- holds it to that) are not asked.
 local function intrudes(
 	boxes: { Box },
 	points: { { number } },
@@ -884,7 +1081,9 @@ local function intrudes(
 	margin: number?
 ): boolean
 	local m = margin or 0
-	local half = Enclosure.BODY.width / 2 + 0.05 + m
+	-- (owner D47: C.bodyClear more beside the body, C.headClear over it)
+	local half = Enclosure.BODY.width / 2 + 0.05 + C.bodyClear + m
+	local over = Enclosure.C.height + 0.05 + C.headClear + m
 	for _, q in points do
 		for _, bx in boxes do
 			if bx.route == own and bx.i >= (i0 or 0) and bx.i <= (i1 or 0) then
@@ -898,7 +1097,7 @@ local function intrudes(
 			end
 			local across = dx * side[1] + dy * side[2] + dz * side[3]
 			local upward = dx * up[1] + dy * up[2] + dz * up[3]
-			if math.abs(across) <= half and upward >= 0.1 - m and upward <= Enclosure.C.height + 0.05 + m then
+			if math.abs(across) <= half and upward >= 0.1 - m and upward <= over then
 				return true
 			end
 		end
@@ -946,19 +1145,43 @@ local function surfacePoints(pc: Piece): { { number } }
 	return out
 end
 
+-- whether none of `points` comes within C.turn (level) of the middle of a place the body stops (b.stops), from a hair
+-- over its feet to its height and C.bodyClear (under its middle, as much less as the body is narrower there: its
+-- section is rounded under it): room to turn round there
+local function turnFree(b: Build, points: { { number } }): boolean
+	local w = Enclosure.BODY.width / 2
+	for _, s in b.stops do
+		for _, q in points do
+			local dy = q[2] - s[2]
+			if dy >= 0.1 and dy <= Enclosure.C.height + C.bodyClear then
+				local wide = if dy < w then math.sqrt(w * w - (w - dy) ^ 2) else w
+				if (q[1] - s[1]) ^ 2 + (q[3] - s[3]) ^ 2 < (C.turn * wide / w) ^ 2 then
+					return false
+				end
+			end
+		end
+	end
+	return true
+end
+
 -- A knot (burl) bulging from the inside wall at (bearing, h): a round boss whose face, `size` across (at most
 -- C.burlMax), stands `inner` studs from the axis and which reaches back into the staves (a cylinder along the level
 -- radial, at least 0.6 of its width deep: a few dozen triangles, where a ball is hundreds), shrunk until no point of it
--- passes the bark's flats (HollowLayout.barkOver) and it keeps C.burlGap off every run's body; a knot of C.burlCrown
--- or more is rounded by a crown (a smaller boss standing proud of its middle, owner D33: "rounded bulges and burls",
--- not flat discs) where that keeps clear too. Whether one of at least 0.5 studs fits.
+-- passes the tree's outside (HollowLayout.barkOver against the wall's trunk), it keeps C.burlGap off every run's body
+-- and C.turn off the middle of every place the body stops (b.stops: room to turn round); a knot of C.burlCrown or more
+-- is rounded by a crown (a smaller boss standing proud of its middle, owner D33: "rounded bulges and burls", not flat
+-- discs) where that keeps clear too. Whether one of at least 0.5 studs fits.
 local function burl(b: Build, bearing: number, inner: number, h: number, size: number): boolean
-	local tr = b.trunk
+	local tr, w = b.trunk, b.wall :: Wall
 	local boxes = boxesOf(b)
 	local d = math.min(size, C.burlMax)
 	-- (its back into the staves, so it grows out of the wall rather than standing off it)
-	local back = if b.wallIn then b.wallIn(h) + 0.12 else 0
+	local back = w.inner(h) + 0.12
 	local ox, oz = dirOf(bearing)
+	local function clear(pc: Piece): boolean
+		local pts = surfacePoints(pc)
+		return not intrudes(boxes, pts, nil, nil, nil, C.burlGap) and turnFree(b, pts)
+	end
 	local function boss(face: number, depth: number, across: number): Piece
 		local c = tr.toWorld(bearing, face + depth / 2, h)
 		return {
@@ -972,14 +1195,12 @@ local function burl(b: Build, bearing: number, inner: number, h: number, size: n
 	end
 	while d >= 0.5 do
 		local pc = boss(inner, math.max(d * 0.6, back - inner), d)
-		if
-			HollowLayout.barkOver(tr, { pc }) <= 0 and not intrudes(boxes, surfacePoints(pc), nil, nil, nil, C.burlGap)
-		then
+		if HollowLayout.barkOver(w.trunk, { pc }) <= 0 and clear(pc) then
 			pc.tone = r4(b.rand() * 2 - 1)
 			table.insert(b.hollow.parts, pc)
 			if d >= C.burlCrown then
 				local crown = boss(inner - 0.16 * d, 0.3 * d, 0.55 * d)
-				if not intrudes(boxes, surfacePoints(crown), nil, nil, nil, C.burlGap) then
+				if clear(crown) then
 					crown.tone = r4(math.clamp((pc.tone :: number) + 0.35, -1, 1))
 					table.insert(b.hollow.parts, crown)
 				end
@@ -994,11 +1215,11 @@ end
 -- A few knots on a chamber's or a shaft's wall where nothing runs (`count` tries between heights h0 and h1, at
 -- bearings off `away(h)` by 70 to 290 degrees), each pushed out of every run's way or left out.
 local function wallKnots(b: Build, count: number, h0: number, h1: number, away: (h: number) -> number)
-	local tr = b.trunk
+	local w = b.wall :: Wall
 	for _ = 1, count do
 		local h = h0 + (h1 - h0) * b.rand()
 		local bearing = away(h) + 70 + 220 * b.rand()
-		local rc = tr.bark(h + 1) - C.wall
+		local rc = w.trunk.bark(h + 1) - C.wall
 		local d = 0.7 + 0.8 * b.rand()
 		burl(b, bearing, rc - d * 0.45, h, d)
 	end
@@ -1007,31 +1228,20 @@ end
 -- THE WALL (owner D33, inside H1: "patch stuff together with more textured gnarliness inside the hollow part, but also
 -- grainularity"; his screenshot showed a few flat boards with wide gaps to the lawn and the sky). From within, the
 -- tree's bark mesh is not drawn at all, so the wall is all that closes the hollow: a ring of narrow staves round the
--- cavity from its floor to its roof. Each stave is a straight board up its column on the trunk's own leaning axis, its
--- outer corners just inside the bark's flats (it follows the trunk's taper: never nearer the axis than the planning
--- rings, tierRings, so it is never in a body's way); C.stave.width a stave round the ring (at least C.stave.minN), a
--- little wider than its share (C.stave.lap) so neighbours overlap and no seam opens from any angle; the joints up a
--- column at seeded heights (no ring of joints across the wall), the boards lapping C.stave.joint past each; a seeded
--- shade a stave, standing in from the ring by up to C.stave.jitter, now and then a dark streak.
+-- cavity from its floor's ground to over its roof. Each stave is a straight board up its column on the trunk's own
+-- leaning axis, its inner face on the hollow's wall (HollowLayout.wall: owner D47, C.roomy times what the bark holds;
+-- it follows the trunk's taper, never nearer the axis than the planning rings, tierRings, so it is never in a body's
+-- way); as many round as the bark alone holds (barkWall: C.stave.width a stave, at least C.stave.minN), a little wider
+-- than its share (C.stave.lap) so neighbours overlap and no seam opens from any angle; the joints up a column at seeded
+-- heights (no ring of joints across the wall; a one-chamber tree's staves are single boards), the boards lapping
+-- C.stave.joint past each; a seeded shade a stave, standing in from the ring by up to C.stave.jitter, now and then a dark streak. A stave
+-- standing past the bark is the tree's outside there (`skin`: it wears the bark outward).
 -- The only openings are the holes: at the ground hole the staves within a body's passage either side of its bearing
 -- (C.stave.doorWide) are left out from the floor to C.stave.door over it; at a hole up the trunk those within
 -- C.stave.window of its bearing, from C.stave.sill to C.stave.head over the climb's line there, and the hole is
--- lined back to the bark (role "rim": a sill, a lintel and two jambs, standing C.stave.lip proud of the staves): a dark
--- recess with a lip, the light of the town in it. Where the trunk's axis bends, a board is cut shorter (C.stave.bend).
--- The inner radius of the staves at a height (their faces' distance from the axis), and how many go round (pure).
-local function wallOf(tr: Trunk, h0: number): (number, (h: number) -> number)
-	local S = C.stave
-	local function innerAt(n: number, h: number): number
-		-- a board of its share's width (lap included) at inner radius r: its outer corners at (r + thick) * sqrt(1 + k^2)
-		local k = math.tan(math.pi / n) * (1 + S.lap)
-		local R = tr.bark(h) * C.barkFace - C.barkClear - 0.02
-		return R / math.sqrt(1 + k * k) - S.thick
-	end
-	local n = math.max(S.minN, math.ceil(2 * math.pi * innerAt(S.minN, h0) / S.width))
-	return n, function(h: number): number
-		return innerAt(n, h)
-	end
-end
+-- lined out to the tree's outside (role "rim": a sill, a lintel and two jambs C.stave.window apart, standing
+-- C.stave.lip proud of the staves): a dark recess with a lip, the light of the town in it. Where the trunk's axis
+-- bends, a board is cut shorter (C.stave.bend).
 
 -- a plate (a Block) at `bearing` round the trunk: from radius r0 to r1 out along the level radial, `wide` across it
 -- (square to the radial, level), from height y0 to y1 (tree-local), centred `shift` studs across
@@ -1059,13 +1269,14 @@ local function plate(
 	}
 end
 
--- The closed wall of a hollow from h0 to h1 (tree-local heights); `gaps` = { {h, bearing} }: the ground hole first
+-- The closed wall of a hollow (b.wall, from its bottom to its top); `gaps` = { {h, bearing} }: the ground hole first
 -- (h its floor), then each hole up the trunk (h the climb's line there). The rims are laid against the runs already
 -- in b.routes (every run of the hollow), each kept out of every body's box or left out.
-local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
+local function staves(b: Build, gaps: { { number } })
 	local tr, S, parts = b.trunk, C.stave, b.hollow.parts
+	local w = b.wall :: Wall
 	local rand = HollowLayout.rngOf("hollow wall " .. b.hollow.id)
-	local n, inner = wallOf(tr, h0)
+	local n, inner, h0, h1 = w.n, w.inner, w.bottom, w.top
 	local step = 360 / n
 	local turn = rand() * step
 	local halfRad = math.pi / n
@@ -1081,14 +1292,14 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 				{ b = g[2], lo = h0 - 1, hi = g[1] + S.door, half = math.deg(halfRad + pass), up = false, cols = {} }
 			)
 		else
-			-- a hole up the trunk: every stave whose middle is within the window's chord and half a stave
-			local ri = inner(g[1] + 1)
-			local w = math.asin(math.min(1, (S.window / 2) / ri))
+			-- a hole up the trunk: every stave whose span meets the window's chord and its jambs inside the lip
+			local ri = inner(g[1] + 1) - S.lip
+			local pass = math.asin(math.min(1, (S.window / 2 + S.rim) / ri))
 			table.insert(opens, {
 				b = g[2],
 				lo = g[1] + S.sill,
 				hi = g[1] + S.head,
-				half = math.deg(w + halfRad * 0.5),
+				half = math.deg(halfRad + pass),
 				up = true,
 				cols = {},
 			})
@@ -1097,12 +1308,26 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 	local function off(a: number, z: number): number
 		return (a - z + 180) % 360 - 180
 	end
-	-- one board up column `a` from e0 to e1, standing `jit` in from the ring
+	-- one board up column `a` from e0 to e1, standing `jit` in from the ring: a straight board between the trunk's axis
+	-- at its ends, so where the axis bows between them it is moved out until its inner face is nowhere nearer the axis
+	-- than the wall's, and lets its corners stand that bow past the wall's outside (where it is the tree's outside
+	-- itself); further out than that it is moved in
 	local function board(a: number, e0: number, e1: number, jit: number, tone: number)
 		local width = 2 * (inner(e0) + S.thick) * math.tan(halfRad) * (1 + S.lap)
-		for _ = 1, 30 do
-			local p0 = tr.toWorld(a, inner(e0) - jit + S.thick / 2, e0)
-			local p1 = tr.toWorld(a, inner(e1) - jit + S.thick / 2, e1)
+		local bow = 0
+		for i = 1, 7 do
+			local hh = e0 + (e1 - e0) * i / 8
+			local x0, _, z0 = tr.axisAt(e0)
+			local x1, _, z1 = tr.axisAt(e1)
+			local xm, _, zm = tr.axisAt(hh)
+			local f = i / 8
+			bow = math.max(bow, math.sqrt((xm - x0 - (x1 - x0) * f) ^ 2 + (zm - z0 - (z1 - z0) * f) ^ 2))
+		end
+		local out = 0
+		local pc: Piece
+		for _ = 1, 40 do
+			local p0 = tr.toWorld(a, inner(e0) - jit + out + S.thick / 2, e0)
+			local p1 = tr.toWorld(a, inner(e1) - jit + out + S.thick / 2, e1)
 			local d = { p1[1] - p0[1], p1[2] - p0[2], p1[3] - p0[3] }
 			local u = unit(d)
 			local len = math.sqrt(d[1] * d[1] + d[2] * d[2] + d[3] * d[3])
@@ -1110,7 +1335,7 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 			local along = dx * u[1] + dz * u[3]
 			local rad = unit({ dx - u[1] * along, -u[2] * along, dz - u[3] * along })
 			local xv = cross(u, rad)
-			local pc: Piece = {
+			pc = {
 				role = "liner",
 				shape = "Block",
 				p = { r4((p0[1] + p1[1]) / 2), r4((p0[2] + p1[2]) / 2), r4((p0[3] + p1[3]) / 2) },
@@ -1119,13 +1344,43 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 				size = { r4(width), r4(len), S.thick },
 				tone = r4(tone),
 			}
-			local over = HollowLayout.barkOver(tr, { pc })
-			if over <= 0 then
-				table.insert(parts, pc)
-				return
+			-- (its inner face, level from the axis at heights up it, against the wall's there)
+			local short = 0
+			local zv = cross(pc.xv, pc.yv)
+			local level = math.sqrt(zv[1] ^ 2 + zv[3] ^ 2)
+			for i = 0, 8 do
+				local s = len * (i / 8 - 0.5)
+				local hh = pc.p[2] + u[2] * s - tr.foot.y
+				local ax, _, az = tr.axisAt(hh)
+				local qx, qz = pc.p[1] + u[1] * s - ax, pc.p[3] + u[3] * s - az
+				local face = (math.abs(qx * zv[1] + qz * zv[3]) - S.thick / 2) / level
+				short = math.max(short, inner(hh) - jit - face)
 			end
-			jit += over + 0.002
+			local over = HollowLayout.barkOver(w.trunk, { pc }) - bow
+			if short > 0.001 and over < -0.001 then
+				out += math.min(short, -over) + 0.001
+			elseif over > 0 then
+				out -= over + 0.002
+			else
+				break
+			end
 		end
+		if e0 <= w.bottom then
+			-- (a leaning board's foot is not level: cut back to stand wholly over the wall's foot)
+			local low = math.huge
+			for _, c in HollowLayout.corners(pc) do
+				low = math.min(low, c[2])
+			end
+			local cut = (tr.foot.y + w.bottom - low) / pc.yv[2]
+			if cut > 0 then
+				local yv = pc.yv
+				pc.p = { r4(pc.p[1] + yv[1] * cut / 2), r4(pc.p[2] + yv[2] * cut / 2), r4(pc.p[3] + yv[3] * cut / 2) }
+				pc.size = { pc.size[1], r4(pc.size[2] - cut), pc.size[3] }
+			end
+		end
+		-- (past the bark: the tree's outside)
+		pc.skin = if HollowLayout.barkOver(tr, { pc }) > 0 then true else nil
+		table.insert(parts, pc)
 	end
 	for k = 0, n - 1 do
 		local a = turn + (k + 0.5) * step
@@ -1135,15 +1390,17 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 			if math.abs(off(a, o.b)) < o.half then
 				table.insert(o.cols, off(a, o.b))
 				local nextRuns = {}
+				local cut = if o.up then S.overcut else 0
+				local lo, hi = o.lo - cut, o.hi + cut
 				for _, r in runs do
-					if o.hi <= r[1] or o.lo >= r[2] then
+					if hi <= r[1] or lo >= r[2] then
 						table.insert(nextRuns, r)
 					else
-						if o.lo > r[1] then
-							table.insert(nextRuns, { r[1], o.lo })
+						if lo > r[1] then
+							table.insert(nextRuns, { r[1], lo })
 						end
-						if o.hi < r[2] then
-							table.insert(nextRuns, { o.hi, r[2] })
+						if hi < r[2] then
+							table.insert(nextRuns, { hi, r[2] })
 						end
 					end
 				end
@@ -1164,9 +1421,10 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 				local xm, _, zm = tr.axisAt((a0 + a1) / 2)
 				return math.sqrt((xm - (x0 + x1) / 2) ^ 2 + (zm - (z0 + z1) / 2) ^ 2) > S.bend
 			end
+			-- (a cone's a single board: it stands out from the bark wherever the trunk bows)
 			local seeded = { r[1] }
 			local at = r[1] + between(rand, S.length) * (0.3 + 0.7 * rand())
-			while at < r[2] - 2.5 do
+			while not w.cone and at < r[2] - 2.5 do
 				table.insert(seeded, at)
 				at += between(rand, S.length)
 			end
@@ -1177,7 +1435,7 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 				local stack = { seeded[i] }
 				while #stack > 0 do
 					local from, to = cuts[#cuts], stack[#stack]
-					if to - from > 2 and bent(from, to) then
+					if not w.cone and to - from > 2 and bent(from, to) then
 						table.insert(stack, (from + to) / 2)
 					else
 						table.insert(cuts, to)
@@ -1194,8 +1452,8 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 			end
 		end
 	end
-	-- the lining of each hole up the trunk: a sill, a lintel and the two jambs, from C.stave.lip proud of the staves back
-	-- to the bark; each narrowed off the bark's flats, kept out of every body's box (a sill lowered first) or left out
+	-- the lining of each hole up the trunk: a sill, a lintel and the two jambs, from C.stave.lip proud of the staves out
+	-- to the tree's outside; each narrowed off it, kept out of every body's box (a sill lowered first) or left out
 	local boxes = boxesOf(b)
 	for _, o in opens do
 		if not o.up or #o.cols == 0 then
@@ -1207,7 +1465,7 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 		end
 		local hc = (o.lo + o.hi) / 2
 		local ri = inner(hc) - S.lip
-		local outer = tr.bark(hc) * C.barkFace - C.barkClear
+		local outer = w.trunk.bark(hc) * C.barkFace - C.barkClear
 		local chord = 2 * inner(hc) * math.sin(math.rad(hi - lo) / 2)
 		local mid = o.b + (lo + hi) / 2
 		-- (each piece's maker, and the drops to try it at: a sill may sink a little under the climb's line)
@@ -1242,7 +1500,7 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 				local r1 = outer
 				local pc = make(drop, r1)
 				for _ = 1, 30 do
-					local over = HollowLayout.barkOver(tr, { pc })
+					local over = HollowLayout.barkOver(w.trunk, { pc })
 					if over <= 0 then
 						break
 					end
@@ -1251,7 +1509,7 @@ local function staves(b: Build, h0: number, h1: number, gaps: { { number } })
 				end
 				if
 					r1 > ri + 0.1
-					and HollowLayout.barkOver(tr, { pc }) <= 0
+					and HollowLayout.barkOver(w.trunk, { pc }) <= 0
 					and not intrudes(boxes, surfacePoints(pc), nil, nil, nil, 0)
 				then
 					pc.tone = r4(-0.5 - 0.5 * rand())
@@ -1329,7 +1587,12 @@ local function perch(
 	local _, q = hopPath(p, out, depth, C.hopSpeed)
 	q = { q[1], q[2] - C.perchUnder, q[3] }
 	local hq = q[2] - tr.foot.y
-	local base = tr.toWorld(bearing, tr.bark(hq + 0.3) + 0.1, hq + 0.3)
+	-- (out of the tree's outside: the bark, or the wall standing past it, a board's bow included; and reaching back into
+	-- it no further than the staves' inner faces)
+	local w = b.wall :: Wall
+	local baseR = w.skin(hq + 0.3) + 0.1 + (if hq + 0.3 < w.top then C.stave.bend else 0)
+	local base = tr.toWorld(bearing, baseR, hq + 0.3)
+	local root = if hq + 0.3 < w.top then math.clamp(baseR - w.inner(hq + 0.3) - 0.15, 0.2, 0.6) else 0.6
 	local ax, _, az = tr.axisAt(hq)
 	local reach = math.sqrt((q[1] - ax) ^ 2 + (q[3] - az) ^ 2) - tr.bark(hq)
 	local rest = math.max(2, between(rand, C.perchLength) - reach)
@@ -1339,7 +1602,7 @@ local function perch(
 	local tip = { q[1] + bx * rest, q[2] + droop, q[3] + bz * rest }
 	local pts = { base, q, mid, tip }
 	local rec = branchRecord(id, name, b.hollow.id, pts)
-	-- the pieces: one cylinder a span, its top on the line, the first reaching 0.6 back into the bark
+	-- the pieces: one cylinder a span, its top on the line, the first reaching back into the tree
 	local r0, r1 = C.perchRadius[1], C.perchRadius[2]
 	local total = rec.length
 	local along = 0
@@ -1349,7 +1612,7 @@ local function perch(
 		local len = math.sqrt((z[1] - a[1]) ^ 2 + (z[2] - a[2]) ^ 2 + (z[3] - a[3]) ^ 2)
 		local rad = r0 + (r1 - r0) * (along + len / 2) / total
 		along += len
-		local back = if i == 2 then 0.6 else 0
+		local back = if i == 2 then root else 0
 		local cx = (a[1] + z[1]) / 2 - f[1] * back / 2
 		local cy = (a[2] + z[2]) / 2 - f[2] * back / 2 - rad
 		local cz = (a[3] + z[3]) / 2 - f[3] * back / 2
@@ -1424,12 +1687,14 @@ local VARIANTS: { [string]: (b: Build, design: any, inside: any) -> () } = {}
 VARIANTS.knothole = function(b: Build, design: any, inside: any)
 	local tr, hl = b.trunk, b.hollow
 	local bearing = inside.hole
-	local pts, floorH, rc0 = holeRun(b, bearing)
-	local _, wallIn = wallOf(tr, floorH - 0.05)
-	b.wallIn = wallIn
-	table.insert(pts, tr.toWorld(bearing + 180, rc0 - 1.0, floorH))
+	local pts, floorH = holeRun(b, bearing)
+	local w = b.wall :: Wall
+	-- (the dead end: room to turn round in, off the wall at the back as high as the body)
+	local back = least(w.inner, floorH, floorH + Enclosure.C.height + C.bodyClear) - C.stave.jitter - C.turn
+	table.insert(pts, tr.toWorld(bearing + 180, back, floorH))
+	table.insert(b.stops, pts[#pts])
 	local id = b.base + 1
-	local cav = cavityOf(tr, rc0, floorH, floorH + C.room)
+	local cav = cavityOf(b, floorH, floorH + C.room)
 	table.insert(hl.cavities, cav)
 	table.insert(
 		b.routes,
@@ -1441,10 +1706,10 @@ VARIANTS.knothole = function(b: Build, design: any, inside: any)
 	)
 	b.routes[#b.routes].hint = HollowLayout.HINTS.chamber
 	chamberAt(hl.chambers, design.chambers[1], id, 1, pts[#pts])
-	staves(b, floorH - 0.05, floorH + C.room, { { floorH, bearing } })
-	caps(b, floorH, rc0, floorH + C.room, rc0)
-	holeKnot(b, bearing, floorH + 0.9)
-	wallKnots(b, 3, floorH + 0.9, floorH + C.room - 0.6, function()
+	staves(b, { { floorH, bearing } })
+	caps(b, floorH, floorH + C.room)
+	holeKnot(b, bearing, floorH + 1.035)
+	wallKnots(b, 3, floorH + 1.035, floorH + C.room - 0.69, function()
 		return bearing
 	end)
 end
@@ -1458,13 +1723,12 @@ local function shaftLike(b: Build, design: any, inside: any, hideout: boolean)
 	local wallT, _, wallB, wallH = HollowLayout.boughExit(b.harvest, tr, inside.wall)
 	local knotT, _, knotB, knotH0 = HollowLayout.boughExit(b.harvest, tr, inside.knot)
 	local top = wallH - 1
-	local pts, floorH, rc0 = holeRun(b, bearing)
-	local _, wallIn = wallOf(tr, floorH - 0.05)
-	b.wallIn = wallIn
-	-- the climb's line: C.shaftIn inside the wall above it, and inside the rings round it (narrowed to the bark)
-	local rings = tierRings(tr, floorH - 0.05, top + C.room)
+	local pts, floorH = holeRun(b, bearing, top + C.room)
+	local w = b.wall :: Wall
+	-- the climb's line: C.shaftIn inside the wall above it, and inside the rings round it (narrowed to its outside)
+	local rings = tierRings(w.trunk, floorH - 0.05, top + C.room)
 	local function rho(h: number): number
-		return math.min(tr.bark(math.min(h + C.tier, top + C.room)) - C.wall, ringNear(rings, h)) - C.shaftIn
+		return math.min(w.trunk.bark(math.min(h + C.tier, top + C.room)) - C.wall, ringNear(rings, h)) - C.shaftIn
 	end
 	local h0 = floorH + 0.5
 	local hideH = inside.hideout or 0
@@ -1512,7 +1776,10 @@ local function shaftLike(b: Build, design: any, inside: any, hideout: boolean)
 		end
 		return anchors[#anchors][2]
 	end
-	table.insert(pts, tr.toWorld(bearingAt(h0), rho(floorH) - 0.7, floorH))
+	-- (the floor's end, where the climb starts: room to turn round in, off the wall as high as the body)
+	local turnAt = least(w.inner, floorH, floorH + Enclosure.C.height + C.bodyClear) - C.stave.jitter - C.turn
+	table.insert(pts, tr.toWorld(bearingAt(h0), math.min(rho(floorH) - 0.7, turnAt), floorH))
+	table.insert(b.stops, pts[#pts])
 	local floorId, shaftId, hideId = b.base + 1, b.base + 2, b.base + 3
 	local knotPerchId, topPerchId = b.base + 4, b.base + 5
 	-- the line, a point a stud of height (and exactly at the knothole and the hideout), its section's up off the wall
@@ -1560,9 +1827,8 @@ local function shaftLike(b: Build, design: any, inside: any, hideout: boolean)
 	if hideout then
 		table.insert(forks, { t = r4(hideT), route = hideId, toT = 0, dir = 1, name = "hideout" })
 	end
-	local rcTop = tr.bark(top + C.room) - C.wall
-	local floorCav = cavityOf(tr, rc0, floorH, floorH + C.room)
-	local shaftCav = cavityOf(tr, rcTop, floorH, top + C.room)
+	local floorCav = cavityOf(b, floorH, floorH + C.room)
+	local shaftCav = cavityOf(b, floorH, top + C.room)
 	table.insert(hl.cavities, floorCav)
 	table.insert(hl.cavities, shaftCav)
 	table.insert(
@@ -1608,12 +1874,15 @@ local function shaftLike(b: Build, design: any, inside: any, hideout: boolean)
 	if hideout then
 		-- across the cavity from the wall it climbs (the climbing body's back stays clear of the shelf)
 		local hideB = inside.hideoutBearing or (bearingAt(hideH) + 180)
-		local rcHide = tr.bark(hideH + C.tier) - C.wall
+		local rcHide = w.trunk.bark(hideH + C.tier) - C.wall
+		-- (its end: room to turn round in, off the wall as high as the body, or the middle of a narrow shaft)
+		local turnHide = least(w.inner, hideH, hideH + Enclosure.C.height + C.bodyClear) - C.stave.jitter - C.turn
 		local hide = {
 			shaft[hideI],
 			tr.toWorld(hideB, 0.8, hideH + 0.1),
-			tr.toWorld(hideB, rcHide - 0.6, hideH + 0.2),
+			tr.toWorld(hideB, math.max(1.0, math.min(rcHide - 0.6, turnHide)), hideH + 0.2),
 		}
+		table.insert(b.stops, hide[#hide])
 		table.insert(
 			b.routes,
 			record(hideId, `hollow {hl.id} hideout`, hl.id, hide, {
@@ -1623,7 +1892,7 @@ local function shaftLike(b: Build, design: any, inside: any, hideout: boolean)
 			})
 		)
 		b.routes[#b.routes].hint = HollowLayout.HINTS.hideout
-		slab(hl.parts, "shelf", tr.toWorld(hideB, 0.6, hideH + 0.1), tr.toWorld(hideB, rcHide, hideH + 0.2), 1.9, 0.3)
+		slab(hl.parts, "shelf", tr.toWorld(hideB, 0.6, hideH + 0.1), tr.toWorld(hideB, rcHide, hideH + 0.2), 2.185, 0.3)
 		-- the middle store: on the shaft half way up to the hideout (a knothole is a mouth: never a hiding place)
 		local midH = (h0 + hideH) / 2
 		local midI = 1
@@ -1641,13 +1910,13 @@ local function shaftLike(b: Build, design: any, inside: any, hideout: boolean)
 		end
 	end
 	local topB = bearingAt(top)
-	staves(b, floorH - 0.05, top + C.room, { { floorH, bearing }, { knotH, knotB }, { top, topB } })
-	caps(b, floorH, rc0, top + C.room, rcTop)
-	holeKnot(b, bearing, floorH + 0.9)
-	holeKnot(b, knotB, knotH + 0.85)
-	holeKnot(b, topB, top + 0.85)
+	staves(b, { { floorH, bearing }, { knotH, knotB }, { top, topB } })
+	caps(b, floorH, top + C.room)
+	holeKnot(b, bearing, floorH + 1.035)
+	holeKnot(b, knotB, knotH + 0.98)
+	holeKnot(b, topB, top + 0.98)
 	-- knots on the wall the climb leaves free (clear of the holes)
-	wallKnots(b, 10, floorH + 1.5, top, function(hh: number): number
+	wallKnots(b, 8, floorH + 1.5, top, function(hh: number): number
 		return bearingAt(hh)
 	end)
 end
@@ -1666,16 +1935,17 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 	local tr, hl, rand = b.trunk, b.hollow, b.rand
 	local bearing = inside.hole
 	local topH = inside.top
-	local pts, floorH, rc0 = holeRun(b, bearing)
-	local _, wallIn = wallOf(tr, floorH - 0.05)
-	b.wallIn = wallIn
-	local rings = tierRings(tr, floorH - 0.05, topH + C.room)
+	local pts, floorH = holeRun(b, bearing, topH + C.room)
+	local w = b.wall :: Wall
+	local rings = tierRings(w.trunk, floorH - 0.05, topH + C.room)
 	local half = Enclosure.BODY.width / 2
 	local function laneMax(h: number): number
-		return ringNear(rings, h) - half - C.laneClear
+		local wall = math.min(w.inner(h), w.inner(h + Enclosure.C.height)) - C.stave.jitter
+		return math.min(ringNear(rings, h), wall) - half - C.laneClear
 	end
-	local rMin = inside.radius
-	local wander = inside.wander or 0.8
+	-- (the authored radius and wander are the D33 tree's: owner D47, C.roomy times them)
+	local rMin = inside.radius * C.roomy
+	local wander = (inside.wander or 0.8) * C.roomy
 	local wR, wS = wave(rand), wave(rand)
 	local function laneAt(h: number, u: number): number
 		local hi = laneMax(h)
@@ -1805,8 +2075,11 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 				end
 			end
 		end
-		theta += math.deg(step / ((r + rNext) / 2)) * dir
+		local dTheta = step / ((r + rNext) / 2)
+		theta += math.deg(dTheta) * dir
 		u += step
+		-- (the level stud between the nodes: a chord, a little short of the arc on a tight turn)
+		local level = math.sqrt(r * r + rNext * rNext - 2 * r * rNext * math.cos(dTheta))
 		r = rNext
 		local kind, s = "lane", 0
 		if flatLeft > 0 and need > 0 and nextL <= #landings then
@@ -1835,7 +2108,7 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 				s = C.maxSlope
 			end
 			local was = h
-			h += s * step
+			h += s * level
 			local target, ledge = landings[nextL], ledges[nextE]
 			if target and h >= target then
 				h = math.max(was, target)
@@ -1847,7 +2120,7 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 				flatLeft, flatHalf, chamberDue = between(rand, C.ledgeArc), 0, false
 				nextE += 1
 			end
-			s = (h - was) / step
+			s = (h - was) / level
 		end
 		add(kind, s)
 		if nextL > #landings and flatLeft <= 0 then
@@ -1860,6 +2133,13 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 	end
 	local floorId, rampId = b.base + 1, b.base + 2
 	table.insert(pts, ramp[1])
+	-- (where the body stops: the floor's end and every level stretch, the ledges)
+	table.insert(b.stops, ramp[1])
+	for i = 2, #nodes do
+		if math.abs(nodes[i].h - nodes[i - 1].h) < 1e-3 then
+			table.insert(b.stops, ramp[i])
+		end
+	end
 	-- the holes: at the first plain stretch of lane at or over each height, C.holeClear along from any ledge or root
 	local function plain(i: number): boolean
 		local nd = nodes[i]
@@ -1892,7 +2172,7 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 		table.insert(mouths, m)
 		table.insert(perches, rec)
 		table.insert(gaps, { nd.h, nd.b })
-		holeKnot(b, nd.b, nd.h + 0.85)
+		holeKnot(b, nd.b, nd.h + 0.98)
 	end
 	local last = nodes[#nodes]
 	local endBearing = last.b
@@ -1906,9 +2186,8 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 	table.insert(mouths, topMouth)
 	table.insert(perches, topRec)
 	table.insert(gaps, { topH, endBearing })
-	local rcTop = tr.bark(topH + C.room) - C.wall
-	local floorCav = cavityOf(tr, rc0, floorH, floorH + C.room)
-	local rampCav = cavityOf(tr, rcTop, floorH, topH + C.room)
+	local floorCav = cavityOf(b, floorH, floorH + C.room)
+	local rampCav = cavityOf(b, floorH, topH + C.room)
 	table.insert(hl.cavities, floorCav)
 	table.insert(hl.cavities, rampCav)
 	table.insert(
@@ -1945,7 +2224,8 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 	-- still would is left out. The first spans run off the floor itself.
 	local boxes = boxesOf(b)
 	local function place(pc: Piece, i0: number, i1: number): boolean
-		if intrudes(boxes, surfacePoints(pc), rampId, i0, i1) then
+		local surface = surfacePoints(pc)
+		if intrudes(boxes, surface, rampId, i0, i1) or not turnFree(b, surface) then
 			return false
 		end
 		pc.tone = r4(rand() * 2 - 1)
@@ -1958,14 +2238,16 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 		local j = i + 1
 		local c = nodes[j]
 		if a.kind == "cross" or c.kind == "cross" then
-			for drop = C.ledgeDrop, C.ledgeDrop + 0.3, 0.1 do
+			-- (lowered a little; at the last a thinner root, its underside further over the turn below)
+			for _, try in { { 0, 1 }, { 0.1, 1 }, { 0.2, 1 }, { 0.3, 1 }, { 0, 0.75 }, { 0.1, 0.75 } } do
+				local drop = C.ledgeDrop + try[1]
 				local pa = tr.toWorld(a.b, a.r, a.h - drop)
 				local pc = tr.toWorld(c.b, c.r, c.h - drop)
 				local f = unit({ pc[1] - pa[1], pc[2] - pa[2], pc[3] - pa[3] })
 				local side = unit(cross(f, { 0, 1, 0 }))
 				local up = cross(side, f)
 				local len = math.sqrt((pc[1] - pa[1]) ^ 2 + (pc[2] - pa[2]) ^ 2 + (pc[3] - pa[3]) ^ 2) + 0.2
-				local R = C.rootRadius
+				local R = C.rootRadius * try[2]
 				local piece: Piece = {
 					role = "root",
 					shape = "Cylinder",
@@ -1989,9 +2271,7 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 			local wide = if a.kind == "flat" then C.ledgeWide else 0
 			local inner0 = math.max(0.2, math.min(a.r, c.r) - half - 0.1 - 0.25 * rand() - wide)
 			-- (into the staves a little: a shelf grows out of the wall)
-			local wallR = if b.wallIn
-				then b.wallIn(math.max(a.h, c.h)) + 0.05
-				else tr.bark(math.max(a.h, c.h) + C.tier) - C.wall - 0.02
+			local wallR = w.inner(math.max(a.h, c.h)) + 0.05
 			local grow = between(rand, C.shelfDeep)
 			local length = C.treadLength + 0.06 * (rand() - 0.5)
 			local rr = (a.r + c.r) / 2
@@ -2057,19 +2337,20 @@ VARIANTS.spiral = function(b: Build, design: any, inside: any)
 		for _, other in nodes do
 			near = near or (other.kind == "cross" and math.abs(other.u - nd.u) < C.holeClear)
 		end
-		local room = laneMax(nd.h) + C.laneClear - nd.r - C.burlGap
+		-- (its face C.bodyClear and twice C.burlGap off the body's side)
+		local room = laneMax(nd.h) + C.laneClear - nd.r - C.bodyClear - C.burlGap
 		if not near and room >= C.burlRoom and nd.h > floorH + 1 then
-			burl(b, nd.b, nd.r + half + 2 * C.burlGap, nd.h + 0.95, room + 0.8)
+			burl(b, nd.b, nd.r + half + C.bodyClear + 2 * C.burlGap, nd.h + 0.95, room + 0.8)
 		end
 	end
 	-- and more on the wall between the turns, wherever one keeps clear of every run
-	wallKnots(b, 10, floorH + 2, topH, function(): number
+	wallKnots(b, 8, floorH + 2, topH, function(): number
 		return 360 * rand()
 	end)
-	staves(b, floorH - 0.05, topH + C.room, gaps)
-	caps(b, floorH, rc0, topH + C.room, rcTop)
-	holeKnot(b, bearing, floorH + 0.9)
-	holeKnot(b, endBearing, topH + 0.85)
+	staves(b, gaps)
+	caps(b, floorH, topH + C.room)
+	holeKnot(b, bearing, floorH + 1.035)
+	holeKnot(b, endBearing, topH + 0.98)
 end
 
 -- the fallen hollow log: a straight run through on the ground, open at both ends
@@ -2237,13 +2518,15 @@ function HollowLayout.build(
 			hollow = hl,
 			base = idBase + 10 * n,
 			routes = {},
+			stops = {},
 		}
 		local make = VARIANTS[design.variant]
 		assert(make, `hollow {design.id}: unknown variant {design.variant}`)
 		make(b, design, inside)
 		-- where the camera may be inside it (keepCamera): slices C.viewSlice tall up the cavities, each round the trunk's
 		-- own axis at its middle and C.cameraIn inside the staves all the way up it (the cavities are upright cylinders
-		-- round one point; a trunk that bends or leans leaves the staves nearer on one side)
+		-- round one point; a trunk that bends or leans leaves the staves nearer on one side), and C.eyeIn inside the
+		-- bark's flats (where the wall stands past the bark: from outside the bark mesh the eye would see the trunk)
 		local wallIn = b.wallIn
 		if wallIn then
 			local lo, hi = math.huge, -math.huge
@@ -2259,9 +2542,14 @@ function HollowLayout.build(
 				for k = 0, 4 do
 					local hh = y + (y1 - y) * k / 4 - tr.foot.y
 					local ax, _, az = tr.axisAt(hh)
-					r = math.min(r, wallIn(hh) - math.sqrt((ax - mx) ^ 2 + (az - mz) ^ 2))
+					local off = math.sqrt((ax - mx) ^ 2 + (az - mz) ^ 2)
+					r = math.min(
+						r,
+						wallIn(hh) - C.stave.jitter - off - C.cameraIn,
+						tr.bark(hh) * C.barkFace - C.barkClear - off - C.eyeIn
+					)
 				end
-				table.insert(view, { r4(mx), r4(mz), r4(math.max(0.05, r - C.cameraIn)), r4(y), r4(y1) })
+				table.insert(view, { r4(mx), r4(mz), r4(math.max(0.05, r)), r4(y), r4(y1) })
 				y = y1
 			end
 			hl.view = view
@@ -2366,8 +2654,12 @@ function HollowLayout.new(compiled: Compiled): Layout
 				if tt > edge and tt < 1 - edge and px * px + py * py + pz * pz <= (c.radius + 0.3) ^ 2 then
 					return true
 				end
-			elseif y >= c.bottom - 0.5 and y <= c.top and (x - c.x) ^ 2 + (z - c.z) ^ 2 <= (c.radius + 0.6) ^ 2 then
-				return true
+			elseif y >= c.bottom - 0.5 and y <= c.top then
+				-- (C.withinPad past the cavity, but never C.withinBark past the bark)
+				local reach = math.min(c.radius + C.withinPad, (c.bark or math.huge) + C.withinBark)
+				if (x - c.x) ^ 2 + (z - c.z) ^ 2 <= reach ^ 2 then
+					return true
+				end
 			end
 		end
 		return false

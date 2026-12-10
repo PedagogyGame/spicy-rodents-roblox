@@ -13,15 +13,18 @@
 -- the piece's tone; given the trees' bark colour maps (opts.bark: Server/Assets/TreeArt's maps, the same tileable bark
 -- the tree's own mesh wears), the staves, the floor and the roof also wear their tree's bark map on their inner face (a
 -- Texture tinted with the piece's shade, tiled GRAIN.u by GRAIN.v studs, each at its own seeded offset so no two
--- staves line up). Built at boot by
+-- staves line up). Where the wall stands past the bark (owner D47: the inside 15% bigger than the trunk holds; a piece
+-- `skin`: a stave, or a tall hollow's roof over their ends), it is the tree's outside, so it wears the bark map outward
+-- too (BARK: untinted, on its outer face). Built at boot by
 -- Foraging/HollowService (no bake: a few hundred plain parts), and by the specs (the same parts the motor is held to).
 -- Nothing in a tree collides or casts a shadow (the squirrel runs these on its rails; the bark collides already);
 -- the log's boards collide (they are the log), and so does an invisible threshold disc just inside each of its ends
 -- (a body walking in off the run is stopped there; the run itself rides past it); a knothole is not queried (sight
 -- and the camera look through it). A dim warm light in each floor's chamber and at each chamber above it, its range
 -- no more than the bark's radius round it (rangeIn), so it lights the inside and never the lawn or a wall outside
--- (no shadows: the bark would not stop it). Daylight comes in at each hole up a trunk: a dim cool light just inside
--- it, held to the bark the same way (owner D32: the inside "lit dimly through holes").
+-- (no shadows: the bark would not stop it; where the wall stands past the bark, its outside). Daylight comes in at
+-- each hole up a trunk: a dim cool light just inside it, held the same way (owner D32: the inside "lit dimly through
+-- holes").
 --   rangeIn(hollow, x, y, z) -> studs (pure); barkMaps(treeArt) -> { [trunkRoute]: colour map } (pure: the records of
 --   Shared/Generated/TreeArt)
 -- Interface: build(env, layout, parent?, opts?) -> (Folder, Report). `env` is anything with Instance, CFrame, Vector3,
@@ -57,6 +60,9 @@ HollowShell.GRAIN = {
 	v = 7,
 	tint = { 236, 200, 160 },
 }
+-- the bark map on the outer face of a piece that is the tree's outside (`skin`): the staves' back (+z), a roof's top
+-- (+x), tiled as the grain, untinted (the bark's own colours, as the tree's mesh wears them)
+HollowShell.BARK = { faces = { liner = "Back", roof = "Right" } }
 -- (range: the most a light reaches; brightness: at that range. A light held to a shorter range is brighter in
 -- proportion, up to maxBrightness, so its chamber's walls read about as lit: the engine's falloff ends at the range)
 HollowShell.LIGHT = { range = 9, brightness = 0.45, maxBrightness = 2, color = { 255, 196, 140 } }
@@ -65,19 +71,18 @@ HollowShell.LIGHT = { range = 9, brightness = 0.45, maxBrightness = 2, color = {
 HollowShell.HOLE_LIGHT = { brightness = 0.4, color = { 200, 214, 235 }, inset = 1.2, lift = 1.0, minRange = 1.0 }
 -- how far a tone (Shared/World/HollowLayout: a piece's -1..1 shade) moves its role's colour, either way
 HollowShell.TONE = 0.16
--- (Shared/World/HollowLayout.C: room, a chamber higher than this over the floor gets a light; wall, the bark kept
--- round a cavity)
-local C = { room = 2.8, wall = 0.45 }
+-- (Shared/World/HollowLayout.C: room, a chamber higher than this over the floor gets a light)
+local C = { room = 3.22 }
 
--- rangeIn: a light's range at (x, y, z) in a hollow: HollowShell.LIGHT.range, but no further than the bark round
--- the widest of its cavities there (a cavity is the bark less C.wall at its narrowest), less 0.3 for the lean
+-- rangeIn: a light's range at (x, y, z) in a hollow: HollowShell.LIGHT.range, but no further than the tree's outside
+-- round the widest of its cavities there (a cavity's `outer`: its least along it), less 0.3 for the lean
 function HollowShell.rangeIn(h: any, x: number, y: number, z: number): number
 	local r = 0
 	for _, c in h.cavities do
 		if c.a == nil and y >= c.bottom - 0.5 and y <= c.top + 0.5 then
 			local d = math.sqrt((x - c.x) ^ 2 + (z - c.z) ^ 2)
 			if d < c.radius then
-				r = math.max(r, c.radius + C.wall - d - 0.3)
+				r = math.max(r, c.outer - d - 0.3)
 			end
 		end
 	end
@@ -170,6 +175,19 @@ function HollowShell.build(env: any, layout: any, parent: any?, opts: Options?):
 				tx.OffsetStudsU = (pc.p[1] * 7.31 + pc.p[3] * 3.17) % G.u
 				tx.OffsetStudsV = (pc.p[2] * 5.13 + pc.p[1] * 1.91) % G.v
 				tx.Color3 = Color3.fromRGB(HollowShell.shade(G.tint, pc.tone, look.tone))
+				tx.Parent = p
+				report.textures += 1
+			end
+			local outward = HollowShell.BARK.faces[pc.role]
+			if barkMap and outward and pc.skin then
+				local tx = Instance.new("Texture")
+				tx.Name = "Bark"
+				tx.Texture = barkMap
+				tx.Face = (Enum.NormalId :: any)[outward]
+				tx.StudsPerTileU = G.u
+				tx.StudsPerTileV = G.v
+				tx.OffsetStudsU = (pc.p[3] * 7.31 + pc.p[1] * 3.17) % G.u
+				tx.OffsetStudsV = (pc.p[2] * 5.13 + pc.p[3] * 1.91) % G.v
 				tx.Parent = p
 				report.textures += 1
 			end
