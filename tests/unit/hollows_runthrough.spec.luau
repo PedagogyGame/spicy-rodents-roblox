@@ -113,28 +113,61 @@ return function(t)
 	end)
 
 	t.test("nothing of the shell through the bark: every corner inside the bark's flats, lean included", function()
+		-- (owner D47: where the wall stands past the bark it is the tree's outside, `skin`: every other piece keeps
+		-- inside it, and it stands clear of the bark all the way up to the roof, so the bark never shows through it)
 		local C = HollowLayout.C
+		local skins = 0
 		for _, h in layout.hollows do
 			if h.trunk == nil then
 				continue
 			end
 			local tr = HollowLayout.trunk(reg, h.trunk)
+			local wall = HollowLayout.hollowWall(tr, h)
 			local pieces = {}
 			for _, pc in h.parts do
 				-- (a knothole's oval lies on the bark outside by design, and a perch is a branch outside it)
-				if pc.role ~= "knothole" and pc.role ~= "perch" then
+				if pc.role == "knothole" or pc.role == "perch" then
+					continue
+				end
+				if pc.skin then
+					skins += 1
+					t.truthy(pc.role == "liner" or pc.role == "roof", `{h.id}: a {pc.role} is no part of the outside`)
+				else
 					table.insert(pieces, pc)
 				end
+				if pc.skin and pc.role == "liner" then
+					-- its outer face, level from the axis up it to the roof: clear of the bark
+					local zv = {
+						pc.xv[2] * pc.yv[3] - pc.xv[3] * pc.yv[2],
+						pc.xv[3] * pc.yv[1] - pc.xv[1] * pc.yv[3],
+						pc.xv[1] * pc.yv[2] - pc.xv[2] * pc.yv[1],
+					}
+					local level = math.sqrt(zv[1] ^ 2 + zv[3] ^ 2)
+					for k = 0, 10 do
+						local s = pc.size[2] * (k / 10 - 0.5)
+						local hh = pc.p[2] + pc.yv[2] * s - tr.foot.y
+						if hh >= wall.bottom and hh <= wall.roof then
+							local ax, _, az = tr.axisAt(hh)
+							local qx, qz = pc.p[1] + pc.yv[1] * s - ax, pc.p[3] + pc.yv[3] * s - az
+							local face = (math.abs(qx * zv[1] + qz * zv[3]) + pc.size[3] / 2) / level
+							t.truthy(
+								face >= tr.bark(hh) + C.swellClear - 1e-3,
+								`{h.id}: a stave's outer face {string.format("%.3f", face - tr.bark(hh))} past the bark`
+							)
+						end
+					end
+				end
 			end
-			local over = HollowLayout.barkOver(tr, pieces)
+			local over = HollowLayout.barkOver(wall.trunk, pieces)
 			t.truthy(
 				over <= 1e-9,
-				`{h.id}: a corner {string.format("%.3f", over + C.barkClear)} studs past the bark's flats less {C.barkClear}`
+				`{h.id}: a corner {string.format("%.3f", over + C.barkClear)} studs past the outside's flats less {C.barkClear}`
 			)
 		end
+		print(`      {skins} pieces are the outside past the bark`)
 	end)
 
-	t.test("the lights inside reach nothing outside the bark (no lawn or wall lit through it at night)", function()
+	t.test("the lights inside reach nothing outside the tree (no lawn or wall lit through it at night)", function()
 		local n, daylight = 0, 0
 		for _, l in model:GetDescendants() do
 			if not l:IsA("PointLight") then
@@ -149,9 +182,11 @@ return function(t)
 			local at = (a.Parent.CFrame * a.CFrame).Position
 			local h = layout.hollow(a.Parent.Parent.Name) :: HollowLayout.Hollow
 			local tr = HollowLayout.trunk(reg, h.trunk :: number)
+			local wall = HollowLayout.hollowWall(tr, h)
 			local least = if string.find(a.Name, "^daylight_") then HollowShell.HOLE_LIGHT.minRange else 1.3
 			t.truthy(l.Range >= least, `{h.id}: a light of range {l.Range} lights its chamber`)
-			-- its sphere, sampled every 30 degrees: every point inside the bark at its own height
+			-- its sphere, sampled every 30 degrees: every point inside the tree's outside at its own height (the bark, or
+			-- the wall where it stands past it: HollowLayout.wall's skin)
 			for i = -2, 2 do
 				local el = i * math.pi / 6
 				for k = 0, 11 do
@@ -162,9 +197,10 @@ return function(t)
 					local hh = math.max(0, y - tr.foot.y)
 					local ax, _, azz = tr.axisAt(hh)
 					local d = math.sqrt((x - ax) ^ 2 + (z - azz) ^ 2)
+					local outside = wall.skin(hh)
 					t.truthy(
-						d <= tr.bark(hh),
-						`{h.id}: a light reaches {string.format("%.2f", d - tr.bark(hh))} past the bark`
+						d <= outside,
+						`{h.id}: a light reaches {string.format("%.2f", d - outside)} past the tree's outside`
 					)
 				end
 			end

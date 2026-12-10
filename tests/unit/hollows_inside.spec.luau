@@ -94,6 +94,7 @@ return function(t)
 				continue
 			end
 			local tr = HollowLayout.trunk(reg :: any, h.trunk :: number)
+			local wall = HollowLayout.hollowWall(tr, h)
 			local walls = wallOf(h)
 			local bottom, top = math.huge, -math.huge
 			for _, c in h.cavities do
@@ -113,8 +114,9 @@ return function(t)
 				else
 					table.insert(opens, {
 						b = tr.bearingOf(m.x, m.z, hh),
-						y0 = m.y + S.sill - 0.1,
-						y1 = m.y + S.head + 0.1,
+						-- (the staves are cut a little past the sill and the lintel: a leaning board's end is not level)
+						y0 = m.y + S.sill - S.overcut - 0.05,
+						y1 = m.y + S.head + S.overcut + 0.05,
 						half = S.window / 2 + 0.75 * S.width * (1 + S.lap) + 0.1,
 					})
 				end
@@ -125,14 +127,16 @@ return function(t)
 				local hh = y - tr.foot.y
 				local ax, _, az = tr.axisAt(hh)
 				local bark = tr.bark(hh)
+				-- (the tree's outside: the bark, or the wall where it stands past it, owner D47)
+				local outside = wall.skin(hh) + 0.05
 				for _, off in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 } } do
 					local o = { ax + off[1], y, az + off[2] }
 					for deg = 0, 357, 3 do
 						local dx, dz = math.sin(math.rad(deg)), math.cos(math.rad(deg))
-						-- (out to the bark: where the ray crosses 0.85 of it, the bearing it leaves by)
+						-- (out to the outside: where the ray crosses 0.85 of the bark, the bearing it leaves by)
 						local px, pz = o[1] - ax, o[3] - az
 						local b = px * dx + pz * dz
-						local c = px * px + pz * pz - bark * bark
+						local c = px * px + pz * pz - outside * outside
 						local len = -b + math.sqrt(b * b - c)
 						rays += 1
 						if blocked(walls, o, { dx, 0, dz }, len) then
@@ -209,6 +213,25 @@ return function(t)
 		end
 		t.truthy(liners >= 60, `H1's staves ({liners})`)
 		t.eq(textured, liners, "every stave wears the bark on its inside face")
+		-- (owner D47) and every piece standing past the bark, the tree's outside there, wears it outward
+		local skins, outward = 0, 0
+		for _, h in layout.hollows do
+			local mh = model:FindFirstChild(h.id) :: any
+			for i, pc in h.parts do
+				if pc.skin then
+					skins += 1
+					local p = mh:FindFirstChild(`{pc.role}{i}`)
+					local b = p and p:FindFirstChild("Bark")
+					local face = HollowShell.BARK.faces[pc.role]
+					if b and b:IsA("Texture") and face and b.Face == (roblox.Enum.NormalId :: any)[face] then
+						outward += 1
+					end
+				end
+			end
+		end
+		print(`      {outward} of {skins} pieces past the bark wear it outward`)
+		t.truthy(skins > 0, "the wall stands past the bark")
+		t.eq(outward, skins, "the wall past the bark wears it outward")
 		local trees = 0
 		for _, h in layout.hollows do
 			trees += if h.trunk then 1 else 0
