@@ -8,18 +8,23 @@
 --             meadows and woods on the hills (two wedges per triangle)
 --   Ranges    R1 forested foothills (an arc around the bay that runs into the sea as headlands), R2 mountains,
 --             R3 snowy peaks: triangle strips along elliptic arcs, colours with baked aerial perspective
---   FarLand   flat tiles under the ranges and behind the foothills' coastal ends
+--   Hills     the far country to the horizon round the land mesh (World/FarHills, D48: the view from the hot air
+--             balloon): rows of rolling hills, fields and woods near, blue-hazed far, up to a rim of far hills taller
+--             than any eye in the balloon's cruise band; the ranges' skirts are sunk into it
+--   Underlay  a coarse sheet under the town's terrain: ground for a client that has not streamed the terrain in
 --   FogCards  SurfaceGui cards with a vertical UIGradient (alpha) at the foot of each range (three layers,
 --             lighter and bluer with distance); Client/World/Sky tints them by time of day
 --   Trees     hedgerows and copses on the plains and a tree line on the foothill crest (ellipsoids)
 --   Edge      the first field boundary just past the clamp on the land sides: a hedgerow with gaps and oaks
 --   Road      a distant road across the plains (Client/World/Sky runs impostor cars on it)
 --   Farms     farmsteads for scale
---   Ocean     tiles from the coast to beyond the horizon, lighter with distance
+--   Ocean     tiles from the coast to 30 km past the town (the horizon from 300 st up), lighter with distance
 --   Coast     the pier north of Sycamore Park, the marina at the Willow River mouth (breakwaters, pontoons,
 --             moored boats, harbour lights), boats at sea, a lighthouse on a skerry
 --   Tower     the lattice radio tower on the measured sunset azimuth: red and steel sections, the flashing
 --             Beacon and steady SideLights (Client/World/Sky blinks the beacon)
+-- The far lights (beacon, side lights, harbour lights, lighthouse, the coaster's riding light, pier lamps, the farms'
+-- lit windows) carry a "Glow" BillboardGui, a dot of fixed size on screen that Client/World/Sky shows at night.
 -- Every part is anchored, CanTouch false, CastShadow false and at most 2048 st on every axis; scenery out of
 -- reach has CanCollide and CanQuery false; every Model is ModelStreamingMode Persistent, LevelOfDetail Disabled.
 -- Usage (repo root): lune run tools/bake/backdrop.luau [--out build/Backdrop.rbxm] [--report build/backdrop_report.json]

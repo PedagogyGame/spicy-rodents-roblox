@@ -323,6 +323,7 @@ export type Carve = { x0: number, x1: number, y0: number, z0: number, z1: number
 -- within one cell of it and CARVE_CLEAR under the floor of every carve there.
 function FarHills.underlay(carves: { Carve }?): Mesh
 	local m = Backdrop.mesh()
+	local list: { Carve } = carves or {}
 	local verts: { Node } = {}
 	local index: { [number]: number } = {}
 	local tris: { Tri } = {}
@@ -360,7 +361,7 @@ function FarHills.underlay(carves: { Carve }?): Mesh
 				end
 			end
 			y = lo - FarHills.ENOUGH
-			for _, cv in carves or {} do
+			for _, cv in list do
 				if cv.x1 >= xa and cv.x0 <= xb and cv.z1 >= za and cv.z0 <= zb then
 					y = math.min(y, cv.y0 - FarHills.CARVE_CLEAR)
 				end
