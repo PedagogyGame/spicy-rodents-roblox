@@ -72,7 +72,7 @@
 --   the bowling alley's MinigameService; nil without Workspace.Attractions), infection (Infection/
 --   InfectionService; nil when it could not start), sewers (World/SewerService: the storm drains' carve, cover
 --   and the police at the grate; nil when it could not start), skylift (Rides/SkyLiftService; nil when it could
---   not start), rafters (Attractions/RafterService; nil when it could not start), overhead (Stealth/OverheadService:
+--   not start), balloon (Rides/BalloonService: the hot air balloons, owner D48; nil when it could not start), rafters (Attractions/RafterService; nil when it could not start), overhead (Stealth/OverheadService:
 --   the town's people looking up at a squirrel overhead; nil when it could not start), townSquirrels (Wildlife/
 --   TownSquirrels: the people and the ordinary squirrels, owner D21; nil when it could not start), roadSquirrels
 --   (Wildlife/RoadSquirrels: the computer's squirrels a car knocks flat; nil when it could not start), rideBumps
@@ -135,6 +135,7 @@ local ForageService = require("../Foraging/ForageService")
 local ForageRules = Import.shared("Foraging/ForageRules") :: typeof(require("../../shared/Foraging/ForageRules"))
 local Tunables = Import.shared("Config/Tunables") :: typeof(require("../../shared/Config/Tunables"))
 local SkyLiftService = require("../Rides/SkyLiftService")
+local BalloonService = require("../Rides/BalloonService")
 local RafterService = require("../Attractions/RafterService")
 local OverheadService = require("../Stealth/OverheadService")
 local SpeechRules = Import.shared("Speech/SpeechRules") :: typeof(require("../../shared/Speech/SpeechRules"))
@@ -151,6 +152,7 @@ local TreeArt = require("../Assets/TreeArt")
 local WoodsArt = require("../Assets/WoodsArt")
 local HeroArt = require("../Assets/HeroArt")
 local PinballArt = require("../Assets/PinballArt")
+local BalloonArt = require("../Assets/BalloonArt")
 local ShopArt = require("../Assets/ShopArt")
 local CornerStore = require("../Items/CornerStore")
 local PlayerSaves = require("../Persistence/PlayerSaves")
@@ -633,6 +635,7 @@ function Game.start(opts: Opts?): any
 		return if actor then movement:paceOf(actor.id) else nil
 	end
 	local skylift: any = nil -- the sky lift (section 6 below): riders are refused a new body, a car and a game
+	local balloon: any = nil -- the hot air balloons (section 6' below): the same for their riders
 	local rafters: any = nil -- the people under the alley's rafters (section 6b below), stepped from step(dt)
 	local overhead: any = nil -- the town's people looking up at a squirrel overhead (section 6b'' below), the same
 	local townSquirrels: any = nil -- the people and the ordinary squirrels (section 6b-3 below), the same
@@ -1384,6 +1387,9 @@ function Game.start(opts: Opts?): any
 		end
 		local s = stateOf(player)
 		local riding = if skylift then skylift:refusal(player, "pick") else nil
+		if riding == nil and balloon then
+			riding = balloon:refusal(player, "pick")
+		end
 		if riding then
 			fire(player, { kind = "refused", text = riding })
 			return false, "riding"
@@ -2419,6 +2425,9 @@ function Game.start(opts: Opts?): any
 					return false, "Only people can play. Animals can watch"
 				end
 				local lift = if skylift then skylift:refusal(player, "play") else nil
+				if lift == nil and balloon then
+					lift = balloon:refusal(player, "play")
+				end
 				if lift then
 					return false, lift
 				end
@@ -2540,6 +2549,34 @@ function Game.start(opts: Opts?): any
 	if skylift and devices then
 		-- E mid-ride: no car from a cabin (the client says so too); true, so the client is not told "released"
 		devices.interact = skylift:guardInteract(devices.interact, function(player: any, text: string)
+			fire(player, { kind = "refused", text = text })
+		end)
+	end
+
+	-- 6'. the two hot air balloons round the seven stations (owner D48; Workspace.Expansion.Balloon; people only,
+	-- S$1.00 a leg through the wallet)
+	local okB, errB = pcall(function()
+		balloon = BalloonService.start({
+			game = {
+				possession = possession,
+				runtime = rt,
+				devices = devices,
+				fire = fire,
+				attractions = function(): any
+					return attractions
+				end,
+				wallet = wallet,
+				skylift = skylift,
+			},
+			heartbeat = o.heartbeat ~= false,
+		})
+	end)
+	if not okB then
+		warn(`[SpicyRodents] balloon ride failed to start: {errB}`)
+	end
+	if balloon and devices then
+		-- E in a basket: no car from the balloon
+		devices.interact = balloon:guardInteract(devices.interact, function(player: any, text: string)
 			fire(player, { kind = "refused", text = text })
 		end)
 	end
@@ -3120,6 +3157,15 @@ function Game.start(opts: Opts?): any
 	-- The owner's finished pinball models (Workspace.Attractions.<alley>.GamesRoom.Pinball<i>): Assets/PinballArt
 	-- puts them on the baked machines off the boot path, once every Model is uploaded (until then it says so once)
 	PinballArt.start(workspace:FindFirstChild("Attractions"), { heartbeat = o.heartbeat ~= false })
+	-- the hot air balloon's art over its greybox (Assets/BalloonArt; nothing while data/art/balloon.json has no ids)
+	if o.heartbeat ~= false then
+		task.spawn(function()
+			local okBA, errBA = pcall(BalloonArt.start)
+			if not okBA then
+				warn(`[SpicyRodents] balloon art failed: {errBA}; the greybox stays`)
+			end
+		end)
+	end
 	-- and the owner's whack-a-mole cabinet in the same games room (Assets/WhackArt; nothing while it has no id)
 	WhackArt.startIn(workspace:FindFirstChild("Attractions"), { heartbeat = o.heartbeat ~= false })
 	-- and THE GILDED ACORN's Blender pieces (Assets/LoungeArt; nothing while Shared/Attractions/LoungeArt has no id)
@@ -3147,6 +3193,9 @@ function Game.start(opts: Opts?): any
 			if skylift and o.heartbeat == false then
 				skylift:step(dt)
 			end
+			if balloon and o.heartbeat == false then
+				balloon:step(dt)
+			end
 			if lounge and o.heartbeat == false then
 				lounge:step(dt)
 			end
@@ -3169,6 +3218,7 @@ function Game.start(opts: Opts?): any
 		hollows = hollows,
 		forage = forage,
 		skylift = skylift,
+		balloon = balloon,
 		rafters = rafters,
 		overhead = overhead,
 		townSquirrels = townSquirrels,
@@ -3201,6 +3251,9 @@ function Game.start(opts: Opts?): any
 			end
 			if skylift then
 				skylift:stop()
+			end
+			if balloon then
+				balloon:stop()
 			end
 			if rafters then
 				rafters:stop()

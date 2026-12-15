@@ -150,7 +150,7 @@ Balloon.STATIONS = table.freeze({
 		yaw = 2.776,
 		tree = "wild_a",
 		treeBearing = 0, -- the tree north of the pad
-	}),
+	} :: Station),
 	table.freeze({
 		id = "kite_beach",
 		name = "KITE BEACH",
@@ -159,7 +159,7 @@ Balloon.STATIONS = table.freeze({
 		z = 1290,
 		y = 3.8,
 		yaw = -2.376,
-	}),
+	} :: Station),
 	table.freeze({
 		id = "back_field",
 		name = "BACK FIELD",
@@ -168,7 +168,7 @@ Balloon.STATIONS = table.freeze({
 		z = 640,
 		y = 44.25,
 		yaw = -1.763,
-	}),
+	} :: Station),
 	table.freeze({
 		id = "quay_meadow",
 		name = "QUAY MEADOW",
@@ -177,7 +177,7 @@ Balloon.STATIONS = table.freeze({
 		z = -800,
 		y = 11.2,
 		yaw = -1.255,
-	}),
+	} :: Station),
 	table.freeze({
 		id = "estates",
 		name = "ESTATES LAWN",
@@ -186,7 +186,7 @@ Balloon.STATIONS = table.freeze({
 		z = -1120,
 		y = 3.05,
 		yaw = 0.018,
-	}),
+	} :: Station),
 	table.freeze({
 		id = "lookout",
 		name = "LOOKOUT HILL",
@@ -195,7 +195,7 @@ Balloon.STATIONS = table.freeze({
 		z = -1795,
 		y = 105.65,
 		yaw = 0.533,
-	}),
+	} :: Station),
 	table.freeze({
 		id = "west_meadow",
 		name = "WEST MEADOW",
@@ -206,7 +206,7 @@ Balloon.STATIONS = table.freeze({
 		yaw = 1.571,
 		tree = "wild_b",
 		treeBearing = -math.pi / 2, -- the tree west of the pad
-	}),
+	} :: Station),
 }) :: { Station }
 
 -- Each leg's cruise height (basket floor, world Y): the highest thing within the balloon's reach of its track plus a

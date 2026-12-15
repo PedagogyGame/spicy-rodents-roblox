@@ -281,6 +281,7 @@ function Bake.wildTree(lib: Lib, parent: any, i: number): any
 	m:SetAttribute("Station", i)
 	m:SetAttribute("Tree", s.tree)
 	m:SetAttribute("Greybox", true)
+	m:SetAttribute("Foot", frame) -- the tree's frame (Server/Assets/BalloonArt puts the art's pivot here)
 	m.ModelStreamingMode = lib.Enum.ModelStreamingMode.Atomic
 	local function W(x: number, y: number, z: number): any
 		return frame * V.new(x, y, z)

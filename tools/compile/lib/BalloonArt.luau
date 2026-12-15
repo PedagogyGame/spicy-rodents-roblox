@@ -9,6 +9,8 @@
 -- A piece: { name, mesh (an asset id: "rbxassetid://n" or n), at {x,y,z}, rot {x,y,z} (degrees, XYZ order),
 -- size {x,y,z}, colour {r,g,b} (0-255), material (an Enum.Material name), surface { color, normal, roughness,
 -- metalness } (texture ids for a SurfaceAppearance), wing ("L"/"R": a bird's wing, hinged at its piece's at) }.
+-- An uploaded Model (assetId, on the balloon, a tree or the bird: its pivot at the frame's origin, its MeshParts with
+-- their SurfaceAppearances; the wings named WingL, WingR) is what Server/Assets/BalloonArt puts in the greybox's place.
 -- Invariants: sockets, when there, are 3-vectors and four riders; every piece has a name, a mesh, at and size;
 -- sizes are positive.
 -- Interface: compile(ctx) -> Module? (nil when the file is absent)
@@ -82,6 +84,15 @@ local function pieces(ctx: any, what: string, list: any): { any }
 	return out
 end
 
+local function assetId(v: any): number?
+	if type(v) == "number" and v > 0 then
+		return math.floor(v)
+	elseif type(v) == "string" and string.match(v, "^%d+$") then
+		return tonumber(v)
+	end
+	return nil
+end
+
 local function sockets(ctx: any, s: any): any?
 	if type(s) ~= "table" or s.pilot == nil then
 		return nil
@@ -108,6 +119,7 @@ function BalloonArt.compile(ctx: any): any?
 	local b = doc.balloon or {}
 	local records = 0
 	local balloon = {
+		assetId = assetId(b.assetId),
 		pieces = pieces(ctx, "balloon", b.pieces),
 		sockets = sockets(ctx, b.sockets),
 		basketRadius = b.basketRadius,
@@ -119,6 +131,7 @@ function BalloonArt.compile(ctx: any): any?
 	for _, name in BalloonArt.TREES do
 		local t = (doc.trees or {})[name] or {}
 		trees[name] = {
+			assetId = assetId(t.assetId),
 			pieces = pieces(ctx, name, t.pieces),
 			height = t.height,
 			trunkRadius = t.trunkRadius,
@@ -127,7 +140,7 @@ function BalloonArt.compile(ctx: any): any?
 		records += #trees[name].pieces
 	end
 	local d = doc.bird or {}
-	local bird = { pieces = pieces(ctx, "bird", d.pieces), wingspan = d.wingspan }
+	local bird = { assetId = assetId(d.assetId), pieces = pieces(ctx, "bird", d.pieces), wingspan = d.wingspan }
 	records += #bird.pieces
 	return {
 		name = "BalloonArt",

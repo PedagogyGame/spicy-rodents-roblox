@@ -64,6 +64,7 @@ local BranchNookView = require("./World/BranchNookView")
 local SewerArt = require("./World/SewerArt")
 local FarTown = require("./Render/FarTown")
 local SkyLiftView = require("./Rides/SkyLiftView")
+local BalloonView = require("./Rides/BalloonView")
 local SneakMeter = require("./UI/SneakMeter")
 local NutMeter = require("./UI/NutMeter")
 local MoveDiagPanel = require("./UI/MoveDiagPanel")
@@ -335,6 +336,11 @@ end)
 local okSL, errSL = pcall(SkyLiftView.start)
 if not okSL then
 	warn(`Client: SkyLiftView failed: {errSL}`)
+end
+-- the two hot air balloons (owner D48), their pilots, the stations' attendants and the birds a rider sees
+local okBV, errBV = pcall(BalloonView.start)
+if not okBV then
+	warn(`Client: BalloonView failed: {errBV}`)
 end
 -- the town from far off (the Lookout, the cabins, the drone): far houses with roofs and lit windows, lamp dots
 -- and tree crowns where the real lots have streamed out

@@ -420,6 +420,20 @@ local function feetCFrame(b: number, k: number, t: number, offset: number): (CFr
 	return CFrame.new(x, y + offset, z) * CFrame.Angles(0, yaw, 0), x, y, z, yaw
 end
 
+local function moveRider(r: Rider, t: number)
+	local last = r.placedT
+	if last and t >= last and t - last < BalloonService.PLACE_PERIOD - 1e-6 then
+		return
+	end
+	r.placedT = t
+	local cf, x, y, z, yaw = feetCFrame(r.balloon, r.seat, t, r.offset)
+	if r.hold then
+		r.hold.place(x, y, z, yaw)
+	else
+		r.body:PivotTo(cf)
+	end
+end
+
 function BalloonService._board(self: any, player: any, body: any, b: number, k: number, station: number, t: number)
 	local town = self.town :: Town
 	local from, to, liftOff, land = Balloon.ride(b, t)
@@ -499,7 +513,10 @@ function BalloonService._setDown(self: any, r: Rider, station: number, words: st
 		r.body:SetAttribute("Ride", nil)
 	end)
 	if r.hold then
-		local ok, err = pcall(r.hold.free, x, y, z, yaw)
+		local free = r.hold.free
+		local ok, err = pcall(function()
+			free(x, y, z, yaw)
+		end)
 		if not ok then
 			warn(`[Balloon] free failed: {err}`)
 		end
@@ -568,20 +585,6 @@ function BalloonService._orphan(self: any, r: Rider, t: number)
 	end
 end
 
-function BalloonService._move(self: any, r: Rider, t: number)
-	local last = r.placedT
-	if last and t >= last and t - last < BalloonService.PLACE_PERIOD - 1e-6 then
-		return
-	end
-	r.placedT = t
-	local cf, x, y, z, yaw = feetCFrame(r.balloon, r.seat, t, r.offset)
-	if r.hold then
-		r.hold.place(x, y, z, yaw)
-	else
-		r.body:PivotTo(cf)
-	end
-end
-
 function BalloonService.gone(self: any, player: any)
 	local r = self.riderOf[player]
 	if r then
@@ -621,7 +624,9 @@ function BalloonService.step(self: any, dt: number?)
 		if t >= r.land then
 			self:_setDown(r, r.to, string.format(BalloonService.WORDS.arrive, Balloon.STATIONS[r.to].name))
 		else
-			local ok, err = pcall(self._move, self, r, t)
+			local ok, err = pcall(function()
+				moveRider(r, t)
+			end)
 			if not ok then
 				warn(`[Balloon] place failed: {err}`)
 			end
@@ -637,11 +642,12 @@ end
 -- ===== the posts: prompts and boards =====
 
 function BalloonService._posts(self: any, parent: Instance)
-	local folder = parent:FindFirstChild(BalloonService.FOLDER)
+	local folder: Instance? = parent:FindFirstChild(BalloonService.FOLDER)
 	if folder == nil then
-		folder = Instance.new("Folder")
-		folder.Name = BalloonService.FOLDER
-		folder.Parent = parent
+		local f = Instance.new("Folder")
+		f.Name = BalloonService.FOLDER
+		f.Parent = parent
+		folder = f
 	end
 	self.folder = folder
 	local W = BalloonService.WORDS

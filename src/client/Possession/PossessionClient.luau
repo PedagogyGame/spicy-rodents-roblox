@@ -32,7 +32,10 @@
 -- Interface: start(opts) -> Client; Client.metrics, Client.markRequest(), Client.current(), Client.refreshCamera(),
 --   Client.flushInput(), Client.state() -> { species, variant, device, decision }; controllerFor(species) -> string (pure);
 --   reasonText(why) -> string? (pure; nil = say nothing); rideTarget(mode, cabin, seat, view) -> Model?;
---   rideWords(to) -> string (pure); resetWords(hasBody, device, to) -> string? (pure)
+--   rideWords(to, kind?) -> string (pure); resetWords(hasBody, device, to, kind?) -> string? (pure)
+-- The hot air balloon (owner D48; Server/Rides/BalloonService, Client/Rides/BalloonView) is a ride the same way:
+-- DeviceGranted { device = "ride", kind = "balloon", balloon (= cabin), seat, to, toName }: the camera rides the
+-- place's EyeSocket in the local basket (V: the whole balloon), the HUD counts down (BalloonView.hudFor).
 
 local Import = require("../Import")
 local PossessionState =
@@ -49,6 +52,7 @@ local Drone = require("../Controllers/Drone")
 local MotorLink = require("../Controllers/MotorLink")
 local MotorHealth = require("../Controllers/MotorHealth")
 local SkyLiftView = require("../Rides/SkyLiftView")
+local BalloonView = require("../Rides/BalloonView")
 local Telescope = require("../Rides/Telescope")
 local RideHint = require("../UI/RideHint")
 
@@ -134,17 +138,20 @@ end
 -- What E says in a cabin (there is no getting off between the stations).
 -- What Reset says instead of moving the body (pure): nil when it should move it to a safe spot. A rider is not
 -- moved (the server refuses too): the words say where the cabin will let them off.
-function PossessionClient.resetWords(hasBody: boolean, device: string?, to: string?): string?
+function PossessionClient.resetWords(hasBody: boolean, device: string?, to: string?, kind: string?): string?
 	if not hasBody then
 		return "Nothing to reset: pick a body from the menu (M)"
 	end
 	if device == "ride" then
-		return PossessionClient.rideWords(to)
+		return PossessionClient.rideWords(to, kind)
 	end
 	return nil
 end
 
-function PossessionClient.rideWords(to: string?): string
+function PossessionClient.rideWords(to: string?, kind: string?): string
+	if kind == "balloon" then
+		return `You are in the balloon: it sets you down at {to or "the next station"}`
+	end
 	return if to == "base"
 		then "You are on the sky lift: you get off at the bottom"
 		else "You are on the sky lift: you get off at the top"
@@ -258,7 +265,8 @@ function PossessionClient.start(opts: Opts): Client
 	local stopController: (() -> ())? = nil
 	local body: Model? = nil
 	local payloadNow: { [string]: any }? = nil
-	local device: { device: string, model: Model?, kind: string?, cabin: number?, seat: number?, to: string? }? = nil
+	local device: { device: string, model: Model?, kind: string?, cabin: number?, seat: number?, to: string?, toIndex: number? }? =
+		nil
 	local rideConn: RBXScriptConnection? = nil
 	local fpToggle = false
 	local decision: { [string]: any } = CameraPolicy.modeFor({})
@@ -283,7 +291,15 @@ function PossessionClient.start(opts: Opts): Client
 	-- the ride's HUD: where the cabin is going and the seconds to the platform (Client/Rides/SkyLiftView)
 	local function rideHud()
 		local d = device
-		if hud and d then
+		if hud and d and d.kind == "balloon" then
+			local t = BalloonView.clock()
+			if t then
+				local title, hint = BalloonView.hudFor(d.cabin or 1, t, d.toIndex)
+				hud.set(title, hint)
+			else
+				hud.set("Balloon", BalloonView.BOARD_LINE)
+			end
+		elseif hud and d then
 			local t = SkyLiftView.clock()
 			if t then
 				local title, hint = SkyLiftView.hudFor(d.cabin or 1, t)
@@ -308,7 +324,8 @@ function PossessionClient.start(opts: Opts): Client
 		decision = CameraPolicy.modeFor(ctx)
 		local d = device
 		if d and riding then
-			local target = PossessionClient.rideTarget(decision.mode, d.cabin or 1, d.seat or 1, SkyLiftView) :: Model?
+			local view = if d.kind == "balloon" then BalloonView else SkyLiftView
+			local target = PossessionClient.rideTarget(decision.mode, d.cabin or 1, d.seat or 1, view) :: Model?
 			d.model = target
 			if target then
 				CameraRig.apply(decision :: any, { body = body, vehicle = target, free = true })
@@ -451,13 +468,15 @@ function PossessionClient.start(opts: Opts): Client
 			if info.device == "ride" then
 				-- the sky lift: seated by the server, drawn here from the clock; first person on boarding
 				stop()
+				local balloon = info.kind == "balloon"
 				device = {
 					device = "ride",
 					model = nil,
 					kind = info.kind,
 					cabin = tonumber(info.cabin),
 					seat = tonumber(info.seat),
-					to = info.to,
+					to = if balloon then BalloonView.title(tostring(info.toName or "")) else info.to,
+					toIndex = if balloon then tonumber(info.to) else nil,
 				}
 				setJump(false)
 				InputMap.setCharacterControls(false)
@@ -467,7 +486,7 @@ function PossessionClient.start(opts: Opts): Client
 				end
 				fpToggle = true
 				applyCamera()
-				toast(SkyLiftView.BOARD_LINE, 4)
+				toast(if balloon then BalloonView.BOARD_LINE else SkyLiftView.BOARD_LINE, 4)
 				if rideConn then
 					rideConn:Disconnect()
 				end
@@ -582,7 +601,10 @@ function PossessionClient.start(opts: Opts): Client
 			return -- the telescope's own keys (Client/Rides/Telescope steps back)
 		end
 		if (name == "E" or name == "ButtonY") and device and device.device == "ride" then
-			toast(PossessionClient.rideWords(device.to), 2.5)
+			if not player:GetAttribute("PromptVisible") then
+				-- (a prompt on screen owns E: the balloon's attendant, to step off before lift-off)
+				toast(PossessionClient.rideWords(device.to, device.kind), 2.5)
+			end
 			return
 		end
 		if name == "E" or name == "ButtonY" then
@@ -640,7 +662,12 @@ function PossessionClient.start(opts: Opts): Client
 
 	routeReset(function()
 		metrics.resets += 1
-		local said = PossessionClient.resetWords(body ~= nil, device and device.device, device and device.to)
+		local said = PossessionClient.resetWords(
+			body ~= nil,
+			device and device.device,
+			device and device.to,
+			device and device.kind
+		)
 		if said then
 			toast(said, 3) -- nothing to move (no body), or a rider: the cabin takes them to the platform
 			return
