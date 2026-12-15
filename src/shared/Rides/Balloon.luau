@@ -50,7 +50,8 @@
 --   CRUISE_MIN, CRUISE_MAX (the lowest and highest cruise heights, basket floor, world Y); groundTrack() -> { {
 --     from, to, cruiseY, points = { {x, z} } } } (each leg's ground track every TRACK_STEP studs, pad to pad: for the
 --     far scenery's lane to check the view from up there); legWaypoints(i) -> { {x, z} }
---   clock(serverNow, epoch) -> t
+--   clock(serverNow, epoch) -> t; rideTag(b, k) -> "balloon<b>/<k>" (a rider's Ride attribute); parseRide(value) ->
+--     (b?, k?); isBalloonRide(value) -> boolean; burning(b, t) -> boolean (the burner's flame: BURN_*)
 
 local Data = require("../Data")
 
@@ -606,6 +607,47 @@ end
 
 function Balloon.clock(serverNow: number, epoch: number): number
 	return serverNow - epoch
+end
+
+-- The body attribute Ride of a balloon rider: "balloon<b>/<k>" (the sky lift's is "<cabin>/<seat>", which this
+-- never matches, so Client/Rides/SkyLiftView leaves balloon riders alone; Client/Animation/AnimationDriver stands them).
+function Balloon.rideTag(b: number, k: number): string
+	return `{Balloon.RIDE_ID}{b}/{k}`
+end
+
+function Balloon.parseRide(value: any): (number?, number?)
+	if type(value) ~= "string" then
+		return nil, nil
+	end
+	local a, c = string.match(value, "^" .. Balloon.RIDE_ID .. "(%d+)/(%d+)$")
+	local b, k = tonumber(a), tonumber(c)
+	if b == nil or k == nil or b < 1 or b > Balloon.BALLOONS or k < 1 or k > Balloon.SEATS then
+		return nil, nil
+	end
+	return b, k
+end
+
+-- Whether a Ride attribute is a balloon's (its rider stands)
+function Balloon.isBalloonRide(value: any): boolean
+	return type(value) == "string" and string.sub(value, 1, #Balloon.RIDE_ID) == Balloon.RIDE_ID
+end
+
+-- The burner (the flame, its light and the whoosh: Client/Rides/BalloonView): BURN_ON seconds of every BURN_EVERY
+-- while the balloon climbs, and one short burn every CRUISE_BURN_EVERY while it cruises (it keeps its height).
+Balloon.BURN_ON = 2.5
+Balloon.BURN_EVERY = 6
+Balloon.CRUISE_BURN_ON = 1.5
+Balloon.CRUISE_BURN_EVERY = 25
+function Balloon.burning(b: number, t: number): boolean
+	local sigma = Balloon.sigmaOf(b, t)
+	local _, leg = Balloon.legOf(sigma)
+	local tau = sigma - leg.liftOff
+	if tau < 0 or tau >= leg.descentAt then
+		return false
+	elseif tau < leg.climbT then
+		return tau % Balloon.BURN_EVERY < Balloon.BURN_ON
+	end
+	return (tau - leg.climbT) % Balloon.CRUISE_BURN_EVERY < Balloon.CRUISE_BURN_ON
 end
 
 return Balloon

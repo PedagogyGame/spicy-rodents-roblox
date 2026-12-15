@@ -74,7 +74,8 @@
 --   on a part-built puppet the roll and the shimmy go on its Root joint. Each move's sound plays once at the body.
 --   Every hero body near the camera also gets Animation/Liveliness (how it answers its own movement):
 --   liveSample(cf, speed, mode, kin?, time, far) -> Liveliness.Sample (pure).
---   seated(seatPart, ride) -> boolean (pure); seatClip(vehicleKind) -> "sit" | "idle" (pure: the electric scooter's
+--   seated(seatPart, ride) -> boolean (pure); standing(ride) -> boolean (pure: a balloon's rider, owner D48);
+--   seatClip(vehicleKind) -> "sit" | "idle" (pure: the electric scooter's
 --   rider stands, owner D29); medOf(med, tumble) -> the patient's pose shown (pure: a body knocked over by a shared
 --   vehicle, its Tumble attribute "down", sits on the ground as a patient does); medPose(med, footDrop) -> { clip, drop, flat } (pure);
 --   taskPose(task, footDrop) -> { clip, drop, flat } (pure: a member of staff at work, the body's Task attribute);
@@ -92,6 +93,7 @@ local AirTrick = Import.shared("Movement/AirTrick") :: typeof(require("../../sha
 local PossessionState =
 	Import.shared("Actors/PossessionState") :: typeof(require("../../shared/Actors/PossessionState"))
 local Height = Import.shared("World/Height") :: typeof(require("../../shared/World/Height"))
+local Balloon = Import.shared("Rides/Balloon") :: typeof(require("../../shared/Rides/Balloon"))
 local HeroAssets = Import.shared("Actors/HeroAssets") :: typeof(require("../../shared/Actors/HeroAssets"))
 local VehicleKinds = Import.shared("Vehicles/VehicleKinds") :: typeof(require("../../shared/Vehicles/VehicleKinds"))
 -- (a module reached through Import carries its values' types but not its exported type names:
@@ -330,9 +332,14 @@ AnimationDriver.DEFAULT_CLIPS = {
 -- keeps its usual animation.
 -- Whether a body sits: in a car seat (Humanoid.SeatPart), or on the sky lift (its Ride attribute: the server
 -- moves a rider at line speed, so without this the clip would follow the root's speed and run). The Ride
--- attribute alone is enough; nobody has checked Seat:Sit on an anchored root in the engine.
+-- attribute alone is enough; nobody has checked Seat:Sit on an anchored root in the engine). A balloon's riders
+-- (Ride "balloon<b>/<k>": Shared/Rides/Balloon) stand in the basket: standing(ride) says so, and they idle.
 function AnimationDriver.seated(seatPart: any, ride: any): boolean
-	return seatPart ~= nil or ride ~= nil
+	return seatPart ~= nil or (ride ~= nil and not Balloon.isBalloonRide(ride))
+end
+
+function AnimationDriver.standing(ride: any): boolean
+	return Balloon.isBalloonRide(ride)
 end
 
 -- seatClip(vehicleKind): the clip a body on a vehicle's seat plays: "idle" (standing) on a kind whose rider stands (the
@@ -1046,7 +1053,12 @@ function AnimationDriver.start(opts: Opts): Driver
 		local set: ClipSet = clips[e.species] or {}
 		local hum = e.humanoid
 		local seatPart = if hum then hum.SeatPart else nil
-		if set.sit and AnimationDriver.seated(seatPart, e.body:GetAttribute("Ride")) then
+		local rideAttr = e.body:GetAttribute("Ride")
+		if AnimationDriver.standing(rideAttr) then
+			-- in a balloon's basket: carried at the balloon's speed, standing still (never a walk or a run)
+			return if set.idle then "idle" elseif set.run then "hold" else "none"
+		end
+		if set.sit and AnimationDriver.seated(seatPart, rideAttr) then
 			-- (the electric scooter's rider stands on its board: owner D29)
 			local ride = if seatPart and seatPart.Parent then seatPart.Parent:GetAttribute("VehicleKind") else nil
 			return if AnimationDriver.seatClip(ride) == "idle" and set.idle then "idle" else "sit"

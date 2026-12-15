@@ -59,6 +59,7 @@ EconomyRules.WAGES = table.freeze({
 EconomyRules.PRICES = table.freeze({ coffee = 120, nachos = 50, hot_cocoa = 100, green_tea = 80, snow_cone = 60, jetski_rental = 500,
 	paintball_garb_set = 1000, wind_tunnel_balls = 150,
 	hilltop_lunch = 100, -- the Lookout's restaurant, served to the table
+	balloon_ride = 100, -- the hot air balloon, one leg (owner D48: "1 Spicy Dollar")
 	bowling_ball = 250, lane_shoes = 0, -- the alley: your own ball; shoe rental is a free extra
 	alley_postcard = 30, alley_pin_toy = 50, alley_mug = 80, alley_shirt = 100 }) -- the alley's gift shop
 
@@ -77,7 +78,7 @@ end
 EconomyRules.NAMES = table.freeze({
 	coffee = "coffee", nachos = "nachos", hot_cocoa = "a hot cocoa", green_tea = "a green tea", snow_cone = "a snow cone",
 	jetski_rental = "a jet ski ride", paintball_garb_set = "paintball gear", wind_tunnel_balls = "wind tunnel balls",
-	hilltop_lunch = "a hilltop lunch", bowling_ball = "a bowling ball of your own", lane_shoes = "lane shoes",
+	hilltop_lunch = "a hilltop lunch", balloon_ride = "a balloon ride", bowling_ball = "a bowling ball of your own", lane_shoes = "lane shoes",
 	alley_postcard = "a postcard", alley_pin_toy = "a toy bowling pin", alley_mug = "an alley mug", alley_shirt = "an alley shirt",
 	-- the corner store (Items/ItemRules.CATALOG)
 	water_gun = "a water gun", frisbee = "a frisbee", football = "a football", bubbles = "bubbles", chalk = "sidewalk chalk",
