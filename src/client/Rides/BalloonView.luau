@@ -101,7 +101,8 @@ type State = {
 }
 
 local state: State? = nil
-local TURN = CFrame.Angles(0, math.pi, 0)
+-- a rider faces the basket's front: half a turn from its frame (+Z front, a body looks along -Z)
+local HALF_TURN = math.pi
 
 -- "NORTH PARK" -> "North Park"
 function BalloonView.title(name: string): string
@@ -559,7 +560,7 @@ function BalloonView.frame(dt: number)
 		if root and cf and k and body.Parent ~= nil then
 			local p = sockets[k]
 			-- (a body's front is its -Z: turned to face the basket's front, +Z)
-			root.CFrame = cf * CFrame.new(p[1], p[2] + offset, p[3]) * TURN
+			root.CFrame = cf * CFrame.new(p[1], p[2] + offset, p[3]) * CFrame.Angles(0, HALF_TURN, 0)
 		end
 	end
 end
