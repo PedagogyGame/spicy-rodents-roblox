@@ -50,7 +50,8 @@ def main():
             x += im.width + pad
         y += h + label + pad
     out = os.path.join(DIR, "contact_sheet.png")
-    sheet.save(out, optimize=True)
+    # a 256-colour palette keeps the sheet small in the repo (the frames beside it are full colour)
+    sheet.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(out, optimize=True)
     print(f"wrote {os.path.relpath(out, ROOT)} ({sheet.width} x {sheet.height})")
 
 
