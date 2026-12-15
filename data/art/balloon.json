@@ -1,6 +1,957 @@
 {
-  "_note": "D48 interface. Written by tools/blender/balloon (the art lane). Empty pieces = the ride draws a greybox. Units: studs. Frames: balloon pieces relative to the basket floor centre (Y up, +Z the basket's front); tree pieces relative to the trunk foot; bird pieces relative to the body centre (+Z forward).",
-  "balloon": { "pieces": [], "sockets": { "pilot": null, "riders": [], "burner": null }, "basketRadius": 3, "height": 34, "envelopeRadius": 12 },
-  "trees": { "wild_a": { "pieces": [], "height": 120, "trunkRadius": 4, "canopyRadius": 40 }, "wild_b": { "pieces": [], "height": 120, "trunkRadius": 4, "canopyRadius": 40 } },
-  "bird": { "pieces": [], "wingspan": 2.5 }
+ "_note": "D48 interface. Written by tools/blender/balloon (the art lane: build.py, publish.py). Empty pieces = the ride draws a greybox. Units: studs. Frames: balloon pieces relative to the basket floor centre (Y up, +Z the basket's front: the boarding gap is in the front wall, |x| < 1, sill 1.05 high); tree pieces relative to the trunk foot (ground level, y = 0; roots dip to about -2.5 under it); bird pieces relative to the body centre (+Z forward, wing_l on +X). A piece: MeshPart with MeshId = meshId (Lune/bake can set it; a running script cannot, so in a live server clone from InsertService:LoadAsset(model.assetId), whose MeshParts carry the same names), Size = size, CFrame = frame * CFrame.new(pos) * CFrame.fromOrientation(rad(rot)) (rot is 0: every piece is modelled in place), a SurfaceAppearance with the four maps (\"\" = none), Material/Color as given (the colour is what a greybox or a lost SurfaceAppearance shows), CollisionFidelity = collision, CanCollide false where collision is \"none\". Leaves* pieces are alpha cards: SurfaceAppearance.AlphaMode = Transparency and DoubleSided = true (alphaMode / doubleSided on the piece); the flame has no maps: Material Neon in its colour, shown only during burns. Sockets: pos in the balloon frame (floor y = 0); yaw in degrees, socket CFrame = CFrame.new(pos) * CFrame.Angles(0, rad(yaw), 0) (its LookVector = (-sin yaw, 0, -cos yaw): yaw 180 faces the front); burner.pos = the jets' top, where a burn's sound and light go. groundY = the skids' underside (the basket stands on the ground there). Bird: the wings are modelled level; flap one by turning it about its hinge round the body's Z axis (wing_l, on +X: a positive angle about +Z lifts its tip; wing_r: a negative one). model = the uploaded Model (asset id, moderation) the meshes came from.",
+ "balloon": {
+  "pieces": [
+   {
+    "name": "envelope",
+    "meshId": "rbxassetid://118007661971388",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://127987221267428",
+     "normalMap": "rbxassetid://136512029903289",
+     "roughnessMap": "rbxassetid://139225020536168",
+     "metalnessMap": "rbxassetid://81746096291366"
+    },
+    "color": [
+     232,
+     118,
+     52
+    ],
+    "material": "Fabric",
+    "size": [
+     24.016,
+     23.485,
+     24.016
+    ],
+    "pos": [
+     0.0,
+     22.2575,
+     0.0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "Hull",
+    "tris": 6256
+   },
+   {
+    "name": "envelope_inner",
+    "meshId": "rbxassetid://90927451428119",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://127987221267428",
+     "normalMap": "rbxassetid://136512029903289",
+     "roughnessMap": "rbxassetid://139225020536168",
+     "metalnessMap": "rbxassetid://81746096291366"
+    },
+    "color": [
+     214,
+     104,
+     46
+    ],
+    "material": "Fabric",
+    "size": [
+     23.2076,
+     23.2,
+     23.2076
+    ],
+    "pos": [
+     0.0,
+     22.2,
+     0.0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "tris": 1376
+   },
+   {
+    "name": "skirt",
+    "meshId": "rbxassetid://86138610244541",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://127987221267428",
+     "normalMap": "rbxassetid://136512029903289",
+     "roughnessMap": "rbxassetid://139225020536168",
+     "metalnessMap": "rbxassetid://81746096291366"
+    },
+    "color": [
+     176,
+     72,
+     40
+    ],
+    "material": "Fabric",
+    "size": [
+     6.4623,
+     2.25,
+     6.4128
+    ],
+    "pos": [
+     0.0,
+     9.825,
+     0.0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "tris": 1040
+   },
+   {
+    "name": "cables",
+    "meshId": "rbxassetid://72171357285653",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://108223574806726",
+     "normalMap": "rbxassetid://121328128064536",
+     "roughnessMap": "rbxassetid://99544084641253",
+     "metalnessMap": "rbxassetid://82341292421755"
+    },
+    "color": [
+     184,
+     188,
+     193
+    ],
+    "material": "Metal",
+    "size": [
+     5.2485,
+     3.2349,
+     5.2485
+    ],
+    "pos": [
+     0.0,
+     8.9839,
+     0.0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "tris": 544
+   },
+   {
+    "name": "burner",
+    "meshId": "rbxassetid://97055657383598",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://108223574806726",
+     "normalMap": "rbxassetid://121328128064536",
+     "roughnessMap": "rbxassetid://99544084641253",
+     "metalnessMap": "rbxassetid://82341292421755"
+    },
+    "color": [
+     170,
+     172,
+     176
+    ],
+    "material": "Metal",
+    "size": [
+     4.4916,
+     5.5308,
+     4.4744
+    ],
+    "pos": [
+     0.0,
+     5.3831,
+     -0.0041
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "tris": 2036
+   },
+   {
+    "name": "flame",
+    "meshId": "rbxassetid://121579277533397",
+    "textureId": "",
+    "color": [
+     255,
+     158,
+     54
+    ],
+    "material": "Neon",
+    "size": [
+     2.4393,
+     5.7152,
+     1.3562
+    ],
+    "pos": [
+     0.0466,
+     10.8802,
+     0.0692
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "tris": 440
+   },
+   {
+    "name": "basket",
+    "meshId": "rbxassetid://117146418278848",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://81397516713633",
+     "normalMap": "rbxassetid://113936283090934",
+     "roughnessMap": "rbxassetid://119628718276129",
+     "metalnessMap": ""
+    },
+    "color": [
+     190,
+     136,
+     74
+    ],
+    "material": "Wood",
+    "size": [
+     6.4228,
+     3.8,
+     6.4228
+    ],
+    "pos": [
+     0.0,
+     1.55,
+     0.0
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "Default",
+    "tris": 762
+   },
+   {
+    "name": "rim",
+    "meshId": "rbxassetid://113944928305994",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://138447896235168",
+     "normalMap": "rbxassetid://113051619232525",
+     "roughnessMap": "rbxassetid://124295639559080",
+     "metalnessMap": ""
+    },
+    "color": [
+     120,
+     72,
+     42
+    ],
+    "material": "Fabric",
+    "size": [
+     6.5824,
+     7.6203,
+     6.5854
+    ],
+    "pos": [
+     -0.0015,
+     3.1401,
+     0.0005
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "tris": 1884
+   },
+   {
+    "name": "tanks",
+    "meshId": "rbxassetid://101532575239856",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://108223574806726",
+     "normalMap": "rbxassetid://121328128064536",
+     "roughnessMap": "rbxassetid://99544084641253",
+     "metalnessMap": "rbxassetid://82341292421755"
+    },
+    "color": [
+     160,
+     50,
+     42
+    ],
+    "material": "Metal",
+    "size": [
+     5.3,
+     2.685,
+     1
+    ],
+    "pos": [
+     0.0,
+     1.3425,
+     -2.15
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "Box",
+    "tris": 1408
+   },
+   {
+    "name": "sandbags",
+    "meshId": "rbxassetid://135363649265710",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://88180877579312",
+     "normalMap": "rbxassetid://113999525193253",
+     "roughnessMap": "rbxassetid://135099336418562",
+     "metalnessMap": ""
+    },
+    "color": [
+     196,
+     172,
+     128
+    ],
+    "material": "Fabric",
+    "size": [
+     7.7045,
+     2.2616,
+     7.3151
+    ],
+    "pos": [
+     0.0,
+     2.6708,
+     -0.1947
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "tris": 2808
+   }
+  ],
+  "sockets": {
+   "pilot": {
+    "pos": [
+     0.0,
+     0.0,
+     -1.85
+    ],
+    "yaw": 180.0
+   },
+   "riders": [
+    {
+     "pos": [
+      -1.6,
+      0.0,
+      0.25
+     ],
+     "yaw": 90.0
+    },
+    {
+     "pos": [
+      1.6,
+      0.0,
+      0.25
+     ],
+     "yaw": -90.0
+    },
+    {
+     "pos": [
+      -1.1,
+      0.0,
+      1.9
+     ],
+     "yaw": 180.0
+    },
+    {
+     "pos": [
+      1.1,
+      0.0,
+      1.9
+     ],
+     "yaw": 180.0
+    }
+   ],
+   "burner": {
+    "pos": [
+     0.0,
+     8.1,
+     0.0
+    ]
+   }
+  },
+  "basketRadius": 3.211,
+  "height": 34.0,
+  "envelopeRadius": 12.177,
+  "groundY": -0.67,
+  "tris": 18554,
+  "model": {
+   "assetId": "78472508364578",
+   "moderation": "Approved",
+   "displayName": "SR D48 hot air balloon",
+   "sha": "fe69086f8c4eb96e",
+   "fbxBytes": 2040764
+  }
+ },
+ "trees": {
+  "wild_a": {
+   "pieces": [
+    {
+     "name": "Trunk",
+     "meshId": "rbxassetid://118602920768120",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://121874321348688",
+      "normalMap": "rbxassetid://139626573521153",
+      "roughnessMap": "rbxassetid://112841359590983",
+      "metalnessMap": ""
+     },
+     "color": [
+      67,
+      54,
+      43
+     ],
+     "material": "Wood",
+     "size": [
+      33.3881,
+      52.4498,
+      32.1499
+     ],
+     "pos": [
+      -0.3788,
+      20.4246,
+      0.3402
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "Default",
+     "tris": 3153
+    },
+    {
+     "name": "Limbs",
+     "meshId": "rbxassetid://73215830053303",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://121874321348688",
+      "normalMap": "rbxassetid://139626573521153",
+      "roughnessMap": "rbxassetid://112841359590983",
+      "metalnessMap": ""
+     },
+     "color": [
+      67,
+      54,
+      43
+     ],
+     "material": "Wood",
+     "size": [
+      85.2105,
+      93.0704,
+      81.5903
+     ],
+     "pos": [
+      14.9398,
+      61.2821,
+      -2.9769
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "tris": 5238
+    },
+    {
+     "name": "Branches",
+     "meshId": "rbxassetid://130009271771261",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://121874321348688",
+      "normalMap": "rbxassetid://139626573521153",
+      "roughnessMap": "rbxassetid://112841359590983",
+      "metalnessMap": ""
+     },
+     "color": [
+      67,
+      54,
+      43
+     ],
+     "material": "Wood",
+     "size": [
+      92.3993,
+      93.2476,
+      93.2839
+     ],
+     "pos": [
+      10.8124,
+      67.3685,
+      -6.5391
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "tris": 6208
+    },
+    {
+     "name": "LeavesShade",
+     "meshId": "rbxassetid://106183862489865",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://77368514922412",
+      "normalMap": "rbxassetid://108170342282823",
+      "roughnessMap": "rbxassetid://74374747529903",
+      "metalnessMap": ""
+     },
+     "color": [
+      59,
+      125,
+      67
+     ],
+     "material": "Grass",
+     "size": [
+      84.1895,
+      96.4449,
+      94.6321
+     ],
+     "pos": [
+      5.5496,
+      55.3595,
+      -0.9038
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "alphaMode": "Transparency",
+     "doubleSided": true,
+     "tris": 1448
+    },
+    {
+     "name": "LeavesMid",
+     "meshId": "rbxassetid://87041014927977",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://90208545530652",
+      "normalMap": "rbxassetid://108170342282823",
+      "roughnessMap": "rbxassetid://74374747529903",
+      "metalnessMap": ""
+     },
+     "color": [
+      59,
+      125,
+      67
+     ],
+     "material": "Grass",
+     "size": [
+      104.2622,
+      102.1718,
+      102.9771
+     ],
+     "pos": [
+      10.7601,
+      68.9141,
+      -2.5158
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "alphaMode": "Transparency",
+     "doubleSided": true,
+     "tris": 2876
+    },
+    {
+     "name": "LeavesSun",
+     "meshId": "rbxassetid://103159949316025",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://96517289097019",
+      "normalMap": "rbxassetid://108170342282823",
+      "roughnessMap": "rbxassetid://74374747529903",
+      "metalnessMap": ""
+     },
+     "color": [
+      59,
+      125,
+      67
+     ],
+     "material": "Grass",
+     "size": [
+      111.1051,
+      80.6787,
+      115.928
+     ],
+     "pos": [
+      9.7647,
+      78.9699,
+      -6.3738
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "alphaMode": "Transparency",
+     "doubleSided": true,
+     "tris": 720
+    }
+   ],
+   "height": 120.0,
+   "trunkRadius": 5.401,
+   "canopyRadius": 58.277,
+   "tris": 19643,
+   "model": {
+    "assetId": "116636722959638",
+    "moderation": "Approved",
+    "displayName": "SR D48 wild tree A",
+    "sha": "bd19aff5a5a2d2b8",
+    "fbxBytes": 2987772
+   }
+  },
+  "wild_b": {
+   "pieces": [
+    {
+     "name": "Trunk",
+     "meshId": "rbxassetid://86632034521684",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://77483548590797",
+      "normalMap": "rbxassetid://125074525317553",
+      "roughnessMap": "rbxassetid://85654505828329",
+      "metalnessMap": ""
+     },
+     "color": [
+      101,
+      97,
+      108
+     ],
+     "material": "Wood",
+     "size": [
+      27.395,
+      88.7707,
+      30.3071
+     ],
+     "pos": [
+      0.039,
+      38.4867,
+      2.3018
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "Default",
+     "tris": 3791
+    },
+    {
+     "name": "Limbs",
+     "meshId": "rbxassetid://130240249314021",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://77483548590797",
+      "normalMap": "rbxassetid://125074525317553",
+      "roughnessMap": "rbxassetid://85654505828329",
+      "metalnessMap": ""
+     },
+     "color": [
+      101,
+      97,
+      108
+     ],
+     "material": "Wood",
+     "size": [
+      78.784,
+      108.8071,
+      55.5348
+     ],
+     "pos": [
+      0.1408,
+      69.0544,
+      -2.6912
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "tris": 5373
+    },
+    {
+     "name": "Branches",
+     "meshId": "rbxassetid://133169861993533",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://77483548590797",
+      "normalMap": "rbxassetid://125074525317553",
+      "roughnessMap": "rbxassetid://85654505828329",
+      "metalnessMap": ""
+     },
+     "color": [
+      101,
+      97,
+      108
+     ],
+     "material": "Wood",
+     "size": [
+      83.7657,
+      109.651,
+      67.5537
+     ],
+     "pos": [
+      3.894,
+      66.0033,
+      -1.239
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "tris": 5430
+    },
+    {
+     "name": "LeavesShade",
+     "meshId": "rbxassetid://84942080475722",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://110263122917197",
+      "normalMap": "rbxassetid://127681637748487",
+      "roughnessMap": "rbxassetid://116002523016560",
+      "metalnessMap": ""
+     },
+     "color": [
+      166,
+      67,
+      43
+     ],
+     "material": "Grass",
+     "size": [
+      74.1296,
+      112.2431,
+      64.1346
+     ],
+     "pos": [
+      14.8337,
+      52.9951,
+      -13.2358
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "alphaMode": "Transparency",
+     "doubleSided": true,
+     "tris": 1844
+    },
+    {
+     "name": "LeavesMid",
+     "meshId": "rbxassetid://103165572362488",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://70728316750212",
+      "normalMap": "rbxassetid://127681637748487",
+      "roughnessMap": "rbxassetid://116002523016560",
+      "metalnessMap": ""
+     },
+     "color": [
+      166,
+      67,
+      43
+     ],
+     "material": "Grass",
+     "size": [
+      96.0724,
+      97.1088,
+      80.7717
+     ],
+     "pos": [
+      3.3883,
+      73.9779,
+      1.0514
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "alphaMode": "Transparency",
+     "doubleSided": true,
+     "tris": 1768
+    },
+    {
+     "name": "LeavesSun",
+     "meshId": "rbxassetid://138620382226096",
+     "surfaceAppearance": {
+      "colorMap": "rbxassetid://87692143050095",
+      "normalMap": "rbxassetid://127681637748487",
+      "roughnessMap": "rbxassetid://116002523016560",
+      "metalnessMap": ""
+     },
+     "color": [
+      166,
+      67,
+      43
+     ],
+     "material": "Grass",
+     "size": [
+      100.1086,
+      64.7738,
+      87.1966
+     ],
+     "pos": [
+      3.6479,
+      95.6131,
+      1.1002
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "collision": "none",
+     "alphaMode": "Transparency",
+     "doubleSided": true,
+     "tris": 1588
+    }
+   ],
+   "height": 128.0,
+   "trunkRadius": 5.235,
+   "canopyRadius": 49.225,
+   "tris": 19794,
+   "model": {
+    "assetId": "128402376221384",
+    "moderation": "Approved",
+    "displayName": "SR D48 wild tree B",
+    "sha": "6f1dd7453de00de5",
+    "fbxBytes": 2564140
+   }
+  }
+ },
+ "bird": {
+  "pieces": [
+   {
+    "name": "body",
+    "meshId": "rbxassetid://95778969161293",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://91615164991159",
+     "normalMap": "rbxassetid://72510668685658",
+     "roughnessMap": "rbxassetid://82262223551461",
+     "metalnessMap": ""
+    },
+    "color": [
+     70,
+     63,
+     58
+    ],
+    "material": "SmoothPlastic",
+    "size": [
+     0.2924,
+     0.3359,
+     1.23
+    ],
+    "pos": [
+     0.0,
+     -0.0084,
+     -0.045
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "tris": 244
+   },
+   {
+    "name": "wing_l",
+    "meshId": "rbxassetid://91944173898030",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://91615164991159",
+     "normalMap": "rbxassetid://72510668685658",
+     "roughnessMap": "rbxassetid://82262223551461",
+     "metalnessMap": ""
+    },
+    "color": [
+     60,
+     54,
+     50
+    ],
+    "material": "SmoothPlastic",
+    "size": [
+     1.16,
+     0.065,
+     0.4268
+    ],
+    "pos": [
+     0.67,
+     0.0925,
+     -0.0634
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "hinge": [
+     0.11,
+     0.06,
+     0.05
+    ],
+    "tris": 96
+   },
+   {
+    "name": "wing_r",
+    "meshId": "rbxassetid://102688481069795",
+    "surfaceAppearance": {
+     "colorMap": "rbxassetid://91615164991159",
+     "normalMap": "rbxassetid://72510668685658",
+     "roughnessMap": "rbxassetid://82262223551461",
+     "metalnessMap": ""
+    },
+    "color": [
+     60,
+     54,
+     50
+    ],
+    "material": "SmoothPlastic",
+    "size": [
+     1.16,
+     0.065,
+     0.4268
+    ],
+    "pos": [
+     -0.67,
+     0.0925,
+     -0.0634
+    ],
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "collision": "none",
+    "hinge": [
+     -0.11,
+     0.06,
+     0.05
+    ],
+    "tris": 96
+   }
+  ],
+  "wingspan": 2.5,
+  "tris": 436,
+  "model": {
+   "assetId": "111376468344997",
+   "moderation": "Approved",
+   "displayName": "SR D48 flock bird",
+   "sha": "69194d035b533ebe",
+   "fbxBytes": 104316
+  }
+ }
 }

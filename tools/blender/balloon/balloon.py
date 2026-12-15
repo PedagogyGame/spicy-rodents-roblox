@@ -270,9 +270,9 @@ def build_flame():
     for sx in (-BURNER_X, BURNER_X):
         n = 11
         t = np.linspace(0, 1, n)
-        C = np.stack([sx * (1 - 0.7 * t ** 1.3) + 0.08 * np.sin(t * 7 + sx), BURNER_TOP + 0.05 + 4.4 * t,
-                      0.1 * np.sin(t * 5 + 1.0 + sx)], 1)
-        rad = 0.16 + 0.42 * np.sin(math.pi * np.clip(t, 0, 1) ** 0.55) * (1 - t) ** 0.35
+        C = np.stack([sx * (1 - 0.75 * t ** 1.1) + 0.1 * np.sin(t * 7 + sx), BURNER_TOP + 0.02 + 5.6 * t,
+                      0.12 * np.sin(t * 5 + 1.0 + sx)], 1)
+        rad = 0.24 + 0.4 * np.sin(math.pi * np.clip(t, 0, 1) ** 0.45) * (1 - t) ** 0.5
         rad[-1] = 0.03
 
         def rf(i, ang, rad=rad, sx=sx):

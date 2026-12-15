@@ -240,22 +240,22 @@ def render_tree(a, asset):
 def render_bird(a):
     open_asset("bird")
     scene = bpy.context.scene
-    setup(scene, a.samples, (int(a.res * 0.8), int(a.res * 0.8)), ground=False)
-    cam = camera(scene)
     objs = [o for o in scene.objects if o.type == "MESH"]
+    setup(scene, a.samples, (int(a.res * 0.8), int(a.res * 0.8)))
+    cam = camera(scene)
     for o in objs:
-        o.location.z += 0  # the bird flies: no ground
-    turntable(scene, cam, "bird", Vector((0, 0, 0.05)), 5.2, a.frames, el=22)
+        o.location.z += 3.0  # in flight, over the grass
+    turntable(scene, cam, "bird", Vector((0, 0, 3.05)), 4.6, a.frames, el=24)
     with open(os.path.join(BUILD, "bird", "manifest.json")) as fh:
         man = json.load(fh)
     hinges = {p["name"]: p["hinge"] for p in man["pieces"] if "hinge" in p}
     for name, sgn in (("wing_l", 1), ("wing_r", -1)):
         o = bpy.data.objects[name]
-        hp = rb(hinges[name])
+        hp = rb(hinges[name]) + Vector((0, 0, 3.0))
         # turn about the forward axis (Roblox Z = Blender Y) through the hinge: wing tips up
         R = Matrix.Translation(hp) @ Matrix.Rotation(math.radians(35) * sgn * -1, 4, "Y") @ Matrix.Translation(-hp)
         o.matrix_world = R @ o.matrix_world
-    place(cam, Vector((0, 0, 0.2)), 4.6, -70, 12)
+    place(cam, Vector((0, 0, 3.2)), 4.6, -70, 12)
     shoot(scene, os.path.join(OUT, "bird_flap.png"))
 
 

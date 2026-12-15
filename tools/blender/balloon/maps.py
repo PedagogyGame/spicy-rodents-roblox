@@ -314,7 +314,7 @@ def bird_maps(n=256, seed=17):
     # body
     a = u / 0.5 * 2 * math.pi
     up = np.sin(a)  # +1 on the back, -1 on the belly
-    back, belly = hexl("#3a3431"), hexl("#776c62")
+    back, belly = hexl("#4a413b"), hexl("#8c7e70")
     c = mix(back, belly, smooth(0.2, -0.6, up))
     c = mix(c, hexl("#252120"), smooth(0.62, 0.66, v) * smooth(-0.3, 0.2, up))  # the dark cap
     c = mix(c, hexl("#3b3734"), smooth(0.89, 0.9, v))  # the beak
@@ -337,7 +337,7 @@ def bird_maps(n=256, seed=17):
         span = (u - a0) / (a1 - a0)
         chord = v
         if top:
-            wc = mix(hexl("#433b36"), hexl("#625850"), smooth(0.65, 0.85, chord) * smooth(0.7, 0.4, span))
+            wc = mix(hexl("#4f453f"), hexl("#73665a"), smooth(0.65, 0.85, chord) * smooth(0.7, 0.4, span))
             wc = mix(wc, hexl("#221e1c"), smooth(0.55, 0.75, span) * 0.85 + smooth(0.3, 0.0, chord) * 0.4)
         else:
             wc = mix(hexl("#7a7067"), hexl("#3a3330"), smooth(0.6, 0.85, span))
