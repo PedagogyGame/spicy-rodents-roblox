@@ -98,7 +98,7 @@ Balloon.DWELL = 300 -- owner, D48 amendment: "only stay docked for 5 min"
 Balloon.CRUISE_SPEED_MIN = 10 -- studs/s over the ground (the amendment: "smooth gentle")
 Balloon.CRUISE_SPEED_MAX = 14
 Balloon.LEG_TARGET = 170 -- seconds of drift a leg aims at: speed = clamp(distance / this, MIN, MAX)
-Balloon.DRIFT_RAMP = 24 -- seconds the drift speed takes to ease up (and down)
+Balloon.DRIFT_RAMP = 30 -- seconds the drift speed takes to ease up (and down)
 Balloon.CLIMB_SPEED = 3.5 -- studs/s up
 Balloon.CLIMB_RAMP = 10
 Balloon.DESCENT_SPEED = 3 -- studs/s down
@@ -117,7 +117,7 @@ Balloon.TREE_OPEN = 18 -- nothing of a wild tree nearer the pad's axis than this
 Balloon.ATTENDANT_R = 10 -- the attendant stands on the pad's rim, in front of the basket
 Balloon.SET_DOWN_R = 7.5 -- riders are set down on the pad, behind the basket
 Balloon.SIGN_R = 18
-Balloon.FLAG_R = 18
+Balloon.FLAG_R = 22 -- (its flag flies over the envelope's reach: clear of COLUMN)
 Balloon.TRACK_STEP = 50
 -- the greybox's dimensions and sockets (balloon frame); the art's (generated BalloonArt) win when it has them
 Balloon.HEIGHT = 34 -- basket floor to the envelope's crown
@@ -211,7 +211,7 @@ Balloon.STATIONS = table.freeze({
 
 -- Each leg's cruise height (basket floor, world Y): the highest thing within the balloon's reach of its track plus a
 -- margin (tests/unit/balloon_clearance.spec holds every sample of every leg to it against the baked world).
-Balloon.CRUISE = table.freeze({ 160, 120, 190, 210, 180, 180, 170 })
+Balloon.CRUISE = table.freeze({ 160, 120, 190, 210, 180, 180, 160 })
 
 local function smooth01(u: number): number
 	u = math.clamp(u, 0, 1)

@@ -41,7 +41,7 @@
 --   "riding" | "paying" | nil; Service:refusal(player, what) -> words?; Service:guardInteract(interact, tell);
 --   Service:time(); Service:seatsFree(b) -> count; Service:promptState(station, t) -> (enabled, text) (pure on the
 --   books); Service:counts() -> { riding, held, paying }; Service:stop(); constants PRESS_GAP, REACH, BOARD_CLOSE,
---   PLACE_PERIOD, PROMPT_DISTANCE, WORDS, FOLDER, PRICE_ID
+--   PLACE_PERIOD, PROMPT_DISTANCE, WORDS, FOLDER, PRICE_ID; priceWords(cents) -> "1 Spicy Dollar" (pure)
 
 local Import = require("../Import")
 local Balloon = Import.shared("Rides/Balloon") :: typeof(require("../../shared/Rides/Balloon"))
@@ -67,8 +67,17 @@ BalloonService.BOARD_REACH = 90 -- studs: the board is drawn within this
 
 local PRICE = EconomyRules.PRICES.balloon_ride
 
+-- The price as the brief words it: whole Spicy Dollars ("1 Spicy Dollar"), else the wallet's own way (Bank.amount).
+function BalloonService.priceWords(cents: number): string
+	if cents % 100 == 0 and cents > 0 then
+		local n = cents // 100
+		return if n == 1 then "1 Spicy Dollar" else `{n} Spicy Dollars`
+	end
+	return Bank.amount(cents)
+end
+
 BalloonService.WORDS = table.freeze({
-	action = `Ride the balloon ({Bank.amount(PRICE)})`,
+	action = `Ride the balloon ({BalloonService.priceWords(PRICE)})`,
 	object = "BALLOON RIDE",
 	stepOff = "Step off the balloon",
 	noBody = "Pick a person from the menu first (M)",

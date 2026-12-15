@@ -5,9 +5,9 @@
 -- its own rider, at most one flock alive, anchored parts that collide, query and touch nothing, one BulkMoveTo a
 -- frame) and destroys them when the flock has passed.
 --   * The schedule is seeded from the clock per leg (seedFor(balloon, liftOff)): every screen in the same basket sees
---     the same flocks at the same moments. The first comes GAP_MIN..GAP_MAX seconds after lift-off, then one every
---     GAP_MIN..GAP_MAX seconds while there is DURATION left before touchdown; DURATION < GAP_MIN, so a flock is
---     always gone before the next one comes (never two alive).
+--     the same flocks at the same moments. The first comes GAP_MIN..GAP_MAX seconds after lift-off, then one
+--     GAP_MIN..GAP_MAX seconds after the last one came, while there is DURATION left before touchdown; DURATION <
+--     GAP_MIN, so a flock is always gone before the next one comes (never two alive).
 --   * A flock: COUNT_MIN..COUNT_MAX birds in a loose V, on a smooth arc round the basket (radius RADIUS_MIN..
 --     RADIUS_MAX, every bird within RANGE_MIN..RANGE_MAX of the basket's axis in plan the whole time), sweeping
 --     SWEEP_MIN..SWEEP_MAX radians at an even pace, its height eased from RISE_FROM to RISE_TO over the basket floor.
@@ -99,7 +99,7 @@ function BalloonBirds.schedule(seed: number, liftOff: number, land: number): { F
 			offsets = offsets,
 			phases = phases,
 		})
-		t += BalloonBirds.DURATION + lerp(BalloonBirds.GAP_MIN, BalloonBirds.GAP_MAX, r())
+		t += lerp(BalloonBirds.GAP_MIN, BalloonBirds.GAP_MAX, r())
 	end
 	return out
 end
