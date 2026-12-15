@@ -151,16 +151,17 @@ def wicker_maps(n=512, seed=3):
     fxs = x - k
     cross = np.sqrt(np.clip(1 - (2 * fy - 1) ** 2, 0, 1))  # a weaver's round section
     over = np.cos(math.pi * (x + (r % 2)))  # +1 in front of a stake, -1 behind it
-    weaver = cross * (0.78 + 0.22 * over)
-    stake_c = np.sqrt(np.clip(1 - ((fxs - 0.5) / 0.22) ** 2, 0, 1))
-    stake = 0.62 * stake_c
-    H = np.maximum(weaver, stake * (1 - 0.7 * cross))
+    lift = 0.5 + 0.5 * over  # 1 in front of a stake, 0 behind it
+    weaver = cross ** 0.8 * (0.45 + 0.55 * lift)
+    stake_c = np.sqrt(np.clip(1 - ((fxs - 0.5) / 0.24) ** 2, 0, 1))
+    stake = 0.7 * stake_c
+    H = np.maximum(weaver, stake * (1 - 0.75 * cross))
     tone = rng.random(rows)[r % rows]
     grain = tx.fbm(u, v, 64, 4, 3, rng)
     honey = mix(hexl("#a96f37"), hexl("#d8a865"), tone)
-    wcol = honey * (0.82 + 0.3 * grain)[..., None] * (0.55 + 0.45 * cross)[..., None]
+    wcol = honey * (0.82 + 0.3 * grain)[..., None] * (0.45 + 0.55 * cross)[..., None] * (0.55 + 0.45 * lift)[..., None]
     scol = hexl("#8a5a2c") * (0.7 + 0.3 * stake_c)[..., None]
-    is_stake = (stake * (1 - 0.7 * cross)) > weaver
+    is_stake = (stake * (1 - 0.75 * cross)) > weaver
     col = np.where(is_stake[..., None], scol, wcol)
     gap = smooth(0.18, 0.0, H)
     col = mix(col, hexl("#2a180c")[None, None] * np.ones_like(col), gap * 0.85)
@@ -299,7 +300,7 @@ def canvas_maps(n=512, seed=13):
 BIRD_BODY = (0.0, 0.5)
 BIRD_WING = (0.5, 0.75)
 BIRD_UNDER = (0.75, 1.0)
-BIRD_EYE_V = 0.835
+BIRD_EYE_V = 0.76
 
 
 def bird_maps(n=256, seed=17):
@@ -315,14 +316,14 @@ def bird_maps(n=256, seed=17):
     up = np.sin(a)  # +1 on the back, -1 on the belly
     back, belly = hexl("#3a3431"), hexl("#776c62")
     c = mix(back, belly, smooth(0.2, -0.6, up))
-    c = mix(c, hexl("#252120"), smooth(0.70, 0.74, v) * smooth(-0.3, 0.2, up))  # the dark cap
+    c = mix(c, hexl("#252120"), smooth(0.62, 0.66, v) * smooth(-0.3, 0.2, up))  # the dark cap
     c = mix(c, hexl("#3b3734"), smooth(0.89, 0.9, v))  # the beak
     c = mix(c, hexl("#6d6150"), smooth(0.95, 0.99, v) * 0.6)
     eye = np.zeros_like(u, dtype=bool)
     for ea in (0.2 * math.pi, 0.8 * math.pi):
-        du = (a - ea) / (2 * math.pi) * 0.5 * n * 2.0
+        du = (a - ea) / (2 * math.pi) * 0.5 * n  # px; the head is about 5 px a tenth of a stud round, 3.6 along
         dv = (v - BIRD_EYE_V) * n
-        eye |= (du ** 2 + dv ** 2) < 9.0
+        eye |= (du / 4.5) ** 2 + (dv / 6.5) ** 2 < 1.0
     c = np.where(eye[..., None], hexl("#0c0b0b"), c)
     feathers = tx.fbm(u, v, 16, 16, 3, rng)
     c = c * (0.9 + 0.18 * feathers)[..., None]

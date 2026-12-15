@@ -20,14 +20,14 @@ import math
 import numpy as np
 
 import geom as G
-import textures as T
+import maps as T
 
 # ---- dimensions (studs) ---------------------------------------------------------------------------------------------
 MOUTH_Y, MOUTH_R = 10.6, 2.55
 EQ_Y, EQ_R = 23.0, 11.8
 CROWN_Y, RING_R = 33.7, 1.3
 CAP_TOP = 34.0
-SKIRT_BOTTOM = 7.95
+SKIRT_BOTTOM = 9.1
 FRAME_Y, FRAME_H = 7.3, 2.1  # load frame plane, half size
 BASKET_TOP, BASKET_BOT = 3.45, -0.35  # wall top (the rim sits on it), underside
 BASKET_A_TOP, BASKET_A_BOT = 3.2, 3.05  # outer half size at the top and the foot
@@ -99,7 +99,7 @@ def build_envelope(rings=44, per_gore=4):
         N = G.smooth_normals(V, F)
         out = V.copy()
         out[:, 1] = 0
-        N = np.where((np.einsum("ij,ij->i", N, out) < 0)[:, None] & (np.arange(len(V)) >= 0)[:, None], -N, N)
+        N = np.where((np.einsum("ij,ij->i", N, out) < 0)[:, None], -N, N)
         G.add(m, V, F, UV, N)
     # the mouth's hem (throat colour), the crown ring (steel) and the parachute cap
     throat_uv = (0.5 / T.GORES, float(T.env_v(0.03)))
@@ -215,7 +215,7 @@ def fillet(points, radius, n=4, closed=False):
             continue
         a, b, c = P[i - 1], P[i], P[(i + 1) % count]
         d1, d2 = G.norm(b - a), G.norm(c - b)
-        if np.dot(d1, d2) > 0.995:
+        if np.dot(d1, d2) > 0.9:  # (gentle bends, e.g. the corner arcs, stay as they are)
             out.append(b)
             continue
         rr = min(radius, 0.45 * np.linalg.norm(b - a), 0.45 * np.linalg.norm(c - b))
