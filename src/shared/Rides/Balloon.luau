@@ -44,9 +44,11 @@
 --   toLiftOff(b, t) -> seconds? (landed: until it lifts off); toLanding(b, t) -> seconds? (flying: until touchdown)
 --   ride(b, t) -> from, to, liftOffT, landT (the leg of the dwell or flight balloon b is in now, absolute clock times)
 --   nextBalloon(station, t) -> balloon, seconds (the sooner of the two to be landed here; 0 when one is)
---   sockets() -> { pilot, riders, burner } (balloon frame, studs); seatWorld(b, k, t) -> x, y, z, yaw (rider k's feet)
---   setDownSpot(station, k) -> x, y, z, yaw; attendantSpot(station) -> x, y, z, yaw; signSpot(station) -> x, y, z,
---     yaw; flagSpot(station) -> x, y, z; treeSpot(station) -> (x, z, yaw)? (the tree's local +Z faces the pad)
+--   sockets() -> { pilot, riders, burner } (balloon frame, studs); seatWorld(b, k, t) -> x, y, z, yaw (rider k's feet;
+--   a body's yaw, facing the front); setDownSpot(station, k) -> x, y, z, yaw (a body's yaw, facing out);
+--   attendantSpot(station) -> x, y, z, yaw (the figure's frame, +Z its face: toward the basket);
+--   signSpot(station) -> x, y, z, yaw; flagSpot(station) -> x, y, z; treeSpot(station) -> (x, z, yaw)? (the tree's
+--   local +Z faces the pad)
 --   CRUISE_MIN, CRUISE_MAX (the lowest and highest cruise heights, basket floor, world Y); groundTrack() -> { {
 --     from, to, cruiseY, points = { {x, z} } } } (each leg's ground track every TRACK_STEP studs, pad to pad: for the
 --     far scenery's lane to check the view from up there); legWaypoints(i) -> { {x, z} }
@@ -507,13 +509,14 @@ local function toWorld(
 end
 
 -- Rider k's feet (its socket) in the world on balloon b at t (the sway left out: the client draws it on the
--- basket, the server's copy is for perception only), facing the basket's front.
+-- basket, the server's copy is for perception only) and a body's yaw facing the basket's front (a body's front is its
+-- CFrame's -Z: the basket's yaw + pi).
 function Balloon.seatWorld(b: number, k: number, t: number): (number, number, number, number)
 	local x, y, z, yaw = Balloon.pose(b, t)
 	local p = Balloon.sockets().riders[k]
 	assert(p ~= nil, "balloon: seat 1..SEATS")
 	local wx, wy, wz = toWorld(x, y, z, yaw, p[1], p[2], p[3])
-	return wx, wy, wz, yaw
+	return wx, wy, wz, yaw + math.pi
 end
 
 local function station(i: number): Station
@@ -527,7 +530,8 @@ function Balloon.setDownSpot(i: number, k: number): (number, number, number, num
 	local s = station(i)
 	local bearing = s.yaw + math.pi + (k - (Balloon.SEATS + 1) / 2) * 0.42
 	local r = Balloon.SET_DOWN_R
-	return s.x + r * math.sin(bearing), s.y, s.z + r * math.cos(bearing), bearing
+	-- (a body's yaw: its front is its CFrame's -Z, so bearing + pi looks out along the bearing)
+	return s.x + r * math.sin(bearing), s.y, s.z + r * math.cos(bearing), bearing + math.pi
 end
 
 -- The attendant stands on the pad's rim in front of the basket, facing it.
@@ -537,7 +541,8 @@ function Balloon.attendantSpot(i: number): (number, number, number, number)
 	return s.x + r * math.sin(s.yaw), s.y, s.z + r * math.cos(s.yaw), s.yaw + math.pi
 end
 
--- The sign stands off the pad, front left (its face toward the way people come: the front); the flag front right.
+-- The sign stands off the pad, front left (its face toward the way people come: the front); the ticket stand and its
+-- flag off to the right.
 -- y is the pad's top (the bake stands them on the ground).
 function Balloon.signSpot(i: number): (number, number, number, number)
 	local s = station(i)
@@ -548,7 +553,7 @@ end
 
 function Balloon.flagSpot(i: number): (number, number, number)
 	local s = station(i)
-	local bearing = s.yaw - 0.55
+	local bearing = s.yaw - 1.4
 	local r = Balloon.FLAG_R
 	return s.x + r * math.sin(bearing), s.y, s.z + r * math.cos(bearing)
 end
