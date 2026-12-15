@@ -181,7 +181,7 @@ return function(t)
 		t.eq(bad, 0, "parts over 2048 st, unanchored or touchable")
 		t.eq(notPersistent, 0)
 		t.eq(root.ModelStreamingMode.Name, "Persistent")
-		t.truthy(parts > 2000 and parts < 4500, `{parts} parts`)
+		t.truthy(parts > 2000 and parts < 6736, `{parts} parts`) -- 3,736 before D48, under +3,000 with the far hills
 		t.truthy(cards >= 30, "fog cards")
 		t.truthy(roadSegs > 50, "road")
 		t.truthy(edge > 100 and edge < 400, `{edge} edge parts`)

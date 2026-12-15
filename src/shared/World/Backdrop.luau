@@ -10,7 +10,8 @@
 -- to the horizon (Terrain water near the shore, a Persistent plane of 2048-st tiles beyond it). South and both
 -- sides: a terrain band (BAND st beyond the world clamp, continuous with World/Height), then the land mesh
 -- (plains, hedgerows, a distant road, rolling hills; WedgePart triangles from `mesh()`), then the ranges the
--- bake draws (foothills, mountains, snowy peaks, each lighter and bluer, with fog cards between them).
+-- bake draws (foothills, mountains, snowy peaks, each lighter and bluer, with fog cards between them), standing in
+-- the far hills of World/FarHills that run on to the horizon.
 -- Sun (measured in the engine, CI place v32, GeographicLatitude 39): Lighting:GetSunDirection() is
 -- (cos(tilt) cos a, cos(tilt) sin a, sin(tilt)) with a = (ClockTime - 6) / 24 * 2 pi and sin(tilt) = 0.267:
 -- up at 6:00 toward +X, culminating toward +Z at 74.5 degrees, down at 18:00 toward (-0.964, 0, 0.267). The

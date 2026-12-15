@@ -1,0 +1,1075 @@
+{
+ "label": "after",
+ "parts": 5380,
+ "triangles": 46720,
+ "reff": 20000.0,
+ "eyes": [
+  {
+   "eye": "centre_60",
+   "skylineDegrees": {
+    "sunrise": -0.15,
+    "sunset": 3.0
+   },
+   "y": 61.5,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0
+  },
+  {
+   "eye": "centre_120",
+   "skylineDegrees": {
+    "sunrise": -0.2,
+    "sunset": 3.0
+   },
+   "y": 121.5,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "centre_180",
+   "skylineDegrees": {
+    "sunrise": -0.3,
+    "sunset": 3.0
+   },
+   "y": 181.5,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "centre_300",
+   "skylineDegrees": {
+    "sunrise": -0.5,
+    "sunset": 2.45
+   },
+   "y": 300,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "N_60",
+   "skylineDegrees": {
+    "sunrise": -0.15,
+    "sunset": -0.15
+   },
+   "y": 64.2,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0
+  },
+  {
+   "eye": "N_120",
+   "skylineDegrees": {
+    "sunrise": -0.25,
+    "sunset": -0.25
+   },
+   "y": 124.2,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "N_180",
+   "skylineDegrees": {
+    "sunrise": -0.3,
+    "sunset": -0.35
+   },
+   "y": 184.2,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "N_300",
+   "skylineDegrees": {
+    "sunrise": -0.5,
+    "sunset": -0.5
+   },
+   "y": 300,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "S_60",
+   "skylineDegrees": {
+    "sunrise": 2.0,
+    "sunset": 2.45
+   },
+   "y": 69.6,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0
+  },
+  {
+   "eye": "S_120",
+   "skylineDegrees": {
+    "sunrise": 1.55,
+    "sunset": 2.05
+   },
+   "y": 129.6,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "S_180",
+   "skylineDegrees": {
+    "sunrise": 1.05,
+    "sunset": 1.65
+   },
+   "y": 189.6,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "S_300",
+   "skylineDegrees": {
+    "sunrise": 0.25,
+    "sunset": 0.85
+   },
+   "y": 300,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "W_60",
+   "skylineDegrees": {
+    "sunrise": -0.1,
+    "sunset": 1.6
+   },
+   "y": 63.7,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0
+  },
+  {
+   "eye": "W_120",
+   "skylineDegrees": {
+    "sunrise": -0.2,
+    "sunset": 0.9
+   },
+   "y": 123.7,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "W_180",
+   "skylineDegrees": {
+    "sunrise": -0.3,
+    "sunset": 0.15
+   },
+   "y": 183.7,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "W_300",
+   "skylineDegrees": {
+    "sunrise": -0.45,
+    "sunset": -0.55
+   },
+   "y": 300,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "E_60",
+   "skylineDegrees": {
+    "sunrise": 1.4,
+    "sunset": -0.15
+   },
+   "y": 80.2,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0
+  },
+  {
+   "eye": "E_120",
+   "skylineDegrees": {
+    "sunrise": 0.55,
+    "sunset": -0.25
+   },
+   "y": 140.2,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "E_180",
+   "skylineDegrees": {
+    "sunrise": -0.3,
+    "sunset": -0.35
+   },
+   "y": 200.2,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "E_300",
+   "skylineDegrees": {
+    "sunrise": -0.55,
+    "sunset": -0.5
+   },
+   "y": 300,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "NW_60",
+   "skylineDegrees": {
+    "sunrise": -0.15,
+    "sunset": -0.15
+   },
+   "y": 68.9,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0
+  },
+  {
+   "eye": "NW_120",
+   "skylineDegrees": {
+    "sunrise": -0.2,
+    "sunset": -0.25
+   },
+   "y": 128.9,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "NW_180",
+   "skylineDegrees": {
+    "sunrise": -0.3,
+    "sunset": -0.35
+   },
+   "y": 188.9,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "NW_300",
+   "skylineDegrees": {
+    "sunrise": -0.45,
+    "sunset": -0.55
+   },
+   "y": 300,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "NE_60",
+   "skylineDegrees": {
+    "sunrise": -0.15,
+    "sunset": -0.15
+   },
+   "y": 77,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0
+  },
+  {
+   "eye": "NE_120",
+   "skylineDegrees": {
+    "sunrise": -0.25,
+    "sunset": -0.25
+   },
+   "y": 137,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "NE_180",
+   "skylineDegrees": {
+    "sunrise": -0.4,
+    "sunset": -0.3
+   },
+   "y": 197,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "NE_300",
+   "skylineDegrees": {
+    "sunrise": -0.55,
+    "sunset": -0.5
+   },
+   "y": 300,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "SW_60",
+   "skylineDegrees": {
+    "sunrise": 0.95,
+    "sunset": 3.0
+   },
+   "y": 60.3,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0
+  },
+  {
+   "eye": "SW_120",
+   "skylineDegrees": {
+    "sunrise": 0.35,
+    "sunset": 3.0
+   },
+   "y": 120.3,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "SW_180",
+   "skylineDegrees": {
+    "sunrise": 0.05,
+    "sunset": 3.0
+   },
+   "y": 180.3,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "SW_300",
+   "skylineDegrees": {
+    "sunrise": -0.45,
+    "sunset": 2.2
+   },
+   "y": 300,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "SE_60",
+   "skylineDegrees": {
+    "sunrise": 3.0,
+    "sunset": 0.55
+   },
+   "y": 75.3,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0
+  },
+  {
+   "eye": "SE_120",
+   "skylineDegrees": {
+    "sunrise": 3.0,
+    "sunset": 0.25
+   },
+   "y": 135.3,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "SE_180",
+   "skylineDegrees": {
+    "sunrise": 2.5,
+    "sunset": -0.05
+   },
+   "y": 195.3,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  },
+  {
+   "eye": "SE_300",
+   "skylineDegrees": {
+    "sunrise": 1.65,
+    "sunset": -0.5
+   },
+   "y": 300,
+   "voidAzimuths": 0,
+   "voidPixelShareBelowHorizon": 0.0,
+   "voidDegreesBelowHorizonBySector": {
+    "N": 0.0,
+    "NE": 0.0,
+    "E": 0.0,
+    "SE": 0.0,
+    "S": 0.0,
+    "SW": 0.0,
+    "W": 0.0,
+    "NW": 0.0
+   },
+   "flatPlainShare": 0.0,
+   "rangesSeenOverAzimuths": 0,
+   "streamedOutVoidShare": 0.0,
+   "streamedOutVoidAzimuths": 0,
+   "streamedOutVoidDeepestDegrees": 0.0
+  }
+ ],
+ "holeCellsWithin18km": 0,
+ "flatFarPlainCells": 0,
+ "zfightCells": 52,
+ "zfightSamples": [
+  {
+   "x": 3460.0,
+   "z": -2900.0,
+   "y": 13.3
+  },
+  {
+   "x": -9060.0,
+   "z": -1940.0,
+   "y": 1120.4
+  },
+  {
+   "x": 11900.0,
+   "z": -1500.0,
+   "y": 71.0
+  },
+  {
+   "x": 9740.0,
+   "z": -180.0,
+   "y": 70.3
+  },
+  {
+   "x": 9740.0,
+   "z": -140.0,
+   "y": 71.1
+  },
+  {
+   "x": 9740.0,
+   "z": -100.0,
+   "y": 72.0
+  }
+ ],
+ "cards": {
+  "cards": 36,
+  "fromAbove": 13,
+  "fromBehind": 0,
+  "edgeOn": 0,
+  "worst": [
+   {
+    "eye": "SE_300",
+    "layer": 1,
+    "degreesAboveTop": 3.87,
+    "skyFade": 1.0
+   },
+   {
+    "eye": "SW_300",
+    "layer": 1,
+    "degreesAboveTop": 3.63,
+    "skyFade": 0.97
+   },
+   {
+    "eye": "S_300",
+    "layer": 1,
+    "degreesAboveTop": 2.33,
+    "skyFade": 0.54
+   },
+   {
+    "eye": "E_300",
+    "layer": 1,
+    "degreesAboveTop": 1.4,
+    "skyFade": 0.16
+   },
+   {
+    "eye": "W_300",
+    "layer": 1,
+    "degreesAboveTop": 1.19,
+    "skyFade": 0.1
+   }
+  ]
+ },
+ "lights": [
+  {
+   "name": "Window",
+   "size": 6,
+   "pxMin": 0.81,
+   "pxMax": 2.92,
+   "glowPx": 4
+  },
+  {
+   "name": "Window",
+   "size": 6,
+   "pxMin": 0.62,
+   "pxMax": 2.91,
+   "glowPx": 4
+  },
+  {
+   "name": "Window",
+   "size": 6,
+   "pxMin": 0.6,
+   "pxMax": 2.44,
+   "glowPx": 4
+  },
+  {
+   "name": "Window",
+   "size": 6,
+   "pxMin": 0.64,
+   "pxMax": 3.39,
+   "glowPx": 4
+  },
+  {
+   "name": "Window",
+   "size": 6,
+   "pxMin": 0.6,
+   "pxMax": 3.57,
+   "glowPx": 4
+  },
+  {
+   "name": "Window",
+   "size": 6,
+   "pxMin": 0.7,
+   "pxMax": 5.09,
+   "glowPx": 4
+  },
+  {
+   "name": "Window",
+   "size": 6,
+   "pxMin": 0.97,
+   "pxMax": 6.76,
+   "glowPx": 4
+  },
+  {
+   "name": "Window",
+   "size": 6,
+   "pxMin": 0.78,
+   "pxMax": 4.17,
+   "glowPx": 4
+  },
+  {
+   "name": "Beacon",
+   "size": 9,
+   "pxMin": 1.02,
+   "pxMax": 9.51,
+   "glowPx": 8
+  },
+  {
+   "name": "Lamp",
+   "size": 7,
+   "pxMin": 0.65,
+   "pxMax": 2.8,
+   "glowPx": 10
+  },
+  {
+   "name": "ShipLight",
+   "size": 3,
+   "pxMin": 0.24,
+   "pxMax": 0.52,
+   "glowPx": 5
+  },
+  {
+   "name": "HarbourLight",
+   "size": 2.2,
+   "pxMin": 0.31,
+   "pxMax": 1.17,
+   "glowPx": 6
+  },
+  {
+   "name": "HarbourLight",
+   "size": 2.2,
+   "pxMin": 0.32,
+   "pxMax": 1.27,
+   "glowPx": 6
+  },
+  {
+   "name": "LampHead",
+   "size": 1.4,
+   "pxMin": 0.21,
+   "pxMax": 0.96,
+   "glowPx": 3
+  },
+  {
+   "name": "LampHead",
+   "size": 1.4,
+   "pxMin": 0.21,
+   "pxMax": 0.99,
+   "glowPx": 3
+  },
+  {
+   "name": "LampHead",
+   "size": 1.4,
+   "pxMin": 0.21,
+   "pxMax": 1.02,
+   "glowPx": 3
+  },
+  {
+   "name": "LampHead",
+   "size": 1.4,
+   "pxMin": 0.22,
+   "pxMax": 1.04,
+   "glowPx": 3
+  }
+ ]
+}
