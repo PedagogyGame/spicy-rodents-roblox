@@ -18,8 +18,14 @@
 --   * Workspace.Backdrop: the radio tower's Beacon flashes 1 s on / 1 s off (worldgen_districts_art §14.4), the
 --     harbour lights and the lighthouse flash at dusk and night, NightLight parts glow at night, fog cards take
 --     the hour's haze colour, impostor cars run on the distant road (headlights at night).
+--   * From the air (D48, the balloon): a fog card fades out as the camera rises over its top (cardFade: seen from
+--     above a card is a sheet standing on the ground, not haze; at and below its top, which is every street-level
+--     view, it is exactly as before), and each backdrop light's Glow (a fixed-size dot, tools/bake/backdrop) shows
+--     at dusk and night while its light is on, so the beacon, the harbour, the lighthouse, the ship and the farms
+--     read from kilometres off. Lighting itself is untouched by height.
 --   * Lighting attribute StreetLamps (0..1) for Render/TownView's lamp pool.
--- Interface: start() -> stop(); step(gameTime, customMoon?) (one Clock.game() reading -> Lighting); lampLevel()
+-- Interface: start() -> stop(); step(gameTime, customMoon?) (one Clock.game() reading -> Lighting); lampLevel();
+--   cardFade(eyeY, cardTop, distance) -> 0..1 (pure)
 -- No side effects on require.
 
 local Import = require("../Import")
@@ -42,6 +48,20 @@ Sky.FALLBACK_DAY = 9
 Sky.FALLBACK_HOUR = 16.75
 
 local lamps = 0
+
+Sky.CARD_FADE_FROM = 0.5 -- degrees the camera looks down onto a fog card's top before the card starts to fade
+Sky.CARD_FADE_OVER = 3.5 -- and over how many more degrees it is gone
+Sky.GLOW_NIGHT = 0.3 -- lamp level from which the far lights' glows show
+
+-- How far a fog card is faded (0: as baked, 1: gone) for an eye eyeY high, `distance` st across from it.
+function Sky.cardFade(eyeY: number, cardTop: number, distance: number): number
+	if eyeY <= cardTop then
+		return 0
+	end
+	local down = math.deg(math.atan2(eyeY - cardTop, math.max(distance, 1)))
+	local f = math.clamp((down - Sky.CARD_FADE_FROM) / Sky.CARD_FADE_OVER, 0, 1)
+	return f * f * (3 - 2 * f)
+end
 
 type GameTime = { day: number, dayFrac: number, hour: number }
 
@@ -233,13 +253,15 @@ type Pieces = {
 	harbour: { BasePart },
 	lighthouse: { BasePart },
 	night: { { part: BasePart, color: Color3 } },
-	cards: { { frame: Frame, layer: number } },
+	cards: { { frame: Frame, layer: number, card: BasePart? } },
+	glows: { { gui: BillboardGui, part: BasePart } },
 	road: { Vector3 },
 	roadLen: { number },
 }
 
 local function gather(root: Instance): Pieces
-	local p: Pieces = { beacons = {}, harbour = {}, lighthouse = {}, night = {}, cards = {}, road = {}, roadLen = {} }
+	local p: Pieces =
+		{ beacons = {}, harbour = {}, lighthouse = {}, night = {}, cards = {}, glows = {}, road = {}, roadLen = {} }
 	local segs: { BasePart } = {}
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -258,7 +280,13 @@ local function gather(root: Instance): Pieces
 		elseif d:IsA("Frame") and d.Parent and d.Parent:IsA("SurfaceGui") then
 			local card = d.Parent.Parent
 			local layer = if card then card:GetAttribute("FogLayer") else nil
-			table.insert(p.cards, { frame = d, layer = if type(layer) == "number" then layer else 1 })
+			table.insert(p.cards, {
+				frame = d,
+				layer = if type(layer) == "number" then layer else 1,
+				card = if card and card:IsA("BasePart") then card else nil,
+			})
+		elseif d:IsA("BillboardGui") and d.Name == "Glow" and d.Parent and d.Parent:IsA("BasePart") then
+			table.insert(p.glows, { gui = d, part = d.Parent })
 		end
 	end
 	table.sort(segs, function(a, b)
@@ -446,8 +474,18 @@ function Sky.start(): () -> ()
 				local p = pieces
 				if s and p then
 					local near, far = c3(s.fog), c3(s.fogFar)
+					local cam = workspace.CurrentCamera
+					local eye = if cam then cam.CFrame.Position else nil
 					for _, c in p.cards do
 						c.frame.BackgroundColor3 = near:Lerp(far, math.clamp((c.layer - 1) / 2, 0, 1))
+						local card = c.card
+						if eye and card then
+							local top = card.Position.Y + card.Size.Y / 2
+							local flat = Vector3.new(card.Position.X - eye.X, 0, card.Position.Z - eye.Z)
+							-- across to the card's nearest stretch (its half length along, not less than 1/8 of it)
+							local across = math.max(flat.Magnitude - card.Size.X / 2, card.Size.X / 8)
+							c.frame.BackgroundTransparency = Sky.cardFade(eye.Y, top, across)
+						end
 					end
 					local on = lamps > 0.3
 					for _, n in p.night do
@@ -492,6 +530,17 @@ function Sky.start(): () -> ()
 				for _, l in p.lighthouse do
 					local on = dusk and now % 6 < 0.8
 					l.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				end
+				-- the far lights' glows: at dusk and night, while the light itself shows
+				local night = lamps > Sky.GLOW_NIGHT
+				for _, g in p.glows do
+					local on = night
+					if g.part:GetAttribute("Blink") ~= nil then
+						on = night and g.part.Material == Enum.Material.Neon
+					end
+					if g.gui.Enabled ~= on then
+						g.gui.Enabled = on
+					end
 				end
 				local L = if #p.roadLen > 0 then p.roadLen[#p.roadLen] else 0
 				if L > 0 then

@@ -33,7 +33,8 @@ from PIL import Image
 
 CELL = 40.0
 ZF = 0.35
-SHEET = 40.0  # studs: how far under a surface's level a ray may already be and still meet it  # studs: two different-coloured surfaces this close fight in the depth buffer far off
+SHEET = 40.0
+HOLE_R = 18000.0  # studs: how far under a surface's level a ray may already be and still meet it  # studs: two different-coloured surfaces this close fight in the depth buffer far off
 HALF_HAZE = 6500.0
 EL_TOP, EL_BOTTOM = 3.0, -30.0
 
@@ -112,7 +113,8 @@ def raster_tris(F, T, zfight=None):
         elif nrm[i, 1] / ln[i] > 0.3:
             sub_col = F.col[k0 : k1 + 1, i0 : i1 + 1]
             sub_tri = F.tri[k0 : k1 + 1, i0 : i1 + 1]
-            m = inside & (Y < sub_top - 1e-3) & (Y > sub_top - ZF) & (sub_col != int(T[i, 9])) & (sub_tri >= 0)
+            strict = (l1 > 0.02) & (l2 > 0.02) & (l3 > 0.02)  # not on a shared edge
+            m = strict & (Y < sub_top - 1e-3) & (Y > sub_top - ZF) & (sub_col != int(T[i, 9])) & (sub_tri >= 0)
             if m.any():
                 # coplanar only: the top triangle's normal parallel to this one's (a crease between two triangles
                 # of one surface overlaps by the slab thickness, which is no fight)
@@ -332,8 +334,9 @@ def main():
     gz = F.z0 + (np.arange(F.nz) + 0.5) * CELL
     X, Z = np.meshgrid(gx, gz)
     near = (X - cx) ** 2 + (Z - cz) ** 2 < a.reff**2
-    holes = near & (F.top < -1e8)
-    report["holeCellsWithinReff"] = int(holes.sum())
+    # holes nearer than the far rim's nearest point (18 km): behind the rim nothing is drawn and nothing is seen
+    holes = ((X - cx) ** 2 + (Z - cz) ** 2 < HOLE_R**2) & (F.top < -1e8)
+    report["holeCellsWithin18km"] = int(holes.sum())
     farland = groups.index("FarLand") if "FarLand" in groups else -9
     report["flatFarPlainCells"] = int((near & (F.grp == farland)).sum())
     zcount = int((zf & near).sum())
@@ -382,8 +385,8 @@ def main():
             rows_r = np.where(col_hit & (col_g == rng))[0]
             if len(rows_r) and el[rows_r.min()] < 0:
                 k = rows_r.min() - 1
-                if k >= 0 and (not col_hit[k] or hs[j, k] > hs[j, rows_r.min()] + 1500):
-                    seen_over += 1
+                if k >= 0 and ((not col_hit[k] and el[k] < 0 and s0[k] < a.reff) or (col_hit[k] and col_g[k] == farland)):
+                    seen_over += 1  # over the range onto the flat far plain or the end of the world
         row = {
             "eye": eye["name"],
             "y": eye["y"],
@@ -410,12 +413,23 @@ def main():
         if eye["name"] in pano_eyes:
             save_pano(pic, el, os.path.join(a.out, f"pano_{eye['name']}_{a.label}.png"))
         print(f"  {eye['name']}: void azimuths {row['voidAzimuths']}, flat {row['flatPlainShare']}, over {seen_over}")
+    # true-aspect windows (0.075 degree a pixel both ways) toward the far country, the coast and the sunset
+    sunset_az = math.degrees(math.atan2(s["sunset"][0], s["sunset"][1])) % 360
+    windows = [("W_300", 270, "west"), ("NE_300", 90, "east"), ("SW_300", 225, "southwest"), ("centre_300", sunset_az, "sunset")]
+    by_name = {e["name"]: e for e in s["eyes"]}
+    for name, centre_az, tag in windows:
+        eye = by_name[name]
+        waz = np.arange(centre_az - 45, centre_az + 45, 0.075) % 360
+        wel = np.arange(2.0, -10.0, -0.075)
+        hs, hc, s0 = march(F, (eye["x"], eye["y"], eye["z"]), waz, wel)
+        pic, _ = panorama(F, light, hs, hc, s0, wel, a.reff)
+        Image.fromarray(pic).save(os.path.join(a.out, f"view_{tag}_{a.label}.png"), optimize=True)
     report["cards"] = card_checks(s)
     report["lights"] = light_checks(s)
     with open(os.path.join(a.out, f"report_{a.label}.json"), "w") as f:
         json.dump(report, f, indent=1)
     print(
-        f"far_view {a.label}: holes {report['holeCellsWithinReff']} cells, zfight {zcount}, "
+        f"far_view {a.label}: holes {report['holeCellsWithin18km']} cells, zfight {zcount}, "
         f"flat plain {report['flatFarPlainCells']} cells -> {a.out}"
     )
 
