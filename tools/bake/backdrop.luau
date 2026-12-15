@@ -755,6 +755,7 @@ do
 		local m = (a + b + c) / 3
 		local top = math.max(a.Y, b.Y, c.Y)
 		local col: RGB
+		-- Grass even far off: a smooth material would glint off whole kilometre-wide faces at a low sun
 		local material = "Grass"
 		if top < Backdrop.SEA_Y + 2.5 then
 			col, material = SAND, "Sand"
@@ -765,7 +766,6 @@ do
 			col = if hash(ti, 83) < 0.45 then FAR_WOOD else FAR_MEADOW
 		else
 			col = if hash(ti, 84) < 0.55 then FAR_WOOD else FAR_MEADOW
-			material = "SmoothPlastic" -- soft far off; the grass texture only adds noise there
 		end
 		col = shade(col, 0.93 + 0.12 * hash(ti, 85))
 		-- baked aerial perspective: the land mesh's own toward the pale haze, then the far rows toward blue

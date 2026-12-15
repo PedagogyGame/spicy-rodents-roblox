@@ -67,7 +67,7 @@ in the land are no longer drawn), farms 56 (+8 lit windows); FarLand (64) is gon
   st) up to a rim of far hills 430 to 620 st high, taller than any eye in the cruise band, so no line of sight
   runs past the land. Ring 0 is the land mesh's own outer nodes; rings are joined by a zipper triangulation (no
   gap, no T-junction), triangles too big for a 2,048-st wedge are halved along the longest edge. Colours: fields
-  and woods on the near rows, meadow and wood further out, mixed toward a blue haze with distance. The rows fall
+  and woods on the near rows, meadow and wood further out, mixed toward a blue haze with distance (Grass material throughout: a smooth one would glint off kilometre-wide faces at a low sun). The rows fall
   to a beach at the coast, whose line wanders ring to ring (bays and points, up to 300 st); the rim runs into the
   sea as a headland. The ranges' skirts and the fog cards now stand on this land (sunk 18, 25 and 30 st).
 - **Ocean** to 30 km past the town on every sea side (x -32,800..35,200, z to 31,600), lighter toward the horizon,
