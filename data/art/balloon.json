@@ -1,0 +1,6 @@
+{
+  "_note": "D48 interface. Written by tools/blender/balloon (the art lane). Empty pieces = the ride draws a greybox. Units: studs. Frames: balloon pieces relative to the basket floor centre (Y up, +Z the basket's front); tree pieces relative to the trunk foot; bird pieces relative to the body centre (+Z forward).",
+  "balloon": { "pieces": [], "sockets": { "pilot": null, "riders": [], "burner": null }, "basketRadius": 3, "height": 34, "envelopeRadius": 12 },
+  "trees": { "wild_a": { "pieces": [], "height": 120, "trunkRadius": 4, "canopyRadius": 40 }, "wild_b": { "pieces": [], "height": 120, "trunkRadius": 4, "canopyRadius": 40 } },
+  "bird": { "pieces": [], "wingspan": 2.5 }
+}
