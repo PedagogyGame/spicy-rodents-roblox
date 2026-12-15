@@ -273,8 +273,15 @@ def card_checks(s):
                 out["fromAbove"] += 1
                 key = (eye["name"], c["layer"])
                 seen_above[key] = max(seen_above.get(key, 0), down)
+    def fade(down):  # Client/World/Sky.cardFade (CARD_FADE_FROM 0.5, CARD_FADE_OVER 3.5 degrees)
+        f = min(max((down - 0.5) / 3.5, 0.0), 1.0)
+        return round(f * f * (3 - 2 * f), 2)
+
     out["worst"] = sorted(
-        [{"eye": k[0], "layer": k[1], "degreesAboveTop": round(v, 2)} for k, v in seen_above.items()],
+        [
+            {"eye": k[0], "layer": k[1], "degreesAboveTop": round(v, 2), "skyFade": fade(v)}
+            for k, v in seen_above.items()
+        ],
         key=lambda r: -r["degreesAboveTop"],
     )[:8]
     return out
@@ -387,8 +394,16 @@ def main():
                 k = rows_r.min() - 1
                 if k >= 0 and ((not col_hit[k] and el[k] < 0 and s0[k] < a.reff) or (col_hit[k] and col_g[k] == farland)):
                     seen_over += 1  # over the range onto the flat far plain or the end of the world
+        # where the land or sea meets the sky toward the rising and the setting sun (azimuths 74.5 and 285.5 degrees:
+        # World/Backdrop's measured sun at ClockTime 6 and 18): the sky's horizon glow sits at 0 degrees
+        skyline = {}
+        for tag, saz in (("sunrise", 74.5), ("sunset", 285.5)):
+            j = int(round(saz / 0.25)) % len(az)
+            rows_hit = np.where(hit[j])[0]
+            skyline[tag] = round(float(el[rows_hit.min()]), 2) if len(rows_hit) else None
         row = {
             "eye": eye["name"],
+            "skylineDegrees": skyline,
             "y": eye["y"],
             "voidAzimuths": int(per_az.sum()),
             "voidPixelShareBelowHorizon": round(float(vb.mean()), 5),

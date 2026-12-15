@@ -771,7 +771,7 @@ do
 		-- baked aerial perspective: the land mesh's own toward the pale haze, then the far rows toward blue
 		col = aerial(col, m.X, m.Z)
 		local d = math.sqrt((m.X - CX) ^ 2 + (m.Z - CZ) ^ 2)
-		col = mix(col, FAR_HAZE, math.clamp((d - 9000) / 16000, 0, 1) ^ 0.8 * 0.6 * (0.6 + 0.4 * t.band / (rows - 1)))
+		col = mix(col, FAR_HAZE, math.clamp((d - 10000) / 15000, 0, 1) ^ 0.8 * 0.45 * (0.6 + 0.4 * t.band / (rows - 1)))
 		triangleWedges(hills, "Tri", a, b, c, col, material, "hills", if t.band <= 1 then 3 else 4)
 	end
 end
@@ -797,7 +797,7 @@ do
 		local g = Backdrop.groundAt(m.X, m.Z)
 		local col = if m.Z > Backdrop.NORTH_FROM_Z and g < Backdrop.SEA_Y
 			then hex("2b5a66")
-			elseif g < Backdrop.SEA_Y + 3.2 then SAND
+			elseif m.Z > Backdrop.NORTH_FROM_Z - 200 and g < Backdrop.SEA_Y + 3.2 then SAND
 			else shade(GRASS, 0.9 + 0.1 * hash(ti, 91))
 		triangleWedges(under, "Tri", a, b, c, col, "Grass", "underlay", 2)
 	end
