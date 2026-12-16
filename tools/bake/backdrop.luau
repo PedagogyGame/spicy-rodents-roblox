@@ -782,14 +782,8 @@ end
 -- ground round each node and under the storm drains' carves).
 do
 	local under = model(root, "Underlay")
-	local carves = {}
-	local layout = SewerLayout.default()
-	if layout then
-		for _, b in layout.carveBoxes() do
-			table.insert(carves, { x0 = b.x0, x1 = b.x1, y0 = b.y0, z0 = b.z0, z1 = b.z1 })
-		end
-	end
-	local um = FarHills.underlay(carves)
+	-- (the same carves the client's Render/FarTown passes: World/FarHills.carvesOf)
+	local um = FarHills.underlay(FarHills.carvesOf(SewerLayout.default()))
 	for ti, t in um.tris do
 		local va, vb, vc = um.verts[t.a], um.verts[t.b], um.verts[t.c]
 		local a, b, c = Vector3.new(va.x, va.y, va.z), Vector3.new(vb.x, vb.y, vb.z), Vector3.new(vc.x, vc.y, vc.z)

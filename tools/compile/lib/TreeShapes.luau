@@ -100,7 +100,8 @@ function Lib.woods(ctx: any): any?
 	end
 	local doc = Json.decodeFile(path)
 	-- the uploaded Models (data/art/woods.json, tools/blender/trees/publish_woods.py): per kind its asset id (nil until
-	-- the lead uploads it), its leaf sprays' part colour and its triangles
+	-- the lead uploads it), its leaf sprays' part colour, its triangles and its leaves' box (centre from the foot, size;
+	-- at scale 1, unturned: Shared/World/FarTown.woods sizes the far crowns from it)
 	local art: { [string]: any } = {}
 	local artPath = ctx.repo .. "/data/art/woods.json"
 	if fs.isFile(artPath) then
@@ -118,6 +119,10 @@ function Lib.woods(ctx: any): any?
 				assetId = if id then tostring(id) else nil,
 				leaf = a.parts.Leaves.color,
 				tris = a.tris.total,
+				leaves = {
+					center = a.parts.Leaves.center,
+					size = a.parts.Leaves.size,
+				},
 			}
 		end
 	end

@@ -51,7 +51,7 @@ export type Kind = {
 	height: number,
 	crown: number,
 	climb: any,
-	art: { assetId: string?, leaf: { number }?, tris: number? }?,
+	art: { assetId: string?, leaf: { number }?, tris: number?, leaves: { center: { number }, size: { number } }? }?,
 }
 export type Report = { trees: number, drawn: number, standIns: number, kinds: number, failed: number, seconds: number }
 export type Opts = {
