@@ -241,6 +241,10 @@ function methods.GetAttribute(self: any, name: string): any
 	return rawget(self, "_attrs")[name]
 end
 
+function methods.GetAttributes(self: any): { [string]: any }
+	return table.clone(rawget(self, "_attrs"))
+end
+
 function methods.Destroy(self: any)
 	self.Parent = nil
 	for _, c in table.clone(rawget(self, "_children")) do

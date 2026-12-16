@@ -62,7 +62,7 @@ local function newRig(): Rig
 	m:SetAttribute("Template", true)
 	local origin = part("Origin", CF.new(), V3.new(0.2, 0.2, 0.2), m)
 	m.PrimaryPart = origin
-	part("Basket", CF.new(0, 1.7, 0), V3.new(3.6, 6, 6), m)
+	part("Basket", CF.new(0, 1.7, 0), V3.new(3.6, 6, 6), m):SetAttribute("Piece", "basket")
 	part("Gore1", CF.new(0, 22, 0), V3.new(24, 26, 19), m)
 	local flame = part("Flame", CF.new(0, 10.8, 0), V3.new(0.9, 3.2, 0.9), m)
 	flame.Transparency = 1
@@ -274,6 +274,39 @@ return function(t)
 			end)
 		end
 	)
+
+	t.test("the art arriving after the balloons were drawn: their pieces swapped in place, the places kept", function()
+		FakeEngine.with(function()
+			local rig = newRig()
+			local stop = BalloonView.start()
+			local s = Balloon.STATIONS[1]
+			camAt(V3.new(s.x, s.y + 20, s.z))
+			goTo(rig, 10)
+			local seat = BalloonView.seatModel(1, 2)
+			local old = balloonModel(1):FindFirstChild("Basket")
+			t.truthy(old ~= nil)
+			-- the server swaps the template's basket for the uploaded one and marks the template
+			local tpl = rig.folder:FindFirstChild("BalloonTemplate")
+			tpl:FindFirstChild("Basket"):Destroy()
+			local up = part("Basket", CF.new(0, 1.7, 0), V3.new(3.6, 6, 6), tpl)
+			up:SetAttribute("Piece", "basket")
+			up:SetAttribute("Uploaded", true)
+			up:SetAttribute("Collide", true)
+			tpl:SetAttribute(BalloonView.ART_MARK, 7)
+			goTo(rig, 20)
+			local new = balloonModel(1):FindFirstChild("Basket")
+			t.truthy(new ~= nil and new ~= old)
+			t.eq(new:GetAttribute("Uploaded"), true)
+			t.eq(old.Parent, nil)
+			t.truthy(BalloonView.seatModel(1, 2) == seat)
+			-- placed on the basket's frame like the old one, solid while landed
+			local f = BalloonRig.frames(1, BalloonView.clock() :: number)
+			local bx, by, bz = BalloonRig.point(f.basket, 0, 1.7, 0)
+			t.truthy((new.CFrame.Position - V3.new(bx, by, bz)).Magnitude < 1e-3)
+			t.eq(new.CanCollide, true)
+			stop()
+		end)
+	end)
 
 	t.test("riders stand at their places facing their socket's way; a sky lift rider is left alone", function()
 		FakeEngine.with(function()

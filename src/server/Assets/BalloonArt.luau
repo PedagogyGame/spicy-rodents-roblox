@@ -13,7 +13,9 @@
 -- Collide parts solid while landed. Once a tree's Trunk is swapped in its TrunkCollider goes.
 -- A leaf card (alpha: AlphaMode Transparency) is swapped only when its SurfaceAppearance reads back Transparency (a
 -- script's write is not to be relied on: Server/Assets/TreeArt); otherwise the baked card stays (its TextureID map
--- keeps its alpha). A Model that does not load is warned about and the bake kept as it is.
+-- keeps its alpha). A Model that does not load is warned about and the bake kept as it is. Once the balloon's
+-- template has its pieces swapped it carries attribute ArtSwapped (the count): Client/Rides/BalloonView copies the new
+-- parts into the balloons it drew before.
 -- Interface: start(root?, env?) -> { balloon: number, trees: number, bird: number } (pieces swapped in each);
 --   swap(model, asset, pieces, template) -> number (the pieces swapped)
 -- Engine only inside the functions; no side effects on require.
@@ -151,7 +153,12 @@ function BalloonArt.start(root: Instance?, env: Env?): { balloon: number, trees:
 		asset:Destroy()
 		return n
 	end
-	done.balloon = run(art.balloon, folder:FindFirstChild("BalloonTemplate"), true)
+	local template = folder:FindFirstChild("BalloonTemplate")
+	done.balloon = run(art.balloon, template, true)
+	if template and done.balloon > 0 then
+		-- (every client redraws its balloons' pieces from the template once this changes: Client/Rides/BalloonView)
+		template:SetAttribute("ArtSwapped", done.balloon)
+	end
 	for name, tree in art.trees or {} do
 		done.trees += run(tree, folder:FindFirstChild(`WildTree_{name}`), false)
 	end

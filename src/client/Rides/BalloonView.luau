@@ -65,7 +65,8 @@ BalloonView.SCAN_PERIOD = 0.5 -- riders and attendants
 BalloonView.PROMPT_PERIOD = 0.25
 -- the outside view (V): the focus at the burner, the camera far enough back to see the envelope's crown and the basket
 BalloonView.CAMERA = table.freeze({ lift = 8.5, minZoom = 40, maxZoom = 110 })
-BalloonView.BREATH_STEP = 2e-4 -- the envelope is resized only once its scale has moved this much
+BalloonView.BREATH_STEP = 2e-4
+BalloonView.ART_MARK = "ArtSwapped" -- the template's attribute Server/Assets/BalloonArt sets once it has swapped -- the envelope is resized only once its scale has moved this much
 BalloonView.WHOOSH = "SkyLift.DoorsOpen" -- Air Chuff 2: a short pneumatic burst (SkyLiftSounds.CUES)
 BalloonView.WHOOSH_VOLUME = 0.45
 BalloonView.STEP_OFF = "Step off the balloon"
@@ -113,6 +114,8 @@ type State = {
 	opts: { [string]: any },
 	t: number?,
 	folder: Folder?,
+	template: Model?,
+	artMark: any, -- the template's ArtSwapped attribute when the balloons were last drawn from it
 	balloons: { [number]: Drawn },
 	attendants: { [number]: Model },
 	riders: { [Model]: number }, -- body -> its pivot over its feet (ActorService.groundOffset's measure)
@@ -325,6 +328,74 @@ local function draw(b: number, template: Model): Drawn
 	return d
 end
 
+-- The uploaded art came after this client drew its balloons (Server/Assets/BalloonArt swaps it into the template and
+-- then sets the template's ART_MARK): each drawn part of a piece is replaced, in place, by a copy of the template's
+-- part of that piece. The models, the places' spots and their eyes stay (a rider's camera keeps its eye).
+local function reskin(d: Drawn, template: Model)
+	local byPiece: { [string]: BasePart } = {}
+	for _, p in template:GetDescendants() do
+		local name = p:GetAttribute("Piece")
+		if p:IsA("BasePart") and type(name) == "string" then
+			byPiece[name] = p
+		end
+	end
+	local function swap(old: BasePart): BasePart?
+		local name = old:GetAttribute("Piece")
+		local src = if type(name) == "string" then byPiece[name] else nil
+		if src == nil or src == old then
+			return nil
+		end
+		local new = src:Clone()
+		quiet(new)
+		new.Name = old.Name
+		new.Transparency = old.Transparency
+		new.CastShadow = old.CastShadow
+		new.CFrame = old.CFrame
+		new.Parent = old.Parent
+		old:Destroy()
+		return new
+	end
+	for _, piece in d.pieces do
+		local new = swap(piece.part)
+		if new then
+			piece.part = new
+		end
+	end
+	for _, e in d.envelope do
+		local new = swap(e.part)
+		if new then
+			e.part = new
+			e.size = new.Size
+		end
+	end
+	if d.flame then
+		local new = swap(d.flame :: BasePart)
+		if new then
+			d.flame = new
+			d.flameSize = new.Size
+			local glow = new:FindFirstChildOfClass("PointLight")
+			d.glow = glow
+			if glow then
+				glow.Enabled = false
+				glow.Range = BalloonRig.GLOW_RANGE
+				glow.Brightness = 0
+			end
+		end
+	end
+	-- (sizes back at rest: the next frame breathes them again; solid again if it stands landed)
+	d.scale = 1
+	d.burning = false
+	table.clear(d.solid)
+	for _, list in { d.pieces :: { any }, d.envelope :: { any } } do
+		for _, piece in list do
+			if piece.part:GetAttribute("Collide") == true then
+				table.insert(d.solid, piece.part)
+				piece.part.CanCollide = d.landed
+			end
+		end
+	end
+end
+
 local function setup(s: State): boolean
 	local folder = templateFolder()
 	local template = folder and folder:FindFirstChild("BalloonTemplate")
@@ -335,6 +406,8 @@ local function setup(s: State): boolean
 	f.Name = BalloonView.FOLDER
 	f.Parent = workspace
 	s.folder = f
+	s.template = template :: Model
+	s.artMark = template:GetAttribute(BalloonView.ART_MARK)
 	for b = 1, Balloon.BALLOONS do
 		s.balloons[b] = draw(b, template :: Model)
 	end
@@ -589,6 +662,13 @@ function BalloonView.frame(dt: number)
 	if scanAt == nil or t - scanAt >= BalloonView.SCAN_PERIOD or t < scanAt then
 		s.scanAt = t
 		scan(s, camPos)
+		local template = s.template
+		if template and template:GetAttribute(BalloonView.ART_MARK) ~= s.artMark then
+			s.artMark = template:GetAttribute(BalloonView.ART_MARK)
+			for _, d in s.balloons do
+				reskin(d, template)
+			end
+		end
 	end
 	local promptAt = s.promptAt
 	if promptAt == nil or t - promptAt >= BalloonView.PROMPT_PERIOD or t < promptAt then
@@ -709,6 +789,8 @@ function BalloonView.start(opts: { [string]: any }?): () -> ()
 		opts = opts or {},
 		t = nil,
 		folder = nil,
+		template = nil,
+		artMark = nil,
 		balloons = {},
 		attendants = {},
 		riders = {},
