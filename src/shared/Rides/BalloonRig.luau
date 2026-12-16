@@ -23,16 +23,24 @@
 --     BREATH_PERIOD), in flight only (Balloon.airborne), so the mouth's ring moves by hundredths of a stud.
 --   * The burner (Balloon.burnLevel's bursts): the flame's length and width (about its foot, the jets at FLAME_FOOT)
 --     flicker round the burst's strength, its transparency follows it in, the light (0..1 of GLOW_BRIGHTNESS within
---     GLOW_RANGE: the envelope's inside, the riders' faces, at night too) with a little flicker.
+--     GLOW_RANGE: the envelope's inside, the riders' faces, at night too) with a little flicker. Between bursts in
+--     flight the pilot lights keep PILOT_LIGHT of it (scaled by Balloon.airborne: the basket never sits dark in the
+--     air at night).
+--   * The glow from outside: a local light only lights faces turned to it, so the envelope's outer skin cannot catch
+--     the burner's light. A glow skin (Client/Rides/BalloonView: a Neon copy of the envelope just outside it) shows
+--     it instead, at skin(light, night) transparency: 1 by day, down to 1 - SKIN_GLOW at night in a full burst.
+--     night(clockTime) reads Lighting.ClockTime (0 by day, 1 at night, eased through dusk and dawn).
 --   * Frames are { x, y, z, R00, R01, R02, R10, R11, R12, R20, R21, R22 }: CFrame.new(table.unpack(f)) is the
 --     CFrame (Roblox's component order).
--- Interface (pure): MOUTH, CABLE_SLACK, LAG, LANDED_SWAY, BREATH, BREATH_PERIOD, SETTLE (constants);
+-- Interface (pure): MOUTH, CABLE_SLACK, LAG, LANDED_SWAY, BREATH, BREATH_PERIOD, SETTLE, PILOT_LIGHT, SKIN_GLOW,
+--   SKIN_COLOR, SKIN_SCALE (constants);
 --   ENVELOPE_PARTS; groupOf(name, piece?, group?, breathe?) -> ("envelope" | "basket", breathes);
 --   frames(b, t) -> { whole, envelope, basket: Frame, sx, sy }; basket(b, t) -> Frame; envelope(b, t) -> Frame;
 --   tilts(b, t) -> ep, er, bp, br, sp, sr (envelope, basket, settle: radians); breath(b, t) -> sx, sy;
 --   cablesRest() -> { { bottom = {x,y,z}, top = {x,y,z} } } (the 16 wires in the balloon's frame: bottom on the
 --   basket's load frame, top on the envelope's mouth); cables(b, t) -> the same in the world (bottom by the basket's
---   frame, top by the envelope's); point(frame, x, y, z) -> x, y, z; flame(b, t) -> Flame; light(b, t) -> 0..1
+--   frame, top by the envelope's); point(frame, x, y, z) -> x, y, z; flame(b, t) -> Flame; light(b, t) -> 0..1;
+--   night(clockTime) -> 0..1; skin(light, night) -> the glow skin's transparency
 
 local Balloon = require("./Balloon")
 
@@ -75,6 +83,14 @@ BalloonRig.FLAME_SHOWN = 0.12 -- its transparency at full burn
 BalloonRig.FLICKER = 0.08 -- of its length
 BalloonRig.GLOW_BRIGHTNESS = 5
 BalloonRig.GLOW_RANGE = 26
+BalloonRig.PILOT_LIGHT = 0.12 -- of the light, between bursts in flight (the pilot lights: always lit on a real one)
+BalloonRig.SKIN_GLOW = 0.2 -- the glow skin's opacity at night in a full burst
+BalloonRig.SKIN_COLOR = table.freeze({ 255, 168, 84 }) -- the flame's warm light through the fabric
+BalloonRig.SKIN_SCALE = 1.003 -- the glow skin over the envelope (just outside it: no fighting)
+-- Lighting.ClockTime: night from NIGHT_FROM (eased in over NIGHT_EASE before it) to DAY_FROM (eased out after it)
+BalloonRig.NIGHT_FROM = 19.0
+BalloonRig.DAY_FROM = 5.2
+BalloonRig.NIGHT_EASE = 1.2
 
 -- The envelope's parts (true: it breathes; false: it only sways with it): the art's pieces and the greybox's parts
 -- (its Gore1..n breathe too). Everything else rides on the basket.
@@ -326,13 +342,30 @@ function BalloonRig.flame(b: number, t: number): Flame
 	}
 end
 
--- The burner's light 0..1 (of GLOW_BRIGHTNESS): the burst's strength with a little flicker.
+-- The burner's light 0..1 (of GLOW_BRIGHTNESS): the burst's strength with a little flicker; in flight never under
+-- the pilot lights' PILOT_LIGHT (eased in with Balloon.airborne: none on the pad between bursts).
 function BalloonRig.light(b: number, t: number): number
 	local level = Balloon.burnLevel(b, t)
+	local floor = BalloonRig.PILOT_LIGHT * Balloon.airborne(b, t)
 	if level <= 0 then
-		return 0
+		return floor
 	end
-	return math.clamp(level * (0.88 + 0.12 * flicker(b, t, 2.1)), 0, 1)
+	return math.max(math.clamp(level * (0.88 + 0.12 * flicker(b, t, 2.1)), 0, 1), floor)
+end
+
+-- How much it is night at a Lighting.ClockTime: 0 by day, 1 from NIGHT_FROM to DAY_FROM, eased between.
+function BalloonRig.night(clockTime: number): number
+	local h = clockTime % 24
+	local E = BalloonRig.NIGHT_EASE
+	if h >= 12 then
+		return smooth01((h - (BalloonRig.NIGHT_FROM - E)) / E)
+	end
+	return smooth01(((BalloonRig.DAY_FROM + E) - h) / E)
+end
+
+-- The glow skin's transparency: 1 (not drawn) by day or with no light, down to 1 - SKIN_GLOW.
+function BalloonRig.skin(light: number, night: number): number
+	return 1 - BalloonRig.SKIN_GLOW * math.clamp(light, 0, 1) * math.clamp(night, 0, 1)
 end
 
 return BalloonRig

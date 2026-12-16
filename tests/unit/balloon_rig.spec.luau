@@ -239,13 +239,53 @@ return function(t)
 				t.truthy(light >= 0.75)
 			end
 			if level == 0 then
-				t.eq(light, 0)
+				-- (between bursts: the pilot lights in the air, nothing on the pad)
+				t.near(light, BalloonRig.PILOT_LIGHT * Balloon.airborne(1, tt), 1e-12)
 			end
 			tt += 1 / 30
 		end
 		t.truthy(seenFull)
 		-- the light reaches the envelope's inside from the flame, and the riders
 		t.truthy(BalloonRig.GLOW_RANGE >= 22)
+	end)
+
+	t.test("at night the basket is never dark in the air, and the envelope glows from outside in a burst", function()
+		-- (the review's V5: the light was off 82% of the time aloft, and the envelope's outer faces never catch it)
+		for _, leg in Balloon.legs() do
+			local tt = leg.liftOff
+			while tt < leg.land do
+				local k = Balloon.airborne(1, tt)
+				local light = BalloonRig.light(1, tt)
+				t.truthy(light >= BalloonRig.PILOT_LIGHT * k - 1e-12)
+				if k >= 1 then
+					t.truthy(light >= BalloonRig.PILOT_LIGHT - 1e-12)
+				end
+				tt += 0.5
+			end
+			-- on the pad between the heating bursts: dark
+			t.eq(BalloonRig.light(1, leg.start + 30), 0)
+		end
+		t.truthy(BalloonRig.PILOT_LIGHT >= 0.08 and BalloonRig.PILOT_LIGHT <= 0.2)
+		-- night by Lighting.ClockTime: day at noon and through the morning and afternoon, night at midnight
+		t.eq(BalloonRig.night(12), 0)
+		t.eq(BalloonRig.night(8), 0)
+		t.eq(BalloonRig.night(16.5), 0)
+		t.eq(BalloonRig.night(0), 1)
+		t.eq(BalloonRig.night(21), 1)
+		t.eq(BalloonRig.night(4), 1)
+		local prev = BalloonRig.night(0)
+		for k = 1, 24 * 60 do
+			local v = BalloonRig.night(k / 60)
+			t.truthy(math.abs(v - prev) < 0.05, "night jumps")
+			prev = v
+		end
+		-- the glow skin: never drawn by day, faint at night between bursts, about 0.8 in a full burst
+		t.eq(BalloonRig.skin(1, 0), 1)
+		t.eq(BalloonRig.skin(0, 1), 1)
+		t.near(BalloonRig.skin(1, 1), 1 - BalloonRig.SKIN_GLOW, 1e-12)
+		t.truthy(BalloonRig.skin(1, 1) >= 0.75 and BalloonRig.skin(1, 1) <= 0.85)
+		t.truthy(BalloonRig.skin(BalloonRig.PILOT_LIGHT, 1) > 0.97)
+		t.truthy(BalloonRig.SKIN_SCALE > 1 and BalloonRig.SKIN_SCALE < 1.01)
 	end)
 
 	t.test(

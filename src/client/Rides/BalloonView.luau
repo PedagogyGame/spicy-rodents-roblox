@@ -19,7 +19,11 @@
 --     carried off standing on one. The model carries CameraLift / CameraMinZoom / CameraMaxZoom (Client/Camera/
 --     CameraRig's outside view: the focus half way up it, far enough back to frame the whole balloon).
 --   * The burner (BalloonRig.flame, light): in bursts, the flame resized from its foot at the jets and flickering,
---     its Glow light (GLOW_BRIGHTNESS within GLOW_RANGE) following the burst, the pilot's arm up while it burns;
+--     its Glow light (GLOW_BRIGHTNESS within GLOW_RANGE) following the burst (the pilot lights' PILOT_LIGHT between
+--     bursts in the air), the pilot's arm up on the valve's grip while it burns; at night the envelope glows from
+--     outside: a GlowSkin (a Neon copy of the art's envelope just outside it, on the envelope's frame, breathing with
+--     it; no shadow, no collide, query or touch) at BalloonRig.skin(light, night(Lighting.ClockTime)) transparency
+--     (1 by day: not drawn);
 --     each burst starts with a short whoosh (Shared/Rides/SkyLiftSounds' "Air Chuff 2": a library sound already
 --     used, no upload) heard within SOUND_RANGE.
 --   * Riders: every body in Workspace.Bodies whose Ride attribute is a balloon's ("balloon<b>/<k>") has its root put
@@ -105,6 +109,7 @@ type Drawn = {
 	flameSize: Vector3,
 	flameFoot: number, -- its foot's height on the basket's frame (the jets)
 	glow: PointLight?,
+	skin: EnvPiece?, -- the glow skin (on the envelope's frame), when the art's envelope is there to copy
 	sound: Sound?,
 	-- the pilot's burner arm and hand: their frames down and up, the size up (the arm reaches to the valve's grip)
 	arm: { { piece: Piece, down: CFrame, up: CFrame, sizeDown: Vector3, sizeUp: Vector3 } },
@@ -223,6 +228,55 @@ local function templateFolder(): Instance?
 	return exp and exp:FindFirstChild("Balloon")
 end
 
+-- The glow skin: a copy of the art's envelope (its piece "envelope") SKIN_SCALE larger about its centre, Neon in the
+-- flame's colour, its own look (SurfaceAppearance) dropped, shown only at night (BalloonRig.skin). On the
+-- envelope's frame and breathing with it. Nil while the envelope is the greybox's (its gores).
+local function makeSkin(d: Drawn): EnvPiece?
+	local env: EnvPiece? = nil
+	for _, e in d.envelope do
+		if e.part:GetAttribute("Piece") == "envelope" then
+			env = e
+			break
+		end
+	end
+	if env == nil then
+		return nil
+	end
+	local src = env :: EnvPiece
+	local p = src.part:Clone()
+	for _, c in p:GetChildren() do
+		c:Destroy()
+	end
+	p.Name = "GlowSkin"
+	p:SetAttribute("Piece", nil)
+	p:SetAttribute("Collide", nil)
+	quiet(p)
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	local c = BalloonRig.SKIN_COLOR
+	p.Color = Color3.fromRGB(c[1], c[2], c[3])
+	p.Transparency = 1
+	local size = src.size * BalloonRig.SKIN_SCALE
+	p.Size = size
+	p.Parent = src.part.Parent
+	local skin: EnvPiece =
+		{ part = p, offset = src.offset, rel = src.rel, rot = src.rot, size = size, breathes = src.breathes }
+	table.insert(d.envelope, skin)
+	return skin
+end
+
+local function dropSkin(d: Drawn)
+	local skin = d.skin
+	if skin then
+		local i = table.find(d.envelope, skin)
+		if i then
+			table.remove(d.envelope, i)
+		end
+		skin.part:Destroy()
+		d.skin = nil
+	end
+end
+
 local function draw(b: number, template: Model): Drawn
 	local model = template:Clone()
 	model.Name = `Balloon{b}`
@@ -246,6 +300,7 @@ local function draw(b: number, template: Model): Drawn
 		flameSize = Vector3.one,
 		flameFoot = 0,
 		glow = nil,
+		skin = nil,
 		sound = nil,
 		arm = {},
 		burning = false,
@@ -297,6 +352,7 @@ local function draw(b: number, template: Model): Drawn
 			end
 		end
 	end
+	d.skin = makeSkin(d)
 	if d.flame then
 		local f = d.flame :: BasePart
 		f.Transparency = 1
@@ -361,6 +417,7 @@ local function reskin(d: Drawn, template: Model)
 			byPiece[name] = p
 		end
 	end
+	dropSkin(d)
 	local function swap(old: BasePart): BasePart?
 		local name = old:GetAttribute("Piece")
 		local src = if type(name) == "string" then byPiece[name] else nil
@@ -404,6 +461,7 @@ local function reskin(d: Drawn, template: Model)
 			end
 		end
 	end
+	d.skin = makeSkin(d)
 	-- (sizes back at rest: the next frame breathes them again; solid again if it stands landed)
 	d.scale = 1
 	d.burning = false
@@ -645,8 +703,9 @@ local function frameCF(f: { number }): CFrame
 	return CFrame.new(f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12])
 end
 
--- The burner of a balloon drawn: the flame's transparency and the light. Returns the flame's state.
-local function burner(d: Drawn, b: number, t: number, near: boolean): any
+-- The burner of a balloon drawn: the flame's transparency, the light and the glow skin (`night`: BalloonRig.night of
+-- the clock). Returns the flame's state.
+local function burner(d: Drawn, b: number, t: number, near: boolean, night: number): any
 	local flame = d.flame
 	local f = BalloonRig.flame(b, t)
 	if flame then
@@ -664,6 +723,15 @@ local function burner(d: Drawn, b: number, t: number, near: boolean): any
 		end
 		if on and (near or math.abs(glow.Brightness - level * BalloonRig.GLOW_BRIGHTNESS) > 0.5) then
 			glow.Brightness = level * BalloonRig.GLOW_BRIGHTNESS
+		end
+	end
+	local skin = d.skin
+	if skin then
+		-- (written only when it has moved enough, and exactly 1 by day: not drawn)
+		local want = BalloonRig.skin(BalloonRig.light(b, t), night)
+		local was = skin.part.Transparency
+		if (want >= 1 and was < 1) or math.abs(want - was) >= 0.004 then
+			skin.part.Transparency = want
 		end
 	end
 	return f
@@ -695,6 +763,11 @@ function BalloonView.frame(dt: number)
 	s.t = t
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	-- (the glow skin's night: Client/World/Sky sets Lighting.ClockTime from the game clock)
+	local okClock, clockTime = pcall(function(): any
+		return game:GetService("Lighting").ClockTime
+	end)
+	local night = BalloonRig.night(if okClock and type(clockTime) == "number" then clockTime else 12)
 	-- (by the ride's clock: a jump of it, or a step back, looks again at once)
 	local scanAt = s.scanAt
 	if scanAt == nil or t - scanAt >= BalloonView.SCAN_PERIOD or t < scanAt then
@@ -765,7 +838,7 @@ function BalloonView.frame(dt: number)
 			local f = BalloonRig.frames(b, t)
 			local cfB = frameCF(f.basket)
 			d.basket = cfB
-			local fl = burner(d, b, t, near)
+			local fl = burner(d, b, t, near, night)
 			for _, piece in d.pieces do
 				table.insert(parts, piece.part)
 				table.insert(cframes, cfB * piece.offset)

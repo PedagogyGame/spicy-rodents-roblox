@@ -277,6 +277,68 @@ return function(t)
 		end
 	)
 
+	t.test("at night the envelope glows from outside in a burst (the glow skin); by day it is not drawn", function()
+		-- (the review's V5: the burner's local light cannot light the envelope's outward faces)
+		FakeEngine.with(function()
+			local rig = newRig()
+			-- the art's envelope (a piece with its own look)
+			local tpl = rig.folder:FindFirstChild("BalloonTemplate")
+			local env = part("Envelope", CF.new(0, 22, 0), V3.new(24, 24, 24), tpl)
+			env:SetAttribute("Piece", "envelope")
+			env:SetAttribute("Group", "envelope")
+			env:SetAttribute("Breathe", true)
+			env:SetAttribute("Collide", true)
+			FakeEngine.new("SurfaceAppearance", "Look").Parent = env
+			local lighting = game:GetService("Lighting")
+			rawset(lighting, "ClockTime", 13)
+			local stop = BalloonView.start()
+			local leg = Balloon.legs()[1]
+			local s = Balloon.STATIONS[1]
+			camAt(V3.new(s.x, s.y + 20, s.z))
+			goTo(rig, leg.liftOff + 1)
+			local m = balloonModel(1)
+			local skin = m:FindFirstChild("GlowSkin")
+			t.truthy(skin ~= nil)
+			t.eq(skin.Material, Enum.Material.Neon)
+			t.eq(skin.CastShadow, false)
+			t.eq(skin.CanCollide, false)
+			t.eq(skin.CanQuery, false)
+			t.eq(skin.CanTouch, false)
+			t.eq(skin:GetAttribute("Piece"), nil)
+			t.eq(skin:FindFirstChildOfClass("SurfaceAppearance"), nil)
+			t.near(skin.Size.X, 24 * BalloonRig.SKIN_SCALE, 1e-6)
+			-- by day: not drawn, even in a burst
+			t.eq(Balloon.burning(1, BalloonView.clock() :: number), true)
+			t.eq(skin.Transparency, 1)
+			-- at night in the burst: about 0.8, on the envelope's own frame
+			rawset(lighting, "ClockTime", 0)
+			goTo(rig, leg.liftOff + 1.5)
+			local vt = BalloonView.clock() :: number
+			t.near(skin.Transparency, BalloonRig.skin(BalloonRig.light(1, vt), 1), 0.005)
+			t.truthy(skin.Transparency <= 0.83)
+			local drawnEnv = m:FindFirstChild("Envelope")
+			t.truthy((skin.CFrame.Position - drawnEnv.CFrame.Position).Magnitude < 1e-6)
+			-- at night between bursts at cruise: faint (the pilot lights), never off
+			local w = Balloon.burnsOf(leg)
+			local gapT = nil :: number?
+			for k = 2, #w do
+				if w[k][1] - w[k - 1][2] > 5 and w[k - 1][2] > leg.climbT then
+					gapT = leg.liftOff + w[k - 1][2] + 3
+					break
+				end
+			end
+			goTo(rig, gapT :: number)
+			local glow = m:FindFirstChild("Flame"):FindFirstChild("Glow")
+			t.eq(glow.Enabled, true)
+			t.truthy(skin.Transparency < 1 and skin.Transparency > 0.95)
+			-- back to day: not drawn
+			rawset(lighting, "ClockTime", 12)
+			goTo(rig, (gapT :: number) + 0.5)
+			t.eq(skin.Transparency, 1)
+			stop()
+		end)
+	end)
+
 	t.test("the art arriving after the balloons were drawn: their pieces swapped in place, the places kept", function()
 		FakeEngine.with(function()
 			local rig = newRig()
