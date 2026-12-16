@@ -412,8 +412,8 @@ function BalloonService.press(self: any, player: any, station: number): (boolean
 		if town.pocket == nil then
 			return nil
 		end
-		local ok, cents = pcall(town.pocket, player)
-		return if ok and type(cents) == "number" then cents else nil
+		local okPocket, cents = pcall(town.pocket, player)
+		return if okPocket and type(cents) == "number" then cents else nil
 	end
 	local pocketBefore = pocketNow()
 	local okBuy, words = town.buy(player, BalloonService.PRICE_ID, function(): (boolean?, string?)
