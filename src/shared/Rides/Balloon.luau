@@ -48,6 +48,7 @@
 --   stationAt(b, t) -> station index? (landed there now); landedAt(station, t) -> balloon? (which one is landed)
 --   toLiftOff(b, t) -> seconds? (landed: until it lifts off); toLanding(b, t) -> seconds? (flying: until touchdown)
 --   ride(b, t) -> from, to, liftOffT, landT (the leg of the dwell or flight balloon b is in now, absolute clock times)
+--   highWindow(b, t) -> fromT, toT (that leg's cruise: the climb's end to the descent's start, absolute clock times)
 --   nextBalloon(station, t) -> balloon, seconds (the sooner of the two to be landed here; 0 when one is)
 --   sockets() -> { pilot, riders, burner } (balloon frame, studs; pilot and riders { x, y, z, yaw }); seatWorld(b, k,
 --   t) -> x, y, z, yaw (rider k's feet; the body's yaw); setDownSpot(station, k) -> x, y, z, yaw (a body's yaw,
@@ -503,6 +504,15 @@ function Balloon.ride(b: number, t: number): (number, number, number, number)
 	local _, leg = Balloon.legOf(sigma)
 	local base = t - (sigma - leg.start)
 	return leg.from, leg.to, base + Balloon.DWELL, base + Balloon.DWELL + leg.flight
+end
+
+-- The high part of the leg balloon b is in now: from the end of its climb (cruise height) to the start of its
+-- descent, absolute clock times (Shared/Rides/BalloonBirds flies its flocks only then: never near the ground).
+function Balloon.highWindow(b: number, t: number): (number, number)
+	local sigma = Balloon.sigmaOf(b, t)
+	local _, leg = Balloon.legOf(sigma)
+	local lift = t - (sigma - leg.liftOff)
+	return lift + leg.climbT, lift + leg.descentAt
 end
 
 function Balloon.toLiftOff(b: number, t: number): number?

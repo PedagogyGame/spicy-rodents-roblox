@@ -349,7 +349,10 @@ return function(t)
 			local me = person("Me", CF.new(0, 50, 0))
 			rawset(lp, "Character", me)
 			local leg = Balloon.legs()[4]
-			local flocks = BalloonBirds.schedule(BalloonBirds.seedFor(1, leg.liftOff), leg.liftOff, leg.land)
+			-- (the view flies them only while the balloon is high: Balloon.highWindow)
+			local hi, lo = Balloon.highWindow(1, leg.liftOff + 1)
+			t.truthy(hi > leg.liftOff and lo < leg.land)
+			local flocks = BalloonBirds.schedule(BalloonBirds.seedFor(1, leg.liftOff), leg.liftOff, leg.land, hi, lo)
 			local f = flocks[1]
 			-- not riding: no birds even when a flock is due
 			goTo(rig, f.at + 2)
@@ -369,6 +372,23 @@ return function(t)
 					end
 				end
 			end
+			-- faded in at the start of the pass, shown in full in the middle (the parts' Transparency)
+			local function birdLook(): number?
+				for _, c in FakeEngine.workspace():FindFirstChild(BalloonView.FOLDER):GetChildren() do
+					if c.Name == "Bird" then
+						for _, d in c:GetDescendants() do
+							if d:IsA("BasePart") then
+								return d.Transparency
+							end
+						end
+					end
+				end
+				return nil
+			end
+			t.truthy((birdLook() :: number) < 0.01)
+			goTo(rig, f.at + f.duration - 0.5)
+			t.truthy((birdLook() :: number) > 0.5, "fading out at the far end")
+			goTo(rig, f.at + 3)
 			-- one move a frame with the birds in it
 			local before = rig.moves
 			goTo(rig, f.at + 3.1)

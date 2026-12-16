@@ -5,16 +5,25 @@
 -- its own rider, at most one flock alive, anchored parts that collide, query and touch nothing, one BulkMoveTo a
 -- frame) and destroys them when the flock has passed.
 --   * The schedule is seeded from the clock per leg (seedFor(balloon, liftOff)): every screen in the same basket sees
---     the same flocks at the same moments. The first comes GAP_MIN..GAP_MAX seconds after lift-off, then one
---     GAP_MIN..GAP_MAX seconds after the last one came, while there is DURATION left before touchdown; DURATION <
---     GAP_MIN, so a flock is always gone before the next one comes (never two alive).
---   * A flock: COUNT_MIN..COUNT_MAX birds in a loose V, on a smooth arc round the basket (radius RADIUS_MIN..
---     RADIUS_MAX, every bird within RANGE_MIN..RANGE_MAX of the basket's axis in plan the whole time), sweeping
---     SWEEP_MIN..SWEEP_MAX radians at an even pace, its height eased from RISE_FROM to RISE_TO over the basket floor.
---     Each bird beats its wings (FLAP radians at FLAP_HZ, its own phase).
--- Interface: seedFor(b, liftOff) -> integer; schedule(seed, liftOff, land) -> { Flock }; at(flocks, t) -> Flock?;
---   bird(flock, j, t) -> dx, dy, dz, yaw (relative to the basket floor's centre, world axes; yaw Roblox's: the bird's
---   +Z faces (sin yaw, cos yaw)); wing(flock, j, t) -> radians (the wings' lift: + up); constants below.
+--     the same flocks at the same moments. Flocks come only while the balloon is high: within the leg's window
+--     [from, to] (the caller's: Client/Rides/BalloonView passes the leg's cruise, from the climb's end to the
+--     descent's start, so no bird ever skims the ground, the station kit or a wild tree's crown by a pad). The first
+--     comes GAP_MIN..GAP_MAX seconds after lift-off (and not before the window opens), then one GAP_MIN..GAP_MAX
+--     seconds after the last one came, while it can pass (DURATION) before the window closes; DURATION < GAP_MIN, so a
+--     flock is always gone before the next one comes (never two alive).
+--   * A flock: COUNT_MIN..COUNT_MAX birds in a loose V that flies PAST the basket on a straight line (in the
+--     basket's frame, at an even pace, headed along it): in from FAR studs off, nearest the basket's axis at the
+--     middle of the pass (its radius RADIUS_MIN..RADIUS_MAX off: every bird's nearest is within RANGE_MIN..RANGE_MAX
+--     of the axis in plan, and none ever nearer than RANGE_MIN), out to FAR again; theta0 is the bearing of that
+--     nearest point and sweep the bearing the line turns through end to end (signed: + anticlockwise seen from
+--     above). Its height eases from riseFrom to riseTo over the basket floor. It fades in and out over its first and
+--     last FADE seconds (far off by then: nothing pops). Each bird beats its wings (FLAP radians at FLAP_HZ, its own
+--     phase).
+-- Interface: seedFor(b, liftOff) -> integer; schedule(seed, liftOff, land, from?, to?) -> { Flock } (from, to: the
+--   window flocks fly in, clock times; default lift-off and touchdown); at(flocks, t) -> Flock?; bird(flock, j, t) ->
+--   dx, dy, dz, yaw (relative to the basket floor's centre, world axes; yaw Roblox's: the bird's +Z faces (sin yaw,
+--   cos yaw)); radius(flock, t) -> studs (the flock's line from the basket's axis); shown(flock, t) -> 0..1 (its
+--   fade); wing(flock, j, t) -> radians (the wings' lift: + up); constants below.
 -- Pure. No side effects on require.
 
 local BalloonBirds = {}
@@ -23,14 +32,14 @@ BalloonBirds.GAP_MIN = 40
 BalloonBirds.GAP_MAX = 70
 BalloonBirds.COUNT_MIN = 4
 BalloonBirds.COUNT_MAX = 6
-BalloonBirds.RANGE_MIN = 15 -- every bird's distance from the basket (plan), the whole pass
-BalloonBirds.RANGE_MAX = 40
+BalloonBirds.RANGE_MIN = 15 -- every bird's distance from the basket's axis (plan): never nearer, and its nearest
+BalloonBirds.RANGE_MAX = 40 -- on the pass no further
 BalloonBirds.SPREAD = 4 -- the V's half width and depth (a bird's offset from the flock's line)
 BalloonBirds.RADIUS_MIN = BalloonBirds.RANGE_MIN + BalloonBirds.SPREAD
 BalloonBirds.RADIUS_MAX = BalloonBirds.RANGE_MAX - BalloonBirds.SPREAD - 1 -- (the V's depth adds a little)
-BalloonBirds.SWEEP_MIN = math.rad(110)
-BalloonBirds.SWEEP_MAX = math.rad(160)
-BalloonBirds.DURATION = 16 -- seconds a flock takes to pass
+BalloonBirds.FAR = 120 -- studs off the basket's axis a pass starts and ends
+BalloonBirds.FADE = 1.5 -- seconds a flock takes to fade in (and out)
+BalloonBirds.DURATION = 24 -- seconds a flock takes to pass
 BalloonBirds.RISE_MIN = -6 -- studs over the basket floor (start and end heights picked in this range)
 BalloonBirds.RISE_MAX = 14
 BalloonBirds.FLAP = math.rad(38)
@@ -41,8 +50,8 @@ export type Flock = {
 	duration: number,
 	count: number,
 	radius: number,
-	theta0: number, -- the start bearing round the basket
-	sweep: number, -- signed: + anticlockwise seen from above
+	theta0: number, -- the bearing of the line's nearest point to the basket's axis
+	sweep: number, -- the bearing turned end to end, signed: + anticlockwise seen from above (the way it flies)
 	riseFrom: number,
 	riseTo: number,
 	offsets: { { number } }, -- each bird's { across, along } in the V
@@ -69,11 +78,13 @@ local function lerp(a: number, b: number, u: number): number
 	return a + (b - a) * u
 end
 
-function BalloonBirds.schedule(seed: number, liftOff: number, land: number): { Flock }
+function BalloonBirds.schedule(seed: number, liftOff: number, land: number, from: number?, to: number?): { Flock }
 	local r = rng(seed)
 	local out: { Flock } = {}
-	local t = liftOff + lerp(BalloonBirds.GAP_MIN, BalloonBirds.GAP_MAX, r())
-	while t + BalloonBirds.DURATION <= land do
+	local open = math.max(liftOff, from or liftOff)
+	local close = math.min(land, to or land)
+	local t = math.max(liftOff + lerp(BalloonBirds.GAP_MIN, BalloonBirds.GAP_MAX, r()), open)
+	while t + BalloonBirds.DURATION <= close do
 		local count = BalloonBirds.COUNT_MIN + math.floor(r() * (BalloonBirds.COUNT_MAX - BalloonBirds.COUNT_MIN + 1))
 		count = math.min(count, BalloonBirds.COUNT_MAX)
 		local offsets, phases = {}, {}
@@ -86,12 +97,13 @@ function BalloonBirds.schedule(seed: number, liftOff: number, land: number): { F
 			table.insert(offsets, { across, along })
 			table.insert(phases, r() * 2 * math.pi)
 		end
-		local sweep = lerp(BalloonBirds.SWEEP_MIN, BalloonBirds.SWEEP_MAX, r())
+		local radius = lerp(BalloonBirds.RADIUS_MIN, BalloonBirds.RADIUS_MAX, r())
+		local sweep = 2 * math.acos(radius / BalloonBirds.FAR)
 		table.insert(out, {
 			at = t,
 			duration = BalloonBirds.DURATION,
 			count = count,
-			radius = lerp(BalloonBirds.RADIUS_MIN, BalloonBirds.RADIUS_MAX, r()),
+			radius = radius,
 			theta0 = r() * 2 * math.pi,
 			sweep = if r() < 0.5 then -sweep else sweep,
 			riseFrom = lerp(BalloonBirds.RISE_MIN, BalloonBirds.RISE_MAX, r()),
@@ -114,18 +126,40 @@ function BalloonBirds.at(flocks: { Flock }, t: number): Flock?
 	return nil
 end
 
--- Bird j of a flock at t: its offset from the basket floor's centre (world axes) and its yaw.
+-- The flock's line at t: how far along it is from its nearest point (studs, - before, + after) and the line's half
+-- length (from the nearest point out to FAR).
+local function along(f: Flock, t: number): (number, number)
+	local u = math.clamp((t - f.at) / f.duration, 0, 1)
+	local half = math.sqrt(math.max(BalloonBirds.FAR ^ 2 - f.radius ^ 2, 0))
+	return (2 * u - 1) * half, half
+end
+
+-- The flock's line from the basket's axis at t (plan studs): FAR at both ends of the pass, its radius at the middle.
+function BalloonBirds.radius(f: Flock, t: number): number
+	local d = along(f, t)
+	return math.sqrt(f.radius * f.radius + d * d)
+end
+
+-- How much of the flock is shown at t (0: not at all, 1: all): faded in over its first FADE seconds, out over its last.
+function BalloonBirds.shown(f: Flock, t: number): number
+	local a = (t - f.at) / BalloonBirds.FADE
+	local b = (f.at + f.duration - t) / BalloonBirds.FADE
+	local v = math.clamp(math.min(a, b), 0, 1)
+	return v * v * (3 - 2 * v)
+end
+
+-- Bird j of a flock at t: its offset from the basket floor's centre (world axes) and its yaw (the way it flies).
 function BalloonBirds.bird(f: Flock, j: number, t: number): (number, number, number, number)
 	local u = math.clamp((t - f.at) / f.duration, 0, 1)
-	local th = f.theta0 + f.sweep * u
+	local d = along(f, t)
 	local dir = if f.sweep >= 0 then 1 else -1
-	-- on the circle: radial (cos th, sin th) in (x, z); the way along it (the tangent) and across it (outward)
-	local cx, cz = f.radius * math.cos(th), f.radius * math.sin(th)
-	local tx, tz = -math.sin(th) * dir, math.cos(th) * dir
-	local ox, oz = math.cos(th), math.sin(th)
+	-- the nearest point's bearing: out (cos th, sin th) in (x, z); the way it flies, square to it
+	local ox, oz = math.cos(f.theta0), math.sin(f.theta0)
+	local tx, tz = -oz * dir, ox * dir
 	local o = f.offsets[j]
-	local x = cx + ox * o[1] + tx * o[2]
-	local z = cz + oz * o[1] + tz * o[2]
+	-- (the V: across it outward, along it back from the leader)
+	local x = ox * (f.radius + o[1]) + tx * (d + o[2])
+	local z = oz * (f.radius + o[1]) + tz * (d + o[2])
 	local e = u * u * (3 - 2 * u)
 	local y = lerp(f.riseFrom, f.riseTo, e) + math.abs(o[1]) * 0.3
 	return x, y, z, math.atan2(tx, tz)

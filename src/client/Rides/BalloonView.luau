@@ -31,8 +31,11 @@
 --     hidden from everyone else (the prompt's Full attribute). Local overrides only: the server checks every press.
 --   * Birds (Rides/BalloonBirds): only while this player rides and the balloon is in the air, at most one flock of
 --     Workspace.Expansion.Balloon.BirdTemplate clones alive (anchored; no collide, query or touch), destroyed when it
---     has passed. The wings beat about their shoulders (each wing's Hinge attribute, a point in the template's Frame:
---     a positive turn about +Z lifts the +X wing's tip, the -X wing turns the other way).
+--     has passed. Flocks fly only while the balloon is high (the leg's cruise: from the climb's end to the descent's
+--     start), come in from far off, pass and go far off again, faded in and out at their ends (BalloonBirds.shown:
+--     the parts' Transparency, written only while it changes). The wings beat about their shoulders (each wing's
+--     Hinge attribute, a point in the template's Frame: a positive turn about +Z lifts the +X wing's tip, the -X wing
+--     turns the other way).
 --   * The camera: seatModel(b, k) is a Model holding just that place's spot with its EyeSocket (CameraRig's
 --     vehicleFirst looks for the first EyeSocket in the model it is given); balloonModel(b) / cabinModel(b) is the
 --     whole balloon for the outside view.
@@ -108,8 +111,13 @@ type Drawn = {
 	shown: boolean,
 	movedAt: number?,
 }
-type Bird = { model: Model, parts: { Piece }, wings: { { part: BasePart, hinge: CFrame, rest: CFrame, side: number } } }
-type Flight = { key: string, flocks: { Flock }, flock: Flock?, birds: { Bird } }
+type Bird = {
+	model: Model,
+	parts: { Piece },
+	wings: { { part: BasePart, hinge: CFrame, rest: CFrame, side: number } },
+	looks: { { part: BasePart, rest: number } }, -- every part and its own transparency (the fade's)
+}
+type Flight = { key: string, flocks: { Flock }, flock: Flock?, birds: { Bird }, shown: number }
 type State = {
 	alive: boolean,
 	opts: { [string]: any },
@@ -519,11 +527,13 @@ local function birdOf(template: Model, parent: Instance): Bird
 	local body = m.PrimaryPart
 	local base = if typeof(frame) == "CFrame" then frame elseif body then body.CFrame else CFrame.new()
 	local inv = base:Inverse()
-	local bird: Bird = { model = m, parts = {}, wings = {} }
+	local bird: Bird = { model = m, parts = {}, wings = {}, looks = {} }
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			quiet(p)
 			p.CastShadow = false
+			table.insert(bird.looks, { part = p, rest = p.Transparency })
+			p.Transparency = 1 -- (faded in: BalloonBirds.shown)
 			local offset = inv * p.CFrame
 			local hinge = p:GetAttribute("Hinge")
 			if typeof(hinge) == "Vector3" then
@@ -565,11 +575,14 @@ local function birds(s: State, t: number, parts: { BasePart }, cframes: { CFrame
 	local fl = s.flight
 	if fl == nil or fl.key ~= key then
 		dropFlock(s)
+		-- (only while the balloon is high: from the climb's end to the descent's start)
+		local highT, lowT = Balloon.highWindow(b, t)
 		fl = {
 			key = key,
-			flocks = BalloonBirds.schedule(BalloonBirds.seedFor(b, liftT), liftT, landT),
+			flocks = BalloonBirds.schedule(BalloonBirds.seedFor(b, liftT), liftT, landT, highT, lowT),
 			flock = nil,
 			birds = {},
+			shown = 0,
 		}
 		s.flight = fl
 	end
@@ -578,6 +591,7 @@ local function birds(s: State, t: number, parts: { BasePart }, cframes: { CFrame
 	if flock ~= flight.flock then
 		dropFlock(s)
 		flight.flock = flock
+		flight.shown = 0
 		local folder = templateFolder()
 		local template = folder and folder:FindFirstChild("BirdTemplate")
 		if flock and template and template:IsA("Model") and s.folder then
@@ -588,6 +602,16 @@ local function birds(s: State, t: number, parts: { BasePart }, cframes: { CFrame
 	end
 	if flock == nil then
 		return
+	end
+	-- the fade at the pass's ends (written only while it changes)
+	local shown = BalloonBirds.shown(flock, t)
+	if shown ~= flight.shown then
+		flight.shown = shown
+		for _, bird in flight.birds do
+			for _, look in bird.looks do
+				look.part.Transparency = 1 - (1 - look.rest) * shown
+			end
+		end
 	end
 	local x, y, z = Balloon.pose(b, t)
 	for j, bird in flight.birds do
