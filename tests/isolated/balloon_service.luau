@@ -23,7 +23,7 @@ type World = {
 	clock: number,
 	svc: any,
 	players: { any },
-	holds: { [any]: { places: number, freed: { number }? } },
+	holds: { [any]: { places: number, freed: { number }?, placedAt: { number }? } },
 	bodies: any,
 	rs: any,
 	parent: any,
@@ -123,12 +123,14 @@ local function stubTown(w: World, overrides: { [string]: any }?): any
 			w.refunded += cents
 		end,
 		hold = function(body: any): any
-			local rec = { places = 0, freed = nil :: { number }? }
+			local rec = { places = 0, freed = nil :: { number }?, placedAt = nil :: { number }? }
 			w.holds[body] = rec
 			return {
+				-- (as the sky lift's hold: place takes the pivot's height, free the feet's)
 				place = function(x: number, y: number, z: number, yaw: number)
 					rec.places += 1
-					body:PivotTo(CFrame.new(x, y + 3, z) * CFrame.Angles(0, yaw, 0))
+					rec.placedAt = { x, y, z, yaw, w.clock }
+					body:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0))
 				end,
 				free = function(x: number, y: number, z: number, yaw: number)
 					rec.freed = { x, y, z, yaw, w.clock }
@@ -474,6 +476,13 @@ return function(t)
 			step(w, 10)
 			t.truthy(rec.places > before)
 			t.eq(b.body:GetAttribute("Ride"), "balloon1/2")
+			-- the held body's pivot is its place's feet plus its standing height (3), not the feet (P2)
+			local at = rec.placedAt :: { number }
+			local fx, fy, fz = Balloon.seatWorld(1, 2, at[5] - EPOCH)
+			t.near(at[1], fx, 1e-6)
+			t.near(at[2] - 3, fy, 1e-6)
+			t.near(at[3], fz, 1e-6)
+			t.near(pivot(b).Y, fy + 3, 1e-6)
 			while w.clock < EPOCH + leg.land + 1 do
 				step(w, 5, 0.5)
 			end

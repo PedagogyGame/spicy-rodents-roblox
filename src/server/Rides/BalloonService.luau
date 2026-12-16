@@ -437,7 +437,9 @@ local function moveRider(r: Rider, t: number)
 	r.placedT = t
 	local cf, x, y, z, yaw = feetCFrame(r.balloon, r.seat, t, r.offset)
 	if r.hold then
-		r.hold.place(x, y, z, yaw)
+		-- (a hold places the body's pivot, as the sky lift's does: the feet plus the body's own standing height;
+		-- free() takes the feet)
+		r.hold.place(x, y + r.offset, z, yaw)
 	else
 		r.body:PivotTo(cf)
 	end
