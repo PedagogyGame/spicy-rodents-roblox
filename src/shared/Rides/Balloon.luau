@@ -149,14 +149,16 @@ Balloon.BASKET_RADIUS = 3.25 -- (the art's 3.21)
 Balloon.SKIDS = 0.67 -- the basket floor over the ground it stands on (the art's groundY: its skids' underside)
 Balloon.BASKET_HEIGHT = 3.6
 -- { x, y, z, yaw }: a body there is CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0) in the balloon's frame (its
--- LookVector the way it faces: yaw pi faces the front); the side places look out over the sides (the art's)
+-- LookVector the way it faces: yaw pi faces the front); the side places look out over the sides (the art's). Spaced
+-- for a townsperson (2.49 studs across the arms): no two bodies, the pilot or the basket's wall meet
+-- (tests/unit/balloon_places.spec).
 Balloon.SOCKETS = table.freeze({
 	pilot = table.freeze({ 0, 0, -1.85, math.pi }),
 	riders = table.freeze({
-		table.freeze({ -1.6, 0, 0.25, math.pi / 2 }),
-		table.freeze({ 1.6, 0, 0.25, -math.pi / 2 }),
-		table.freeze({ -1.1, 0, 1.9, math.pi }),
-		table.freeze({ 1.1, 0, 1.9, math.pi }),
+		table.freeze({ -1.6, 0, 0, math.pi / 2 }),
+		table.freeze({ 1.6, 0, 0, -math.pi / 2 }),
+		table.freeze({ -1.45, 0, 2.05, math.pi }),
+		table.freeze({ 1.45, 0, 2.05, math.pi }),
 	}),
 	burner = table.freeze({ 0, 8.1, 0 }),
 })

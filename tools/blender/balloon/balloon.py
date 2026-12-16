@@ -42,11 +42,13 @@ TANK_XZ, TANK_R = 2.15, 0.48  # tanks in the back corners (+/- X, -Z)
 # sockets: pos (floor centre frame), yaw in degrees: CFrame.new(pos) * CFrame.Angles(0, rad(yaw), 0)
 SOCKETS = {
     "pilot": {"pos": [0.0, 0.0, -1.85], "yaw": 180.0},
+    # (an R15 townsperson is 2.49 wide at the arms: the front pair 2.9 apart, the side pair clear of their backs; the
+    # D48 ride review's V1, tests/unit/balloon_places.spec)
     "riders": [
-        {"pos": [-1.6, 0.0, 0.25], "yaw": 90.0},
-        {"pos": [1.6, 0.0, 0.25], "yaw": -90.0},
-        {"pos": [-1.1, 0.0, 1.9], "yaw": 180.0},
-        {"pos": [1.1, 0.0, 1.9], "yaw": 180.0},
+        {"pos": [-1.6, 0.0, 0.0], "yaw": 90.0},
+        {"pos": [1.6, 0.0, 0.0], "yaw": -90.0},
+        {"pos": [-1.45, 0.0, 2.05], "yaw": 180.0},
+        {"pos": [1.45, 0.0, 2.05], "yaw": 180.0},
     ],
     "burner": {"pos": [0.0, BURNER_TOP, 0.0]},
 }
