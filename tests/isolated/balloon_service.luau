@@ -14,6 +14,7 @@ local roblox = require("@lune/roblox")
 local Balloon = require("@shared/Rides/Balloon")
 local EconomyRules = require("@shared/Economy/EconomyRules")
 local BalloonService = require("@server/Rides/BalloonService")
+local Bank = require("@shared/Economy/Bank")
 local FakeEngine = require("@tests/lib/FakeEngine")
 
 local EPOCH = 1000
@@ -445,6 +446,55 @@ return function(t)
 			t.eq(w.svc:busy(p), "riding")
 		end)
 	end)
+
+	t.test(
+		"boarding with pocket money and stepping off, again and again, never makes it count toward the queue",
+		function()
+			FakeEngine.with(function()
+				-- the real Bank behind the Town's wallet (Credits' buy, refund and pocket over it)
+				local bank = Bank.new({
+					pocket = 2500,
+					daySeconds = 720,
+					now = function(): number
+						return 0
+					end,
+				})
+				local w = world(20, {
+					town = {
+						buy = function(p: any, id: string, deliver: () -> (boolean?, string?)): (boolean, string)
+							return bank:spend(p.UserId, EconomyRules.PRICES[id], EconomyRules.NAMES[id], deliver)
+						end,
+						refund = function(p: any, cents: number, why: string, fromPocket: number)
+							bank:refund(p.UserId, cents, why, fromPocket)
+						end,
+						pocket = function(p: any): number
+							return bank:balance(p.UserId) - bank:counted(p.UserId)
+						end,
+					},
+				})
+				local p = player(w, "Ann", "human", atPost(1))
+				bank:join(p.UserId)
+				bank:add(p.UserId, 30, "work")
+				for _ = 1, 30 do
+					t.eq((w.svc:press(p, 1)), true)
+					w.clock += BalloonService.PRESS_GAP
+					t.eq((w.svc:press(p, 1)), true) -- (stepped off)
+					w.clock += BalloonService.PRESS_GAP
+				end
+				t.eq(bank:balance(p.UserId), 2530)
+				t.eq(bank:counted(p.UserId), 30, "pocket money is still pocket money")
+				-- the last S$0.70 of pocket money and S$0.30 earned: stepping off gives each back as it was
+				bank:spend(p.UserId, 2430, "a day out")
+				t.eq(bank:counted(p.UserId), 30)
+				t.eq((w.svc:press(p, 1)), true)
+				t.eq(bank:counted(p.UserId), 0)
+				w.clock += BalloonService.PRESS_GAP
+				t.eq((w.svc:press(p, 1)), true)
+				t.eq(bank:balance(p.UserId), 100)
+				t.eq(bank:counted(p.UserId), 30)
+			end)
+		end
+	)
 
 	t.test("a player who leaves: landed, the body is let off at once; flying, it is held to the next pad", function()
 		FakeEngine.with(function()

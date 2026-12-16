@@ -22,7 +22,10 @@
 --     the socket's eye; V toggles; the HUD counts down: Client/Possession/PossessionClient) and the player
 --     attribute OnRide = "balloon".
 --   * Until lift-off a rider may step off: the same prompt (the client words it "Step off the balloon" for its own
---     rider) stands them on the pad and gives the money back (nothing was flown).
+--     rider) stands them on the pad and gives the money back (nothing was flown) the way it was taken: the share the
+--     wallet took from the pocket money goes back to the pocket money (town.pocket read before the buy and inside
+--     its deliver; Credits' refund), so boarding and stepping off never turn the hand-out into money that counts
+--     toward the human queue.
 --   * After touchdown at the next station each rider is set down on the pad behind the basket (Balloon.setDownSpot:
 --     a spot per place, apart), the root unanchored and handed back, DeviceReleased("ride_end"), the notice
 --     "Welcome to <station>". The Ride attribute is cleared.
@@ -113,10 +116,12 @@ export type Town = {
 	grant: (player: any, payload: { [string]: any }) -> (),
 	release: (player: any, why: string) -> (),
 	-- the wallet: buy(player, id, deliver) as Economy/Credits' (deliver returns true once handed over, else the
-	-- money comes back); refund(player, cents, why) pays money back (Credits' add)
+	-- money comes back); refund(player, cents, why, fromPocket) pays a purchase back, fromPocket of it to the pocket
+	-- money (Credits' refund); pocket(player) -> the pocket money still unspent (Credits' pocket)
 	buy: (player: any, id: string, deliver: () -> (boolean?, string?)) -> (boolean, string),
 	tell: (player: any, words: string) -> (),
-	refund: ((player: any, cents: number, why: string) -> ())?,
+	refund: ((player: any, cents: number, why: string, fromPocket: number) -> ())?,
+	pocket: ((player: any) -> number)?,
 	hold: (body: any) -> Hold?,
 	standOffset: ((body: any) -> number)?,
 	giveBack: ((player: any, body: any) -> ())?,
@@ -155,6 +160,7 @@ type Rider = {
 	root: any?,
 	wasAnchored: boolean,
 	offset: number, -- the body's pivot over its feet
+	fromPocket: number, -- cents of the fare the wallet took from the pocket money (given back there on a step-off)
 	hold: Hold?,
 	orphaned: boolean,
 	placedT: number?,
@@ -391,6 +397,15 @@ function BalloonService.press(self: any, player: any, station: number): (boolean
 	self.seats[b][k] = hold
 	self.paying[player] = true
 	local boarded = false
+	-- (the pocket money before the buy; inside deliver the fare has been taken, so the fall is its pocket share)
+	local function pocketNow(): number?
+		if town.pocket == nil then
+			return nil
+		end
+		local ok, cents = pcall(town.pocket, player)
+		return if ok and type(cents) == "number" then cents else nil
+	end
+	local pocketBefore = pocketNow()
 	local okBuy, words = town.buy(player, BalloonService.PRICE_ID, function(): (boolean?, string?)
 		local t2 = self:time()
 		local b2, left2 = openHere(station, t2)
@@ -404,7 +419,9 @@ function BalloonService.press(self: any, player: any, station: number): (boolean
 		if body2 ~= body or body2 == nil or (isInstance(body2) and body2.Parent == nil) then
 			return false, W.noBody
 		end
-		self:_board(player, body2, b, k, station, t2)
+		local pocketAfter = pocketNow()
+		local share = if pocketBefore and pocketAfter then math.clamp(pocketBefore - pocketAfter, 0, PRICE) else 0
+		self:_board(player, body2, b, k, station, t2, share)
 		boarded = true
 		return true
 	end)
@@ -445,7 +462,16 @@ local function moveRider(r: Rider, t: number)
 	end
 end
 
-function BalloonService._board(self: any, player: any, body: any, b: number, k: number, station: number, t: number)
+function BalloonService._board(
+	self: any,
+	player: any,
+	body: any,
+	b: number,
+	k: number,
+	station: number,
+	t: number,
+	fromPocket: number?
+)
 	local town = self.town :: Town
 	local from, to, liftOff, land = Balloon.ride(b, t)
 	assert(from == station, "BalloonService: boarding a balloon landed elsewhere")
@@ -469,6 +495,7 @@ function BalloonService._board(self: any, player: any, body: any, b: number, k: 
 		root = root,
 		wasAnchored = if root then root.Anchored == true else false,
 		offset = offset,
+		fromPocket = fromPocket or 0,
 		hold = nil,
 		orphaned = false,
 		placedT = t,
@@ -564,7 +591,7 @@ function BalloonService._stepOff(self: any, r: Rider, t: number): (boolean, stri
 	local player = r.player
 	self:_setDown(r, r.from, W.steppedOff)
 	if player ~= nil and town.refund then
-		pcall(town.refund, player, PRICE, W.refund)
+		pcall(town.refund, player, PRICE, W.refund, r.fromPocket)
 	end
 	return true, W.steppedOff
 end
@@ -799,8 +826,11 @@ function BalloonService.gameTown(parts: GameParts): Town
 		tell = function(player: any, words: string)
 			wallet.tell(player, words)
 		end,
-		refund = function(player: any, cents: number, why: string)
-			wallet.add(player, cents, why)
+		refund = function(player: any, cents: number, why: string, fromPocket: number)
+			wallet.refund(player, cents, why, fromPocket)
+		end,
+		pocket = function(player: any): number
+			return wallet.pocket(player)
 		end,
 		hold = sky.hold,
 		standOffset = sky.standOffset,
