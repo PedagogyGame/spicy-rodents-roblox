@@ -14,11 +14,13 @@
 --                        both: the basket stands on them; on Lookout Hill's slope the deck is a plinth down to the
 --                        ground), the "BALLOON RIDE" sign with the station's name and "1 Spicy Dollar", the ticket
 --                        stand with its flag. At most STATION_BUDGET parts each. Attributes Station (loop index), Id.
---   WildTree_<wild_a|b>  (Atomic) the two extra tall wild trees beside North Park's and West Meadow's pads: their
---                        trunk Balloon.treeDistance from the pad's axis, turned by Balloon.treeSpot (the art's
---                        narrowest side to the pad); attribute Foot (the tree's frame). The art's pieces (Trunk
---                        colliding, Default; the limbs and leaf cards visual only), or the greybox (a trunk, branches
---                        bending away from the pad: nothing nearer its axis than Balloon.TREE_OPEN).
+--   WildTree_<wild_a|b>  (Persistent: the stations' landmarks, 120-128 studs tall, seen from the balloon long before
+--                        it is within the streaming radius; no pop-in) the two extra tall wild trees beside North
+--                        Park's and West Meadow's pads: their trunk Balloon.treeDistance from the pad's axis, turned
+--                        by Balloon.treeSpot (the art's narrowest side to the pad); attribute Foot (the tree's
+--                        frame). The art's pieces (Trunk colliding, Default; the limbs and leaf cards visual only),
+--                        or the greybox (a trunk, branches bending away from the pad: nothing nearer its axis than
+--                        Balloon.TREE_OPEN).
 --   BalloonTemplate      (Persistent) the balloon the client clones twice (Client/Rides/BalloonView): origin part
 --                        "Origin" at the basket floor's centre (the balloon frame of Shared/Rides/Balloon: +Z the
 --                        front); the art's ten pieces (its flame piece named "Flame") or the greybox (the basket, the
@@ -357,7 +359,9 @@ function Bake.wildTree(lib: Lib, parent: any, i: number): any
 	m:SetAttribute("Tree", s.tree)
 	m:SetAttribute("Greybox", true)
 	m:SetAttribute("Foot", artFrame) -- the art's frame (its pieces' place: Server/Assets/BalloonArt)
-	m.ModelStreamingMode = lib.Enum.ModelStreamingMode.Atomic
+	-- (Persistent, as the sky lift's skyline masts: every client has it from far off; BalloonArt swaps the art's
+	-- pieces inside this same Model, so the mode holds)
+	m.ModelStreamingMode = lib.Enum.ModelStreamingMode.Persistent
 	if treeArt.pieces and #treeArt.pieces > 0 then
 		-- the art: its pieces about the trunk's foot (the roots dip under the ground: the foot is the ground)
 		m:SetAttribute("Greybox", false)

@@ -76,6 +76,15 @@ return function(t)
 		for _, name in { "wild_a", "wild_b" } do
 			local m = folder:FindFirstChild(`WildTree_{name}`)
 			t.truthy(m ~= nil, name)
+			-- (the review's F3: a landmark seen from the balloon from far off never pops in: always streamed)
+			t.eq(m.ModelStreamingMode, roblox.Enum.ModelStreamingMode.Persistent)
+			local n = 0
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					n += 1
+				end
+			end
+			t.truthy(n <= 40, `{name}: {n} parts always streamed`)
 			t.eq(typeof(m:GetAttribute("Foot")), "CFrame")
 			local i = m:GetAttribute("Station")
 			local tx, tz = Balloon.treeSpot(i)
