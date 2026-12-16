@@ -63,7 +63,7 @@ function BalloonArt.swap(model: Instance, asset: Instance, pieces: { any }, temp
 	for _, piece in pieces do
 		byName[piece.name] = piece
 	end
-	local uploaded: { [string]: BasePart } = {}
+	local uploaded: { [string]: BasePart? } = {}
 	for _, d in asset:GetDescendants() do
 		if d:IsA("BasePart") and byName[d.Name] and uploaded[d.Name] == nil then
 			uploaded[d.Name] = d

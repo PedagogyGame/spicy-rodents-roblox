@@ -312,58 +312,61 @@ return function(t)
 		end)
 	end)
 
-	t.test("refusals say why: an animal, too far, no balloon, lifting off, full, no money, riding, the sky lift", function()
-		FakeEngine.with(function()
-			local W = BalloonService.WORDS
-			local w = world(20)
-			local sq = player(w, "Sq", "squirrel", atPost(1))
-			t.eq((w.svc:press(sq, 1)), false)
-			t.eq(lastOf(sq, "refused").text, W.animal)
-			local far = player(w, "Far", "human", CFrame.new(Balloon.STATIONS[1].x + 60, 20, Balloon.STATIONS[1].z))
-			t.eq((w.svc:press(far, 1)), false)
-			t.eq(lastOf(far, "refused").text, W.notNear)
-			-- no balloon at station 3 (or 4) now
-			local other = if Balloon.landedAt(3, 20) then 4 else 3
-			local lone = player(w, "Lone", "human", atPost(other))
-			t.eq((w.svc:press(lone, other)), false)
-			t.truthy(string.find(lastOf(lone, "refused").text, "No balloon here now", 1, true) ~= nil)
-			-- no money: refused with the wallet's words, the place not kept
-			local poor = player(w, "Poor", "human", atPost(1), 50)
-			t.eq((w.svc:press(poor, 1)), false)
-			t.truthy(string.find(lastOf(poor, "tell").text, "You need", 1, true) ~= nil)
-			t.eq(w.svc:busy(poor), nil)
-			t.eq(w.svc:seatsFree(1), Balloon.SEATS)
-			t.eq(poor.money, 50)
-			-- busy on the sky lift
-			local sky = player(w, "Sky", "human", atPost(1))
-			w.busySky[sky] = true
-			t.eq((w.svc:press(sky, 1)), false)
-			t.truthy(string.find(lastOf(sky, "refused").text, "sky lift", 1, true) ~= nil)
-			-- full: four board, the fifth is told
-			local riders = {}
-			for k = 1, 4 do
-				local p = player(w, `R{k}`, "human", atPost(1))
+	t.test(
+		"refusals say why: an animal, too far, no balloon, lifting off, full, no money, riding, the sky lift",
+		function()
+			FakeEngine.with(function()
+				local W = BalloonService.WORDS
+				local w = world(20)
+				local sq = player(w, "Sq", "squirrel", atPost(1))
+				t.eq((w.svc:press(sq, 1)), false)
+				t.eq(lastOf(sq, "refused").text, W.animal)
+				local far = player(w, "Far", "human", CFrame.new(Balloon.STATIONS[1].x + 60, 20, Balloon.STATIONS[1].z))
+				t.eq((w.svc:press(far, 1)), false)
+				t.eq(lastOf(far, "refused").text, W.notNear)
+				-- no balloon at station 3 (or 4) now
+				local other = if Balloon.landedAt(3, 20) then 4 else 3
+				local lone = player(w, "Lone", "human", atPost(other))
+				t.eq((w.svc:press(lone, other)), false)
+				t.truthy(string.find(lastOf(lone, "refused").text, "No balloon here now", 1, true) ~= nil)
+				-- no money: refused with the wallet's words, the place not kept
+				local poor = player(w, "Poor", "human", atPost(1), 50)
+				t.eq((w.svc:press(poor, 1)), false)
+				t.truthy(string.find(lastOf(poor, "tell").text, "You need", 1, true) ~= nil)
+				t.eq(w.svc:busy(poor), nil)
+				t.eq(w.svc:seatsFree(1), Balloon.SEATS)
+				t.eq(poor.money, 50)
+				-- busy on the sky lift
+				local sky = player(w, "Sky", "human", atPost(1))
+				w.busySky[sky] = true
+				t.eq((w.svc:press(sky, 1)), false)
+				t.truthy(string.find(lastOf(sky, "refused").text, "sky lift", 1, true) ~= nil)
+				-- full: four board, the fifth is told
+				local riders = {}
+				for k = 1, 4 do
+					local p = player(w, `R{k}`, "human", atPost(1))
+					w.clock += 1
+					t.eq((w.svc:press(p, 1)), true)
+					t.eq(p.body:GetAttribute("Ride"), `balloon1/{k}`)
+					table.insert(riders, p)
+				end
+				local fifth = player(w, "Fifth", "human", atPost(1))
+				t.eq((w.svc:press(fifth, 1)), false)
+				t.truthy(string.find(lastOf(fifth, "refused").text, "This balloon is full", 1, true) ~= nil)
+				t.eq(fifth.money, 1000)
+				-- already riding: a press at another post
 				w.clock += 1
-				t.eq((w.svc:press(p, 1)), true)
-				t.eq(p.body:GetAttribute("Ride"), `balloon1/{k}`)
-				table.insert(riders, p)
-			end
-			local fifth = player(w, "Fifth", "human", atPost(1))
-			t.eq((w.svc:press(fifth, 1)), false)
-			t.truthy(string.find(lastOf(fifth, "refused").text, "This balloon is full", 1, true) ~= nil)
-			t.eq(fifth.money, 1000)
-			-- already riding: a press at another post
-			w.clock += 1
-			t.eq((w.svc:press(riders[1], 3)), false)
-			t.eq(lastOf(riders[1], "refused").text, W.riding)
-			-- lifting off
-			local leg = Balloon.legs()[1]
-			w.clock = EPOCH + leg.liftOff - 1
-			local late = player(w, "Late", "human", atPost(1))
-			t.eq((w.svc:press(late, 1)), false)
-			t.truthy(string.find(lastOf(late, "refused").text, "lifting off", 1, true) ~= nil)
-		end)
-	end)
+				t.eq((w.svc:press(riders[1], 3)), false)
+				t.eq(lastOf(riders[1], "refused").text, W.riding)
+				-- lifting off
+				local leg = Balloon.legs()[1]
+				w.clock = EPOCH + leg.liftOff - 1
+				local late = player(w, "Late", "human", atPost(1))
+				t.eq((w.svc:press(late, 1)), false)
+				t.truthy(string.find(lastOf(late, "refused").text, "lifting off", 1, true) ~= nil)
+			end)
+		end
+	)
 
 	t.test("the rate limit: a second press within PRESS_GAP is ignored, without words", function()
 		FakeEngine.with(function()
