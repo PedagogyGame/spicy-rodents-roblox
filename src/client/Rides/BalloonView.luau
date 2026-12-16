@@ -680,7 +680,7 @@ function BalloonView.frame(dt: number)
 	local parts, cframes = s.parts, s.cframes
 	table.clear(parts)
 	table.clear(cframes)
-	local baskets: { [number]: CFrame } = {}
+	local baskets: { [number]: CFrame? } = {}
 	local M = BalloonRig.MOUTH
 	local mouth = Vector3.new(M[1], M[2], M[3])
 	for b, d in s.balloons do
