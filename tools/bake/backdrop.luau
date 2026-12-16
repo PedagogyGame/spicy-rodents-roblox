@@ -8,18 +8,23 @@
 --             meadows and woods on the hills (two wedges per triangle)
 --   Ranges    R1 forested foothills (an arc around the bay that runs into the sea as headlands), R2 mountains,
 --             R3 snowy peaks: triangle strips along elliptic arcs, colours with baked aerial perspective
---   FarLand   flat tiles under the ranges and behind the foothills' coastal ends
+--   Hills     the far country to the horizon round the land mesh (World/FarHills, D48: the view from the hot air
+--             balloon): rows of rolling hills, fields and woods near, blue-hazed far, up to a rim of far hills taller
+--             than any eye in the balloon's cruise band; the ranges' skirts are sunk into it
+--   Underlay  a coarse sheet under the town's terrain: ground for a client that has not streamed the terrain in
 --   FogCards  SurfaceGui cards with a vertical UIGradient (alpha) at the foot of each range (three layers,
 --             lighter and bluer with distance); Client/World/Sky tints them by time of day
 --   Trees     hedgerows and copses on the plains and a tree line on the foothill crest (ellipsoids)
 --   Edge      the first field boundary just past the clamp on the land sides: a hedgerow with gaps and oaks
 --   Road      a distant road across the plains (Client/World/Sky runs impostor cars on it)
 --   Farms     farmsteads for scale
---   Ocean     tiles from the coast to beyond the horizon, lighter with distance
+--   Ocean     tiles from the coast to 30 km past the town (the horizon from 300 st up), lighter with distance
 --   Coast     the pier north of Sycamore Park, the marina at the Willow River mouth (breakwaters, pontoons,
 --             moored boats, harbour lights), boats at sea, a lighthouse on a skerry
 --   Tower     the lattice radio tower on the measured sunset azimuth: red and steel sections, the flashing
 --             Beacon and steady SideLights (Client/World/Sky blinks the beacon)
+-- The far lights (beacon, side lights, harbour lights, lighthouse, the coaster's riding light, pier lamps, the farms'
+-- lit windows) carry a "Glow" BillboardGui, a dot of fixed size on screen that Client/World/Sky shows at night.
 -- Every part is anchored, CanTouch false, CastShadow false and at most 2048 st on every axis; scenery out of
 -- reach has CanCollide and CanQuery false; every Model is ModelStreamingMode Persistent, LevelOfDetail Disabled.
 -- Usage (repo root): lune run tools/bake/backdrop.luau [--out build/Backdrop.rbxm] [--report build/backdrop_report.json]
@@ -30,6 +35,8 @@ local serde = require("@lune/serde")
 
 local Height = require("../../src/shared/World/Height")
 local Backdrop = require("../../src/shared/World/Backdrop")
+local FarHills = require("../../src/shared/World/FarHills")
+local SewerLayout = require("../../src/shared/World/SewerLayout")
 
 local okExt, ext = pcall(require, "../../generated/TerrainExtensions")
 if okExt then
@@ -63,7 +70,6 @@ local NumberSequence, NumberSequenceKeypoint = roblox.NumberSequence, roblox.Num
 
 local MAX_AXIS = 2048
 local CX, CZ = Backdrop.CENTRE.x, Backdrop.CENTRE.z
-local FAR_Y, COAST_FAR_Y = 16, 5 -- far land tile tops (inland, coastal row)
 
 ---------------------------------------------------------------------------------------------- helpers
 type RGB = { number }
@@ -362,6 +368,30 @@ local function tiles(
 	end
 end
 
+-- A light's glow seen from far off (D48: the lights read from the balloon): a round dot of a fixed size on screen,
+-- unlit, on the light part; Client/World/Sky shows it at dusk and night while the light is on.
+local function glow(p: any, px: number, rgb: RGB)
+	local g = Instance.new("BillboardGui")
+	g.Name = "Glow"
+	g.Size = roblox.UDim2.fromOffset(px, px)
+	g.LightInfluence = 0
+	g.Brightness = 2
+	g.AlwaysOnTop = false
+	g.Enabled = false
+	g.Parent = p
+	local dot = Instance.new("Frame")
+	dot.Name = "Dot"
+	dot.Size = roblox.UDim2.fromScale(1, 1)
+	dot.BorderSizePixel = 0
+	dot.BackgroundColor3 = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	dot.BackgroundTransparency = 0.1
+	dot.Parent = g
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = roblox.UDim.new(0.5, 0)
+	corner.Parent = dot
+	return g
+end
+
 local root = Instance.new("Model")
 root.Name = "Backdrop"
 root.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -473,12 +503,9 @@ local function arcSamples(r: Range, offset: number, step: number): ({ number }, 
 	return outDeg, outU
 end
 
+-- the drawn land: the land mesh, the far hills beyond it (World/FarHills), the sea floor past both
 local function onLand(x: number, z: number): number
-	local xs, zs = mesh.xs, mesh.zs
-	if x >= xs[1] and x <= xs[#xs] and z >= zs[1] and z <= zs[#zs] then
-		return Backdrop.meshHeight(x, z)
-	end
-	return if z > 480 then COAST_FAR_Y else FAR_Y
+	return FarHills.landAt(x, z)
 end
 
 local ROCK2, ROCK3, SNOW = hex("6f7a84"), hex("8592a0"), hex("eef2f6")
@@ -543,8 +570,8 @@ local RANGES: { Range } = {
 			end
 			return base
 		end,
-		base = function(_x: number, z: number): number
-			return (if z > 480 then COAST_FAR_Y else FAR_Y) - 25
+		base = function(x: number, z: number): number
+			return onLand(x, z) - 25 -- the skirt sunk into the hills it rises from
 		end,
 		endHeight = -10,
 		colour = function(top: number, crest: number, row: number, j: number): (RGB, string)
@@ -583,8 +610,8 @@ local RANGES: { Range } = {
 			end
 			return base
 		end,
-		base = function(_x: number, _z: number): number
-			return FAR_Y - 30
+		base = function(x: number, z: number): number
+			return onLand(x, z) - 30
 		end,
 		endHeight = 0,
 		colour = function(top: number, _crest: number, row: number, j: number): (RGB, string)
@@ -652,6 +679,14 @@ do
 					t1, t2 = { a, b, d }, { b, c, d }
 				end
 				for ti, tri in { t1, t2 } do
+					-- a triangle wholly sunk in the land it stands on (the tapered ends) is never seen
+					local above = -math.huge
+					for _, v in tri do
+						above = math.max(above, v.Y - onLand(v.X, v.Z))
+					end
+					if above < -4 then
+						continue
+					end
 					local top = math.max(tri[1].Y, tri[2].Y, tri[3].Y)
 					local col, material = r.colour(top, math.max(crests[j], crests[j + 1]), ri, j * 2 + ti)
 					local mid = (tri[1] + tri[2] + tri[3]) / 3
@@ -673,20 +708,99 @@ do
 	end
 end
 
----------------------------------------------------------------------------------------------- far land
-do
-	local far = model(root, "FarLand")
-	local xs, zs = mesh.xs, mesh.zs
-	local mx0, mx1, mz0 = xs[1], xs[#xs], zs[1]
-	local function col(x: number, z: number): RGB
-		return aerial(mix(hex("6f8656"), hex("5a6e47"), hash(x, z)), x, z, 0.9)
+---------------------------------------------------------------------------------------------- hills
+-- The far country to the horizon (World/FarHills, D48 amendment): rows of rolling hills round the land mesh, fields
+-- and woods on the near rows, meadow and wood further out, then blue-hazed rows lighter and bluer with distance up
+-- to the rim. Each triangle is two wedges; one too big for a 2048-st wedge is halved along its longest edge.
+local function triangleWedges(
+	parent: any,
+	name: string,
+	a: any,
+	b: any,
+	c: any,
+	rgb: RGB,
+	material: string,
+	group: string,
+	thick: number
+)
+	if FarHills.wedgeFits(a, b, c, MAX_AXIS - 8) then
+		triangle(parent, name, a, b, c, rgb, material, group, thick)
+		return
 	end
-	local X0, X1, Z0 = -14400, 16400, -9100
-	tiles(far, "Far", X0, X1, Z0, mz0, FAR_Y, 4, col, "Grass", "farland")
-	tiles(far, "Far", X0, mx0, mz0, 480, FAR_Y, 4, col, "Grass", "farland")
-	tiles(far, "Far", mx1, X1, mz0, 480, FAR_Y, 4, col, "Grass", "farland")
-	tiles(far, "Coast", X0, mx0, 480, Backdrop.OCEAN_FAR_Z, COAST_FAR_Y, 4, col, "Grass", "farland")
-	tiles(far, "Coast", mx1, X1, 480, Backdrop.OCEAN_FAR_Z, COAST_FAR_Y, 4, col, "Grass", "farland")
+	local ab, ac, bc = (b - a).Magnitude, (c - a).Magnitude, (c - b).Magnitude
+	if ab >= ac and ab >= bc then
+		local m = (a + b) / 2
+		triangleWedges(parent, name, a, m, c, rgb, material, group, thick)
+		triangleWedges(parent, name, m, b, c, rgb, material, group, thick)
+	elseif ac >= bc then
+		local m = (a + c) / 2
+		triangleWedges(parent, name, a, b, m, rgb, material, group, thick)
+		triangleWedges(parent, name, m, b, c, rgb, material, group, thick)
+	else
+		local m = (b + c) / 2
+		triangleWedges(parent, name, a, b, m, rgb, material, group, thick)
+		triangleWedges(parent, name, a, m, c, rgb, material, group, thick)
+	end
+end
+
+local FAR_HAZE = hex("a9bccb") -- the far rows' blue haze (lighter and bluer with distance)
+local FAR_WOOD, FAR_MEADOW = hex("5f7350"), hex("7f9466")
+do
+	local hills = model(root, "Hills")
+	local hm = FarHills.mesh()
+	local rows = #FarHills.RINGS
+	for ti, t in hm.tris do
+		local va, vb, vc = hm.verts[t.a], hm.verts[t.b], hm.verts[t.c]
+		local a, b, c = Vector3.new(va.x, va.y, va.z), Vector3.new(vb.x, vb.y, vb.z), Vector3.new(vc.x, vc.y, vc.z)
+		local m = (a + b + c) / 3
+		local top = math.max(a.Y, b.Y, c.Y)
+		local col: RGB
+		-- Grass even far off: a smooth material would glint off whole kilometre-wide faces at a low sun
+		local material = "Grass"
+		if top < Backdrop.SEA_Y + 2.5 then
+			col, material = SAND, "Sand"
+		elseif t.band <= 1 then
+			-- the near rows: a patchwork of fields with woods
+			col = if hash(ti, 81) < 0.24 then FOREST else FIELDS[1 + math.floor(hash(ti, 82) * #FIELDS)]
+		elseif t.band <= 3 then
+			col = if hash(ti, 83) < 0.45 then FAR_WOOD else FAR_MEADOW
+		else
+			col = if hash(ti, 84) < 0.55 then FAR_WOOD else FAR_MEADOW
+		end
+		col = shade(col, 0.93 + 0.12 * hash(ti, 85))
+		-- baked aerial perspective: the land mesh's own toward the pale haze, then the far rows toward blue
+		col = aerial(col, m.X, m.Z)
+		local d = math.sqrt((m.X - CX) ^ 2 + (m.Z - CZ) ^ 2)
+		col = mix(col, FAR_HAZE, math.clamp((d - 10000) / 15000, 0, 1) ^ 0.8 * 0.45 * (0.6 + 0.4 * t.band / (rows - 1)))
+		triangleWedges(hills, "Tri", a, b, c, col, material, "hills", if t.band <= 1 then 3 else 4)
+	end
+end
+
+---------------------------------------------------------------------------------------------- underlay
+-- Under the town's terrain (World/FarHills.underlay): ground for a client that has not streamed the terrain in yet,
+-- which the balloon looks across for kilometres. Never seen while the terrain is there (ENOUGH under the lowest
+-- ground round each node and under the storm drains' carves).
+do
+	local under = model(root, "Underlay")
+	local carves = {}
+	local layout = SewerLayout.default()
+	if layout then
+		for _, b in layout.carveBoxes() do
+			table.insert(carves, { x0 = b.x0, x1 = b.x1, y0 = b.y0, z0 = b.z0, z1 = b.z1 })
+		end
+	end
+	local um = FarHills.underlay(carves)
+	for ti, t in um.tris do
+		local va, vb, vc = um.verts[t.a], um.verts[t.b], um.verts[t.c]
+		local a, b, c = Vector3.new(va.x, va.y, va.z), Vector3.new(vb.x, vb.y, vb.z), Vector3.new(vc.x, vc.y, vc.z)
+		local m = (a + b + c) / 3
+		local g = Backdrop.groundAt(m.X, m.Z)
+		local col = if m.Z > Backdrop.NORTH_FROM_Z and g < Backdrop.SEA_Y
+			then hex("2b5a66")
+			elseif m.Z > Backdrop.NORTH_FROM_Z - 200 and g < Backdrop.SEA_Y + 3.2 then SAND
+			else shade(GRASS, 0.9 + 0.1 * hash(ti, 91))
+		triangleWedges(under, "Tri", a, b, c, col, "Grass", "underlay", 2)
+	end
 end
 
 ---------------------------------------------------------------------------------------------- fog cards
@@ -699,7 +813,6 @@ type FogLayer = {
 	bottom: number,
 	mid: number,
 	layer: number,
-	onLand: boolean,
 }
 local FOG: { FogLayer } = {
 	-- at the foot of the foothills, in front of them
@@ -712,7 +825,6 @@ local FOG: { FogLayer } = {
 		bottom = 0.5,
 		mid = 0.85,
 		layer = 1,
-		onLand = true,
 	},
 	-- behind the foothill crest, over the foot of the mountains
 	{
@@ -724,7 +836,6 @@ local FOG: { FogLayer } = {
 		bottom = 0.42,
 		mid = 0.82,
 		layer = 2,
-		onLand = false,
 	},
 	-- behind the mountains, over the foot of the snowy peaks
 	{
@@ -736,7 +847,6 @@ local FOG: { FogLayer } = {
 		bottom = 0.34,
 		mid = 0.78,
 		layer = 3,
-		onLand = false,
 	},
 }
 do
@@ -769,9 +879,8 @@ do
 			if nx * (CX - mx) + nz * (CZ - mz) < 0 then
 				nx, nz = -nx, -nz
 			end
-			local ground = if f.onLand
-				then math.min(onLand(x0, z0), onLand(mx, mz), onLand(x1, z1))
-				else (if mz > 480 then COAST_FAR_Y else FAR_Y)
+			-- on the drawn land there (the land mesh, or the far hills under the mountains)
+			local ground = math.min(onLand(x0, z0), onLand(mx, mz), onLand(x1, z1))
 			local y0 = ground - f.sink
 			local h = f.height * (0.45 + 0.55 * e) + f.sink
 			local centre = Vector3.new(mx, y0 + h / 2, mz)
@@ -1049,6 +1158,18 @@ do
 		-- farmhouse and silo
 		block(farms, "House", Vector3.new(22, 14, 18), base * CFrame.new(46, 5, 18), cream, "Plaster", "farms")
 		block(farms, "HouseRoof", Vector3.new(24, 4, 20), base * CFrame.new(46, 14, 18), roofCol, "Slate", "farms")
+		-- a lit window and the yard lamp: the farms' lights at night, seen from the balloon as small warm dots
+		local window = block(
+			farms,
+			"Window",
+			Vector3.new(6, 3.4, 0.4),
+			base * CFrame.new(46, 6, 27.1),
+			hex("ffd9a0"),
+			"Neon",
+			"farms"
+		)
+		window:SetAttribute("NightLight", true)
+		glow(window, 4, hex("ffd9a0"))
 		pillar(
 			farms,
 			"Silo",
@@ -1065,46 +1186,30 @@ end
 ---------------------------------------------------------------------------------------------- ocean
 do
 	local ocean = model(root, "Ocean")
-	local NEAR_SEA, MID_SEA, FAR_SEA = hex("2b5a66"), hex("36696f"), hex("5a8690")
-	local function col(_x: number, z: number): RGB
+	local NEAR_SEA, MID_SEA, FAR_SEA, HAZE_SEA = hex("2b5a66"), hex("36696f"), hex("5a8690"), hex("86a7b2")
+	local function col(x: number, z: number): RGB
 		local d = math.max(0, z - 1490)
 		if d < 6000 then
 			return mix(NEAR_SEA, MID_SEA, d / 6000)
 		end
-		return mix(MID_SEA, FAR_SEA, (d - 6000) / 9000)
+		-- past 15 km (and far along the coast) toward the pale sea haze of the horizon
+		local far = math.max(d, math.abs(x - CX) - 4000)
+		return mix(mix(MID_SEA, FAR_SEA, (d - 6000) / 9000), HAZE_SEA, (far - 15000) / 16000)
 	end
-	local X0, X1, Z1 = -16400, 18400, 16200
+	-- to the horizon from the air (World/FarHills.OCEAN: 30 km beyond every eye over the town)
+	local O = FarHills.OCEAN
+	local X0, X1, Z1 = O.minX, O.maxX, O.maxZ
 	local bx0, bx1 = clamp.minX - Backdrop.BAND, clamp.maxX + Backdrop.BAND
 	local opts: PartOpts = { reflectance = 0.28 } -- near terrain water's WaterReflectance 0.4 over the same teal
 	tiles(ocean, "Sea", X0, X1, Backdrop.OCEAN_NEAR_Z, Z1, Backdrop.OCEAN_Y, 2, col, "SmoothPlastic", "ocean", opts)
-	tiles(
-		ocean,
-		"Sea",
-		X0,
-		bx0,
-		Backdrop.OCEAN_FAR_Z,
-		Backdrop.OCEAN_NEAR_Z,
-		Backdrop.OCEAN_Y,
-		2,
-		col,
-		"SmoothPlastic",
-		"ocean",
-		opts
-	)
-	tiles(
-		ocean,
-		"Sea",
-		bx1,
-		X1,
-		Backdrop.OCEAN_FAR_Z,
-		Backdrop.OCEAN_NEAR_Z,
-		Backdrop.OCEAN_Y,
-		2,
-		col,
-		"SmoothPlastic",
-		"ocean",
-		opts
-	)
+	-- the strips beside the band: from OCEAN_FAR_Z along the land mesh, from sideFromZ beyond it (the far
+	-- coast's bays; the plane lies under the land wherever the land stands above the sea)
+	local mx0, mx1 = mesh.xs[1], mesh.xs[#mesh.xs]
+	local Y, N = Backdrop.OCEAN_Y, Backdrop.OCEAN_NEAR_Z
+	tiles(ocean, "Sea", X0, mx0, O.sideFromZ, N, Y, 2, col, "SmoothPlastic", "ocean", opts)
+	tiles(ocean, "Sea", mx0, bx0, Backdrop.OCEAN_FAR_Z, N, Y, 2, col, "SmoothPlastic", "ocean", opts)
+	tiles(ocean, "Sea", bx1, mx1, Backdrop.OCEAN_FAR_Z, N, Y, 2, col, "SmoothPlastic", "ocean", opts)
+	tiles(ocean, "Sea", mx1, X1, O.sideFromZ, N, Y, 2, col, "SmoothPlastic", "ocean", opts)
 end
 
 ---------------------------------------------------------------------------------------------- coast: pier, marina, boats, lighthouse
@@ -1115,6 +1220,7 @@ local function lampPost(parent: any, base: any, group: string)
 	pillar(parent, "LampPost", base, 9, 0.5, hex("364b51"), "Metal", group)
 	local head = ball(parent, "LampHead", base + Vector3.new(0, 9.6, 0), 1.4, hex("ffe0a8"), "Neon", group)
 	head:SetAttribute("NightLight", true)
+	glow(head, 3, hex("ffe0a8"))
 end
 
 do
@@ -1266,6 +1372,7 @@ do
 			"marina"
 		)
 		l:SetAttribute("Blink", "harbour")
+		glow(l, 6, hex(hl[3] :: string))
 	end
 	local PY = SEA + 1.6
 	local pz = 1532
@@ -1437,6 +1544,7 @@ do
 	local riding =
 		ball(boats, "ShipLight", (ship * CFrame.new(0, 46, -100)).Position, 3, hex("fff4d6"), "Neon", "boats")
 	riding:SetAttribute("NightLight", true)
+	glow(riding, 5, hex("fff4d6"))
 
 	-- lighthouse on a skerry north-east of the marina
 	local lh = model(coast, "Lighthouse")
@@ -1470,6 +1578,7 @@ do
 	pillar(lh, "Gallery", Vector3.new(LX, top, LZ), 1.5, 15, hex("2f3a3d"), "Metal", "lighthouse")
 	local lamp = pillar(lh, "Lamp", Vector3.new(LX, top + 1.5, LZ), 6, 7, hex("fff1c9"), "Neon", "lighthouse")
 	lamp:SetAttribute("Blink", "lighthouse")
+	glow(lamp, 10, hex("fff1c9"))
 	pillar(lh, "Cap", Vector3.new(LX, top + 7.5, LZ), 3, 9, hex("2f3a3d"), "Metal", "lighthouse")
 end
 
@@ -1506,6 +1615,7 @@ do
 	block(tower, "Mast", Vector3.new(1.8, 36, 1.8), CFrame.new(T.x, y0 + H + 18, T.z), STEEL, "Metal", "tower")
 	local beacon = ball(tower, "Beacon", Vector3.new(T.x, y0 + H + 40, T.z), 9, hex("ff351e"), "Neon", "tower")
 	beacon:SetAttribute("Blink", "obstruction")
+	glow(beacon, 8, hex("ff351e"))
 	local light = Instance.new("PointLight")
 	light.Name = "Glow"
 	light.Color = Color3.fromRGB(255, 60, 40)
@@ -1517,7 +1627,8 @@ do
 		for leg = 0, 2 do
 			local p = legPoint(leg, H * frac)
 			local outward = (p - Vector3.new(T.x, p.Y, T.z)).Unit
-			ball(tower, "SideLight", p + outward * 2.5, 5, hex("ff351e"), "Neon", "tower")
+			local side = ball(tower, "SideLight", p + outward * 2.5, 5, hex("ff351e"), "Neon", "tower")
+			glow(side, 4, hex("ff351e"))
 		end
 	end
 	block(
