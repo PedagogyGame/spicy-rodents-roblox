@@ -67,10 +67,19 @@ return function(t)
 		t.near(Balloon.period(), sum, 1e-6)
 	end)
 
-	t.test("every leg: gentle speeds, flights of 2..6 minutes", function()
-		for _, leg in Balloon.legs() do
+	t.test("every leg: gentle speeds, flights of 2..4 minutes (the long ones named, and not much longer)", function()
+		local long = 0
+		for i, leg in Balloon.legs() do
 			t.truthy(leg.speed >= Balloon.CRUISE_SPEED_MIN - 1e-9 and leg.speed <= Balloon.CRUISE_SPEED_MAX + 1e-9)
-			t.truthy(leg.flight >= 120 and leg.flight <= 360)
+			-- (the speed is never held under the brief's top for a leg that runs long)
+			if leg.flight > 240 then
+				long += 1
+				t.truthy(Balloon.LONG_LEGS[i] ~= nil, `leg {i}: {leg.flight} s and not named in LONG_LEGS`)
+				t.near(leg.speed, Balloon.CRUISE_SPEED_MAX, 1e-9)
+				t.truthy(leg.flight <= 330, `leg {i}: {leg.flight} s`)
+			else
+				t.truthy(leg.flight >= 120, `leg {i}: {leg.flight} s`)
+			end
 			local maxH, maxUp, maxDown = 0, 0, 0
 			local tt = leg.liftOff
 			while tt <= leg.land do
@@ -85,6 +94,11 @@ return function(t)
 			t.truthy(maxUp <= Balloon.CLIMB_SPEED + 1e-3)
 			t.truthy(maxDown <= Balloon.DESCENT_SPEED + 1e-3)
 		end
+		t.truthy(long <= 2, "at most two legs over 4 minutes")
+		for i in Balloon.LONG_LEGS do
+			t.truthy(Balloon.legs()[i].flight > 240, `leg {i} is named long but is not`)
+		end
+		t.truthy(Balloon.period() <= 3810, `the loop: {Balloon.period()} s`)
 		t.truthy(Balloon.CLIMB_SPEED >= 2 and Balloon.CLIMB_SPEED <= 4)
 		t.truthy(Balloon.DESCENT_SPEED >= 2 and Balloon.DESCENT_SPEED <= 4)
 	end)
