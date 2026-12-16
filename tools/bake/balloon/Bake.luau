@@ -1,7 +1,13 @@
 --!strict
 -- tools/bake/balloon/Bake: builds Workspace.Expansion.Balloon (owner D48, the hot air balloon ride) in memory, from
 -- Shared/Rides/Balloon (where everything stands) and generated/BalloonArt (data/art/balloon.json: the art lane's
--- sizes; while its pieces are empty everything here is the greybox). tools/bake/balloon.luau writes it to
+-- pieces and sizes; while a thing's pieces are empty it is the greybox). The art's pieces are baked as MeshParts the
+-- way WorldGen/Factory bakes the town's tree meshes (Lune writes MeshId, InitialSize, the colour map on TextureID,
+-- DoubleSided and the piece's CollisionFidelity; a SurfaceAppearance is never written: Server/Assets/BalloonArt
+-- swaps in the uploaded Model's parts, with their maps and collision geometry, at runtime). Each art part carries
+-- attributes Piece (its name in the JSON) and Collide (its collision is not "none"); Lune writes no collision
+-- geometry, so a baked piece is Box and a tree's trunk collides through an invisible TrunkCollider cylinder instead
+-- (its trunk piece visual only) until the runtime swap. tools/bake/balloon.luau writes it to
 -- build/Expansion_Balloon.rbxm; the specs build it in-process. Outside the town bake: the town's 27,000-part budget is
 -- untouched. Contents of the root Folder "Balloon":
 --   Station_<id> x 7     (Atomic) the round landing pad (a boards deck with a grass ring; attribute BalloonPad on
@@ -9,18 +15,25 @@
 --                        ground), the "BALLOON RIDE" sign with the station's name and "1 Spicy Dollar", the ticket
 --                        stand with its flag. At most STATION_BUDGET parts each. Attributes Station (loop index), Id.
 --   WildTree_<wild_a|b>  (Atomic) the two extra tall wild trees beside North Park's and West Meadow's pads: their
---                        trunk TREE_DISTANCE from the pad's axis, turned with local +Z toward the pad; every branch
---                        and leaf clump bends away from the pad (nothing nearer its axis than Balloon.TREE_OPEN). The
---                        art's pieces replace the greybox at runtime when they are uploaded (Server/Assets/BalloonArt).
+--                        trunk Balloon.treeDistance from the pad's axis, turned by Balloon.treeSpot (the art's
+--                        narrowest side to the pad); attribute Foot (the tree's frame). The art's pieces (Trunk
+--                        colliding, Default; the limbs and leaf cards visual only), or the greybox (a trunk, branches
+--                        bending away from the pad: nothing nearer its axis than Balloon.TREE_OPEN).
 --   BalloonTemplate      (Persistent) the balloon the client clones twice (Client/Rides/BalloonView): origin part
 --                        "Origin" at the basket floor's centre (the balloon frame of Shared/Rides/Balloon: +Z the
---                        front), the basket, the envelope in gores of colour (four crossed lenses), its throat, the
---                        ropes, the burner and its flame (part "Flame", a PointLight "Glow"); Attachments Pilot,
---                        Burner on Origin; four invisible parts Spot1..4 at the rider sockets, each with an EyeSocket
---                        at EYE over the floor (the camera's first-person eye). Collides with nothing, queries nothing.
---   BirdTemplate         (Persistent) one bird: Body, Head, Beak, WingL, WingR (the wings hinge at the shoulders:
---                        attribute Hinge on each, the shoulder's X in the bird's frame); +Z forward.
--- Interface: build(roblox) -> (Folder, report { models = { [name]: parts }, total }); STATION_BUDGET; EYE; COLOURS
+--                        front); the art's ten pieces (its flame piece named "Flame") or the greybox (the basket, the
+--                        envelope in gores of colour, its throat, the ropes, the burner and its flame "Flame"); a
+--                        PointLight "Glow" in the Flame; Attachments Pilot, Burner on Origin; four invisible parts
+--                        Spot1..4 at the rider sockets, each with an EyeSocket at EYE over the floor (the camera's
+--                        first-person eye). The template itself collides, queries and touches nothing (the client
+--                        makes its copies' Collide parts solid while landed).
+--   BirdTemplate         (Persistent) one bird, +Z forward, attribute Frame (the bird's frame): the art's body,
+--                        wing_l (+X), wing_r or the greybox's Body, Head, Beak, WingL (+X), WingR; each wing has
+--                        attribute Hinge (its shoulder, a Vector3 in the bird's frame; a positive turn about +Z lifts
+--                        the +X wing's tip).
+--   The two templates stand TEMPLATE_DEPTH under North Park's pad, in the ground, out of sight.
+-- Interface: build(roblox) -> (Folder, report { models = { [name]: parts }, total }); STATION_BUDGET; EYE; COLOURS;
+--   TEMPLATE_DEPTH; templateFrame(roblox) -> CFrame (where the templates' frames stand)
 
 local Balloon = require("../../../src/shared/Rides/Balloon")
 local Height = require("../../../src/shared/World/Height")
@@ -32,6 +45,7 @@ local Bake = {}
 
 Bake.STATION_BUDGET = 30
 Bake.EYE = 4.7 -- a standing rider's eye over the basket floor
+Bake.TEMPLATE_DEPTH = 150 -- the templates' frames under North Park's pad
 -- the envelope's gores, alternating round it (a warm red and a cream), the trim and the basket's wicker
 Bake.COLOURS = table.freeze({
 	goreA = { 196, 52, 44 },
@@ -127,6 +141,60 @@ local function quiet(m: any)
 			d.CanTouch = false
 		end
 	end
+end
+
+local function art(): any
+	return require("../../../generated/BalloonArt") :: any
+end
+
+-- An art piece (generated/BalloonArt) as a MeshPart at frame * its place (WorldGen/Factory's way: in a running
+-- engine a script may not assign MeshId, so each write is guarded).
+local function meshPart(lib: Lib, parent: any, piece: any, frame: any, name: string?): any
+	local p = lib.Instance.new("MeshPart")
+	p.Name = name or piece.name
+	local size = lib.Vector3.new(piece.size[1], piece.size[2], piece.size[3])
+	pcall(function()
+		p.MeshId = piece.mesh
+	end)
+	pcall(function()
+		p.InitialSize = size
+	end)
+	pcall(function()
+		p.DoubleSided = piece.doubleSided == true
+	end)
+	-- (a Lune-written MeshPart has no collision geometry: Box, BUILD_PLAN §1 rule 9; the uploaded part swapped in at
+	-- runtime brings the piece's own Hull / Default / Box)
+	pcall(function()
+		p.CollisionFidelity = lib.Enum.CollisionFidelity.Box
+	end)
+	if piece.surface and piece.surface.color then
+		pcall(function()
+			p.TextureID = piece.surface.color
+		end)
+	end
+	p.Size = size
+	local rot = piece.rot or { 0, 0, 0 }
+	p.CFrame = frame
+		* lib.CFrame.new(piece.at[1], piece.at[2], piece.at[3])
+		* lib.CFrame.fromOrientation(math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]))
+	local c = piece.colour or { 163, 162, 165 }
+	p.Color = rgb(lib, c)
+	local mat = (lib.Enum.Material :: any)[piece.material or "SmoothPlastic"]
+	p.Material = mat or lib.Enum.Material.SmoothPlastic
+	p.Anchored = true
+	local solid = piece.collision ~= "none"
+	p.CanCollide = solid
+	p.CanQuery = solid
+	p.CanTouch = false
+	p:SetAttribute("Piece", piece.name)
+	p:SetAttribute("Collide", solid)
+	p.Parent = parent
+	return p
+end
+
+function Bake.templateFrame(lib: Lib): any
+	local s = Balloon.STATIONS[1]
+	return lib.CFrame.new(s.x, s.y - Bake.TEMPLATE_DEPTH, s.z)
 end
 
 local function count(m: any): number
@@ -271,23 +339,58 @@ function Bake.wildTree(lib: Lib, parent: any, i: number): any
 	local CF, V = lib.CFrame, lib.Vector3
 	local tx, tz, tyaw = Balloon.treeSpot(i)
 	assert(tx and tz and tyaw, "balloon bake: no tree at " .. s.id)
-	local art = (require("../../../generated/BalloonArt") :: any).trees[s.tree :: string] or {}
-	local H = art.height or 120
-	local trunkR = art.trunkRadius or 4
+	local treeArt = art().trees[s.tree :: string] or {}
+	local H = treeArt.height or 120
+	local trunkR = treeArt.trunkRadius or 4
 	local foot = Height.at(tx :: number, tz :: number) - 1
-	local frame = CF.new(tx :: number, foot, tz :: number) * CF.Angles(0, tyaw :: number, 0)
+	-- the art's frame (its TREES.face toward the pad); the greybox's own frame turns its local +Z to the pad
+	local artFrame = CF.new(tx :: number, foot + 1, tz :: number) * CF.Angles(0, tyaw :: number, 0)
+	local face = Balloon.TREES[s.tree :: string].face
+	local frame = CF.new(tx :: number, foot, tz :: number) * CF.Angles(0, (tyaw :: number) + face, 0)
 	local m = lib.Instance.new("Model")
 	m.Name = `WildTree_{s.tree}`
 	m:SetAttribute("Station", i)
 	m:SetAttribute("Tree", s.tree)
 	m:SetAttribute("Greybox", true)
-	m:SetAttribute("Foot", frame) -- the tree's frame (Server/Assets/BalloonArt puts the art's pivot here)
+	m:SetAttribute("Foot", artFrame) -- the art's frame (its pieces' place: Server/Assets/BalloonArt)
 	m.ModelStreamingMode = lib.Enum.ModelStreamingMode.Atomic
+	if treeArt.pieces and #treeArt.pieces > 0 then
+		-- the art: its pieces about the trunk's foot (the roots dip under the ground: the foot is the ground)
+		m:SetAttribute("Greybox", false)
+		for _, piece in treeArt.pieces do
+			local p = meshPart(lib, m, piece, artFrame)
+			p.CastShadow = true
+			if piece.collision ~= "none" then
+				-- (its box would be an invisible wall round the roots: the collider is the trunk's own girth)
+				p.CanCollide = false
+				p.CanQuery = false
+			end
+		end
+		local r = treeArt.trunkRadius or 5
+		local collider = part(
+			lib,
+			m,
+			"TrunkCollider",
+			{ H * 0.4, 2 * r, 2 * r },
+			artFrame * CF.new(0, H * 0.2 - 1, 0) * CF.Angles(0, 0, math.pi / 2),
+			C.bark,
+			"Wood",
+			"Cylinder"
+		)
+		collider.Transparency = 1
+		collider.CanCollide = true
+		collider.CanQuery = true
+		collider.CanTouch = false
+		collider.CastShadow = false
+		collider:SetAttribute("Collider", true)
+		m.Parent = parent
+		return m
+	end
 	local function W(x: number, y: number, z: number): any
 		return frame * V.new(x, y, z)
 	end
-	-- the pad's axis in the tree frame
-	local padZ = Balloon.TREE_DISTANCE
+	-- the pad's axis in the tree frame (the greybox's local +Z toward the pad: TREES.face 0)
+	local padZ = Balloon.treeDistance(s.tree :: string)
 	local open = Balloon.TREE_OPEN
 	local function clampAway(x: number, z: number, keep: number): (number, number)
 		local dx, dz = x, z - padZ
@@ -322,7 +425,7 @@ function Bake.wildTree(lib: Lib, parent: any, i: number): any
 	-- the root flare
 	ellipsoid(lib, m, "RootFlare", { trunkR * 3.6, 5, trunkR * 3.6 }, frame * CF.new(0, 1.5, -0.2), C.barkDark)
 	-- the branches and their clumps
-	local reach = art.canopyRadius or 40
+	local reach = math.min(treeArt.canopyRadius or 40, 40)
 	local k = 0
 	for _, br in TREE_BRANCHES do
 		k += 1
@@ -366,10 +469,10 @@ end
 function Bake.balloonTemplate(lib: Lib, parent: any): any
 	local C = Bake.COLOURS
 	local CF, V = lib.CFrame, lib.Vector3
-	local art = (require("../../../generated/BalloonArt") :: any).balloon or {}
-	local H = art.height or Balloon.HEIGHT
-	local ER = art.envelopeRadius or Balloon.ENVELOPE_RADIUS
-	local BR = art.basketRadius or Balloon.BASKET_RADIUS
+	local balloonArt = art().balloon or {}
+	local H = balloonArt.height or Balloon.HEIGHT
+	local ER = balloonArt.envelopeRadius or Balloon.ENVELOPE_RADIUS
+	local BR = balloonArt.basketRadius or Balloon.BASKET_RADIUS
 	local BH = Balloon.BASKET_HEIGHT
 	local sockets = Balloon.sockets()
 	local m = lib.Instance.new("Model")
@@ -380,17 +483,100 @@ function Bake.balloonTemplate(lib: Lib, parent: any): any
 	origin.Transparency = 1
 	m.PrimaryPart = origin
 	local upright = CF.Angles(0, 0, math.pi / 2)
-	-- the basket: wicker walls (a cylinder), a darker rim and floor, four corner posts up to the burner frame
-	part(
+	local burner = sockets.burner
+	local bY = burner[2]
+	local flame
+	if balloonArt.pieces and #balloonArt.pieces > 0 then
+		-- the art: its pieces about the basket floor's centre; its flame piece is the Flame
+		for _, piece in balloonArt.pieces do
+			local p = meshPart(lib, m, piece, CF.new(), if piece.name == "flame" then "Flame" else nil)
+			if piece.name == "flame" then
+				flame = p
+			end
+		end
+	else
+		flame = Bake.greyBalloon(lib, m, H, ER, BR, BH, bY, burner)
+	end
+	assert(flame ~= nil, "balloon bake: the balloon has no flame")
+	flame.Transparency = 1
+	flame.CastShadow = false
+	local glow = lib.Instance.new("PointLight")
+	glow.Name = "Glow"
+	glow.Color = rgb(lib, C.flame)
+	glow.Brightness = 3
+	glow.Range = 18
+	glow.Enabled = false
+	glow.Parent = flame
+	-- the sockets
+	local pilot = lib.Instance.new("Attachment")
+	pilot.Name = "Pilot"
+	pilot.CFrame = CF.new(sockets.pilot[1], sockets.pilot[2], sockets.pilot[3]) * CF.Angles(0, sockets.pilot[4], 0)
+	pilot.Parent = origin
+	local ba = lib.Instance.new("Attachment")
+	ba.Name = "Burner"
+	ba.Position = V.new(burner[1], bY, burner[3])
+	ba.Parent = origin
+	for k = 1, Balloon.SEATS do
+		local p = sockets.riders[k]
+		local spot = part(
+			lib,
+			m,
+			`Spot{k}`,
+			{ 0.2, 0.2, 0.2 },
+			CF.new(p[1], p[2] + 0.1, p[3]) * CF.Angles(0, p[4], 0),
+			C.steel,
+			"SmoothPlastic"
+		)
+		spot.Transparency = 1
+		spot:SetAttribute("Seat", k)
+		local eye = lib.Instance.new("Attachment")
+		eye.Name = "EyeSocket"
+		eye.Position = V.new(0, Bake.EYE - 0.1, 0)
+		eye.Parent = spot
+	end
+	quiet(m)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CastShadow = d.Name ~= "Flame" and d.Size.Magnitude > 6
+		end
+	end
+	-- out of sight
+	local at = Bake.templateFrame(lib)
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CFrame = at * d.CFrame
+		end
+	end
+	m.Parent = parent
+	return m
+end
+
+-- The greybox balloon (no art yet) into m: returns its Flame.
+function Bake.greyBalloon(
+	lib: Lib,
+	m: any,
+	H: number,
+	ER: number,
+	BR: number,
+	BH: number,
+	bY: number,
+	burner: { number }
+): any
+	local C = Bake.COLOURS
+	local CF, V = lib.CFrame, lib.Vector3
+	local upright = CF.Angles(0, 0, math.pi / 2)
+	-- the basket: wicker walls (a cylinder) down to the skids, a darker rim, four posts up to the burner frame
+	local basket = part(
 		lib,
 		m,
 		"Basket",
-		{ BH, 2 * BR, 2 * BR },
-		CF.new(0, BH / 2 - 0.15, 0) * upright,
+		{ BH + Balloon.SKIDS, 2 * BR, 2 * BR },
+		CF.new(0, (BH - Balloon.SKIDS) / 2, 0) * upright,
 		C.wicker,
 		"Fabric",
 		"Cylinder"
 	)
+	basket:SetAttribute("Collide", true)
 	part(
 		lib,
 		m,
@@ -402,8 +588,6 @@ function Bake.balloonTemplate(lib: Lib, parent: any): any
 		"Cylinder"
 	)
 	-- the burner frame over the riders' heads, the burner and the flame
-	local burner = sockets.burner
-	local bY = burner[2]
 	local throatY = H - 2 * ER - 2
 	for k = 0, 3 do
 		local a = math.pi / 4 + k * math.pi / 2
@@ -424,14 +608,6 @@ function Bake.balloonTemplate(lib: Lib, parent: any): any
 	part(lib, m, "Burner", { 1.4, 1.2, 1.4 }, CF.new(burner[1], bY, burner[3]) * upright, C.steel, "Metal", "Cylinder")
 	local flame = ellipsoid(lib, m, "Flame", { 0.9, 3.2, 0.9 }, CF.new(burner[1], bY + 2.2, burner[3]), C.flame)
 	flame.Material = lib.Enum.Material.Neon
-	flame.Transparency = 1
-	local glow = lib.Instance.new("PointLight")
-	glow.Name = "Glow"
-	glow.Color = rgb(lib, C.flame)
-	glow.Brightness = 3
-	glow.Range = 18
-	glow.Enabled = false
-	glow.Parent = flame
 	-- the envelope: four crossed lenses make eight gores of alternating colour, a throat tapering under them
 	local cy = H - ER
 	for k = 0, 3 do
@@ -448,66 +624,56 @@ function Bake.balloonTemplate(lib: Lib, parent: any): any
 	ellipsoid(lib, m, "Crown", { ER * 0.9, ER * 0.5, ER * 0.9 }, CF.new(0, H - ER * 0.2, 0), C.goreC)
 	ellipsoid(lib, m, "Skirt", { ER * 1.25, ER * 1.4, ER * 1.25 }, CF.new(0, cy - ER * 0.55, 0), C.goreA)
 	part(lib, m, "Throat", { 3.2, 7, 7 }, CF.new(0, throatY + 1.6, 0) * upright, C.throat, "Fabric", "Cylinder")
-	-- the sockets
-	local pilot = lib.Instance.new("Attachment")
-	pilot.Name = "Pilot"
-	pilot.Position = V.new(sockets.pilot[1], sockets.pilot[2], sockets.pilot[3])
-	pilot.Parent = origin
-	local ba = lib.Instance.new("Attachment")
-	ba.Name = "Burner"
-	ba.Position = V.new(burner[1], bY, burner[3])
-	ba.Parent = origin
-	for k = 1, Balloon.SEATS do
-		local p = sockets.riders[k]
-		local spot =
-			part(lib, m, `Spot{k}`, { 0.2, 0.2, 0.2 }, CF.new(p[1], p[2] + 0.1, p[3]), C.steel, "SmoothPlastic")
-		spot.Transparency = 1
-		spot:SetAttribute("Seat", k)
-		local eye = lib.Instance.new("Attachment")
-		eye.Name = "EyeSocket"
-		eye.Position = V.new(0, Bake.EYE - 0.1, 0)
-		eye.Parent = spot
-	end
-	quiet(m)
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.CastShadow = d.Size.Magnitude > 6
-		end
-	end
-	m.Parent = parent
-	return m
+	local _ = V
+	return flame
 end
 
 function Bake.birdTemplate(lib: Lib, parent: any): any
 	local C = Bake.COLOURS
-	local CF = lib.CFrame
-	local art = (require("../../../generated/BalloonArt") :: any).bird or {}
-	local span = art.wingspan or 2.5
+	local CF, V = lib.CFrame, lib.Vector3
+	local birdArt = art().bird or {}
+	local span = birdArt.wingspan or 2.5
 	local m = lib.Instance.new("Model")
 	m.Name = "BirdTemplate"
 	m:SetAttribute("Template", true)
 	m.ModelStreamingMode = lib.Enum.ModelStreamingMode.Persistent
-	local body = ellipsoid(lib, m, "Body", { 0.45, 0.4, 1.1 }, CF.new(), C.bird)
-	m.PrimaryPart = body
-	ellipsoid(lib, m, "Head", { 0.34, 0.32, 0.34 }, CF.new(0, 0.12, 0.55), C.bird)
-	part(lib, m, "Beak", { 0.08, 0.08, 0.28 }, CF.new(0, 0.1, 0.8), C.beak, "SmoothPlastic")
-	local half = span / 2
-	for _, side in { -1, 1 } do
-		local w = part(
-			lib,
-			m,
-			if side < 0 then "WingL" else "WingR",
-			{ half, 0.06, 0.5 },
-			CF.new(side * (0.18 + half / 2), 0.05, 0.05),
-			C.bird,
-			"SmoothPlastic"
-		)
-		w:SetAttribute("Hinge", side * 0.18)
+	if birdArt.pieces and #birdArt.pieces > 0 then
+		for _, piece in birdArt.pieces do
+			local p = meshPart(lib, m, piece, CF.new())
+			if piece.name == "body" then
+				m.PrimaryPart = p
+			end
+			if piece.wing and piece.hinge then
+				p:SetAttribute("Hinge", V.new(piece.hinge[1], piece.hinge[2], piece.hinge[3]))
+			end
+		end
+	else
+		local body = ellipsoid(lib, m, "Body", { 0.45, 0.4, 1.1 }, CF.new(), C.bird)
+		m.PrimaryPart = body
+		ellipsoid(lib, m, "Head", { 0.34, 0.32, 0.34 }, CF.new(0, 0.12, 0.55), C.bird)
+		part(lib, m, "Beak", { 0.08, 0.08, 0.28 }, CF.new(0, 0.1, 0.8), C.beak, "SmoothPlastic")
+		local half = span / 2
+		-- (+Z forward: the bird's left wing is on +X)
+		for _, side in { 1, -1 } do
+			local w = part(
+				lib,
+				m,
+				if side > 0 then "WingL" else "WingR",
+				{ half, 0.06, 0.5 },
+				CF.new(side * (0.18 + half / 2), 0.05, 0.05),
+				C.bird,
+				"SmoothPlastic"
+			)
+			w:SetAttribute("Hinge", V.new(side * 0.18, 0.05, 0.05))
+		end
 	end
 	quiet(m)
+	local at = Bake.templateFrame(lib) * CF.new(0, -20, 0)
+	m:SetAttribute("Frame", at) -- the bird's frame (its pieces' offsets are taken from it)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CastShadow = false
+			d.CFrame = at * d.CFrame
 		end
 	end
 	m.Parent = parent

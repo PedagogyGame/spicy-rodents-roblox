@@ -1,9 +1,10 @@
 --!strict
 -- tools/bake/balloon (owner D48): the balloon ride's own bake, outside the town's: seven stations of at most 30 parts
 -- each (a round pad of boards with a grass ring, the sign reading BALLOON RIDE, the station's name and the price, a
--- ticket stand with its flag), the two wild trees, the balloon's template (Origin, the four places' spots with their
--- eyes, the burner's flame and light, nothing that collides) and the bird's (wings hinged); mapped to
--- Workspace.Expansion.Balloon by all three project files; the town bake has none of it.
+-- ticket stand with its flag), the two wild trees (the art's pieces as MeshParts, the trunk's collider), the balloon's
+-- template (Origin, the art's pieces, the four places' spots with their eyes and facings, the burner's flame and
+-- light, nothing that collides; its Collide marks) and the bird's (wings hinged), both out of sight under the ground;
+-- mapped to Workspace.Expansion.Balloon by all three project files; the town bake has none of it.
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
@@ -69,7 +70,8 @@ return function(t)
 		t.eq(EconomyRules.NAMES.balloon_ride, "a balloon ride")
 	end)
 
-	t.test("the two wild trees: turned toward their pads, their frames kept for the art", function()
+	t.test("the two wild trees: the art turned its narrow side to the pad, the trunk's collider", function()
+		local art = require("../../generated/BalloonArt") :: any
 		for _, name in { "wild_a", "wild_b" } do
 			local m = folder:FindFirstChild(`WildTree_{name}`)
 			t.truthy(m ~= nil, name)
@@ -79,13 +81,27 @@ return function(t)
 			local foot = m:GetAttribute("Foot")
 			t.near(foot.Position.X, tx :: number, 1e-3)
 			t.near(foot.Position.Z, tz :: number, 1e-3)
-			-- its +Z toward the pad (Roblox's LookVector is -Z)
+			-- its face direction (TREES) toward the pad: local (sin face, 0, cos face)
 			local s = Balloon.STATIONS[i]
-			local look = -foot.LookVector
+			local face = Balloon.TREES[name].face
+			local dir = foot:VectorToWorldSpace(roblox.Vector3.new(math.sin(face), 0, math.cos(face)))
 			local dx, dz = s.x - foot.Position.X, s.z - foot.Position.Z
 			local len = math.sqrt(dx * dx + dz * dz)
-			t.near(look.X * dx / len + look.Z * dz / len, 1, 1e-3)
+			t.near(dir.X * dx / len + dir.Z * dz / len, 1, 1e-3)
 			t.truthy(parts(m) <= 60)
+			-- every art piece, in place, visual only; the trunk's collider stands in for its girth
+			t.eq(m:GetAttribute("Greybox"), false)
+			for _, piece in art.trees[name].pieces do
+				local p = m:FindFirstChild(piece.name)
+				t.truthy(p ~= nil and p:IsA("MeshPart"), piece.name)
+				t.eq(p:GetAttribute("Piece"), piece.name)
+				t.eq(p:GetAttribute("Collide"), piece.collision ~= "none")
+				t.eq(p.CanCollide, false)
+				local want = foot * roblox.CFrame.new(piece.at[1], piece.at[2], piece.at[3])
+				t.truthy((p.CFrame.Position - want.Position).Magnitude < 1e-3, piece.name)
+			end
+			local collider = m:FindFirstChild("TrunkCollider")
+			t.truthy(collider ~= nil and collider.CanCollide == true and collider.Transparency == 1)
 			-- tall: its crown well over the pad
 			local top = -math.huge
 			for _, d in m:GetDescendants() do
@@ -97,55 +113,80 @@ return function(t)
 		end
 	end)
 
-	t.test("the balloon's template: origin, four places with eyes, the burner, nothing that collides", function()
-		local m = folder:FindFirstChild("BalloonTemplate")
-		t.truthy(m ~= nil)
-		t.eq(m.ModelStreamingMode, roblox.Enum.ModelStreamingMode.Persistent)
-		t.truthy(m:FindFirstChild("Origin") ~= nil)
-		for k = 1, Balloon.SEATS do
-			local spot = m:FindFirstChild(`Spot{k}`)
-			t.truthy(spot ~= nil)
-			local eye = spot:FindFirstChild("EyeSocket")
-			t.truthy(eye ~= nil and eye:IsA("Attachment"))
-			local p = Balloon.sockets().riders[k]
-			local at = spot.CFrame.Position
-			t.near(at.X, p[1], 1e-3)
-			t.near(at.Z, p[3], 1e-3)
-			-- the eye over the basket's rim, at a standing person's height
-			t.truthy(at.Y + eye.Position.Y > Balloon.BASKET_HEIGHT)
-		end
-		local flame = m:FindFirstChild("Flame")
-		t.truthy(flame ~= nil and flame:FindFirstChild("Glow") ~= nil)
-		for _, d in m:GetDescendants() do
-			if d:IsA("BasePart") then
-				t.eq(d.CanCollide, false)
-				t.eq(d.CanQuery, false)
-				t.eq(d.CanTouch, false)
+	t.test(
+		"the balloon's template: origin, the art, four places with eyes, the burner, nothing that collides",
+		function()
+			local m = folder:FindFirstChild("BalloonTemplate")
+			t.truthy(m ~= nil)
+			t.eq(m.ModelStreamingMode, roblox.Enum.ModelStreamingMode.Persistent)
+			local origin = m:FindFirstChild("Origin")
+			t.truthy(origin ~= nil)
+			-- out of sight: deep under North Park's pad
+			local base = origin.CFrame
+			t.near(base.Position.Y, Balloon.STATIONS[1].y - Bake.TEMPLATE_DEPTH, 1e-3)
+			-- the art's pieces, each at its place in the balloon's frame, Collide where its collision is not none
+			local art = require("../../generated/BalloonArt") :: any
+			for _, piece in art.balloon.pieces do
+				local p = m:FindFirstChild(if piece.name == "flame" then "Flame" else piece.name)
+				t.truthy(p ~= nil and p:IsA("MeshPart"), piece.name)
+				t.eq(p:GetAttribute("Collide"), piece.collision ~= "none")
+				local rel = base:ToObjectSpace(p.CFrame).Position
+				t.truthy((rel - roblox.Vector3.new(piece.at[1], piece.at[2], piece.at[3])).Magnitude < 1e-3, piece.name)
 			end
-		end
-		t.truthy(parts(m) <= 40)
-		-- the basket fits the places and the envelope its height
-		local top = -math.huge
-		for _, d in m:GetDescendants() do
-			if d:IsA("BasePart") then
-				top = math.max(top, d.CFrame.Position.Y + d.Size.Y / 2)
+			for k = 1, Balloon.SEATS do
+				local spot = m:FindFirstChild(`Spot{k}`)
+				t.truthy(spot ~= nil)
+				local eye = spot:FindFirstChild("EyeSocket")
+				t.truthy(eye ~= nil and eye:IsA("Attachment"))
+				local p = Balloon.sockets().riders[k]
+				local rel = base:ToObjectSpace(spot.CFrame)
+				t.near(rel.Position.X, p[1], 1e-3)
+				t.near(rel.Position.Z, p[3], 1e-3)
+				-- facing the socket's way (the art's: the side places look out over the sides)
+				local look = rel.LookVector
+				t.near(look.X, -math.sin(p[4]), 1e-3)
+				t.near(look.Z, -math.cos(p[4]), 1e-3)
+				-- the eye over the basket's rim, at a standing person's height
+				t.truthy(rel.Position.Y + eye.Position.Y > Balloon.BASKET_HEIGHT)
 			end
+			local flame = m:FindFirstChild("Flame")
+			t.truthy(flame ~= nil and flame:FindFirstChild("Glow") ~= nil)
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					t.eq(d.CanCollide, false)
+					t.eq(d.CanQuery, false)
+					t.eq(d.CanTouch, false)
+				end
+			end
+			t.truthy(parts(m) <= 40)
+			-- the basket fits the places and the envelope its height
+			local top = -math.huge
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					top = math.max(top, base:ToObjectSpace(d.CFrame).Position.Y + d.Size.Y / 2)
+				end
+			end
+			t.near(top, Balloon.HEIGHT, 2)
 		end
-		t.near(top, Balloon.HEIGHT, 2)
-	end)
+	)
 
-	t.test("the bird: five parts, wings hinged at the shoulders, nothing that collides", function()
+	t.test("the bird: the art's body and wings, hinged at the shoulders, nothing that collides", function()
 		local m = folder:FindFirstChild("BirdTemplate")
 		t.truthy(m ~= nil)
-		t.eq(parts(m), 5)
-		for _, w in { "WingL", "WingR" } do
+		t.eq(parts(m), 3)
+		t.eq(typeof(m:GetAttribute("Frame")), "CFrame")
+		t.truthy(m:GetAttribute("Frame").Position.Y < Balloon.STATIONS[1].y - Bake.TEMPLATE_DEPTH)
+		for _, w in { "wing_l", "wing_r" } do
 			local p = m:FindFirstChild(w)
-			t.eq(type(p:GetAttribute("Hinge")), "number")
+			t.eq(typeof(p:GetAttribute("Hinge")), "Vector3")
 			t.eq(p.CanCollide, false)
 			t.eq(p.CanQuery, false)
+			t.eq(p.CanTouch, false)
 		end
-		t.truthy(m:FindFirstChild("WingL"):GetAttribute("Hinge") < 0)
-		t.truthy(m:FindFirstChild("WingR"):GetAttribute("Hinge") > 0)
+		-- wing_l on +X (the bird's left, +Z forward), its hinge the art's
+		t.near(m:FindFirstChild("wing_l"):GetAttribute("Hinge").X, 0.11, 1e-6)
+		t.near(m:FindFirstChild("wing_r"):GetAttribute("Hinge").X, -0.11, 1e-6)
+		t.truthy(m:GetAttribute("Frame"):PointToObjectSpace(m:FindFirstChild("wing_l").CFrame.Position).X > 0)
 	end)
 
 	t.test("the people: a pilot and an attendant of a few parts, a cap on each", function()

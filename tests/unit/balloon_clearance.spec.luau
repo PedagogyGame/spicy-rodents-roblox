@@ -5,7 +5,9 @@
 -- by V_MARGIN under the basket; the ground too. Over each pad the climb and the descent are straight up and down its
 -- axis: nothing of the world stands within COLUMN of it above the basket's rim, and the balloon bake's own parts
 -- (the sign, the stand, the wild trees' branches) are measured exactly: nothing over the pad's top + LOW within
--- COLUMN of the axis. Needs the bakes (lune run tools/bake/main.luau and the others; build/Town.rbxm at least).
+-- COLUMN of the axis. The wild trees' art (data/art/balloon.json: canopies 49-58 studs round, leaves hanging to 7
+-- studs) reaches toward its pad no further than Balloon.TREES says, and every piece's box stays ENVELOPE_RADIUS +
+-- TREE_MARGIN off the pad's axis: the envelope comes down clear of the crown. Needs the bakes (lune run tools/bake/main.luau and the others; build/Town.rbxm at least).
 local roblox = require("@lune/roblox")
 local Balloon = require("@shared/Rides/Balloon")
 local BalloonClear = require("@tests/lib/BalloonClear")
@@ -20,11 +22,12 @@ local function planDistance(p: any, x: number, z: number): number
 	local cf, s = p.CFrame, p.Size
 	local pos = cf.Position
 	local mesh = p:FindFirstChildOfClass("SpecialMesh")
-	if (mesh or p.Shape == roblox.Enum.PartType.Ball) and math.abs(cf.UpVector.Y) > 0.999 then
+	local shape = if p:IsA("Part") then p.Shape else nil
+	if (mesh or shape == roblox.Enum.PartType.Ball) and math.abs(cf.UpVector.Y) > 0.999 then
 		local r = math.max(s.X, s.Z) / 2
 		return math.sqrt((pos.X - x) ^ 2 + (pos.Z - z) ^ 2) - r
 	end
-	if p.Shape == roblox.Enum.PartType.Cylinder then
+	if shape == roblox.Enum.PartType.Cylinder then
 		local axis = cf.RightVector * (s.X / 2)
 		local ax, az = pos.X - axis.X, pos.Z - axis.Z
 		local bx, bz = pos.X + axis.X, pos.Z + axis.Z
@@ -63,7 +66,6 @@ return function(t)
 		local fails: { string } = {}
 		for i, leg in Balloon.legs() do
 			local a, b = stations[leg.from], stations[leg.to]
-			local worst = math.huge
 			local tau = 0
 			while tau <= leg.flight do
 				local x, y, z = Balloon.pose(1, leg.liftOff + tau)
@@ -73,7 +75,6 @@ return function(t)
 					local top, what = map:top(x, z, R)
 					local g = map:ground(x, z, R)
 					local room = y - math.max(top, g)
-					worst = math.min(worst, room)
 					if room < V_MARGIN then
 						table.insert(
 							fails,
@@ -84,7 +85,6 @@ return function(t)
 				end
 				tau += 0.5
 			end
-			t.truthy(worst >= V_MARGIN)
 		end
 		t.eq(table.concat(fails, "; "), "")
 	end)
@@ -119,15 +119,35 @@ return function(t)
 		end
 	end)
 
-	t.test("the wild trees keep TREE_OPEN of their pad's axis clear above the basket", function()
+	t.test("the wild trees' art reaches no further toward its pad than Balloon.TREES says", function()
+		-- every piece's box (the art lane's measures, unturned: rot 0), in the tree's frame, along its face direction
+		local art = require("../../generated/BalloonArt") :: any
+		for name, spec in Balloon.TREES do
+			local pieces = art.trees[name].pieces
+			t.truthy(#pieces > 0, name)
+			local fx, fz = math.sin(spec.face), math.cos(spec.face)
+			for _, piece in pieces do
+				local reach = piece.at[1] * fx
+					+ piece.at[3] * fz
+					+ math.abs(fx) * piece.size[1] / 2
+					+ math.abs(fz) * piece.size[3] / 2
+				t.truthy(reach <= spec.reach, `{name}.{piece.name} reaches {reach}`)
+			end
+		end
+	end)
+
+	t.test("the wild trees: the envelope comes down clear of every leaf and branch (TREE_MARGIN round it)", function()
 		local n = 0
 		for _, m in folder:GetChildren() do
 			if string.sub(m.Name, 1, 9) == "WildTree_" then
 				n += 1
 				local s = Balloon.STATIONS[m:GetAttribute("Station")]
+				local need = if m:GetAttribute("Greybox")
+					then Balloon.TREE_OPEN
+					else Balloon.ENVELOPE_RADIUS + Balloon.TREE_MARGIN
 				for _, p in m:GetDescendants() do
 					if p:IsA("BasePart") and topOf(p) > s.y + LOW then
-						t.truthy(planDistance(p, s.x, s.z) >= Balloon.TREE_OPEN - 0.5, p:GetFullName())
+						t.truthy(planDistance(p, s.x, s.z) >= need - 0.5, p:GetFullName())
 					end
 				end
 			end

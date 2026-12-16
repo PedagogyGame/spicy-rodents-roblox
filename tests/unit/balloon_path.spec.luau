@@ -47,7 +47,7 @@ return function(t)
 			t.near(leg.start, sum, 1e-6)
 			sum = leg.land
 			local s = Balloon.STATIONS[i]
-			-- the whole dwell: landed, on the pad's centre, its top, no sway
+			-- the whole dwell: landed, on the pad's centre, its top (the skids under the floor), no sway
 			for k = 0, 30 do
 				local tt = leg.start + k * 299.9 / 30
 				local phase, li = Balloon.phase(1, tt)
@@ -56,7 +56,7 @@ return function(t)
 				local x, y, z, _, pitch, roll = Balloon.pose(1, tt)
 				t.near(x, s.x, 1e-6)
 				t.near(z, s.z, 1e-6)
-				t.near(y, s.y, 1e-6)
+				t.near(y, s.y + Balloon.SKIDS, 1e-6)
 				t.eq(pitch, 0)
 				t.eq(roll, 0)
 			end

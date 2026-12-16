@@ -30,10 +30,11 @@
 --     sockets.burner. Sockets come from the art (generated BalloonArt, data/art/balloon.json) and default to the
 --     greybox's (SOCKETS) while the art has none. A rider boards while the balloon is landed at the station, rides
 --     one leg, and is set down at the next station at setDownSpot(station, seat) after .land.
+--   * Landed, the basket floor (the frame's origin) stands SKIDS over the pad's top (the basket's skids under it).
 --   * Stations: pad centre (x, z), pad top y (PAD_RADIUS round, its top max(ground) + PAD_LIFT), landed yaw (the
 --     balloon's front toward the attendant, the sign and the way people come), a wild tree (data/art/balloon.json
---     trees wild_a, wild_b) at two of them TREE_DISTANCE from the pad, turned so that its local +Z points at the
---     pad: its pieces keep TREE_OPEN of the pad's axis clear on that side (the descent column, COLUMN).
+--     trees wild_a, wild_b) at two of them treeDistance(tree) from the pad, its narrowest side (TREES.face) to the
+--     pad: the envelope's descent column stays clear of its canopy.
 -- Interface (pure; tables returned are frozen and shared):
 --   CONSTANTS above and below; STATIONS; LOOP_ORDER_NOTE
 --   build(stations?) -> Model (specs: a loop over edited stations); use(Model?) (nil: the default loop)
@@ -44,11 +45,11 @@
 --   toLiftOff(b, t) -> seconds? (landed: until it lifts off); toLanding(b, t) -> seconds? (flying: until touchdown)
 --   ride(b, t) -> from, to, liftOffT, landT (the leg of the dwell or flight balloon b is in now, absolute clock times)
 --   nextBalloon(station, t) -> balloon, seconds (the sooner of the two to be landed here; 0 when one is)
---   sockets() -> { pilot, riders, burner } (balloon frame, studs); seatWorld(b, k, t) -> x, y, z, yaw (rider k's feet;
---   a body's yaw, facing the front); setDownSpot(station, k) -> x, y, z, yaw (a body's yaw, facing out);
+--   sockets() -> { pilot, riders, burner } (balloon frame, studs; pilot and riders { x, y, z, yaw }); seatWorld(b, k,
+--   t) -> x, y, z, yaw (rider k's feet; the body's yaw); setDownSpot(station, k) -> x, y, z, yaw (a body's yaw, facing out);
 --   attendantSpot(station) -> x, y, z, yaw (the figure's frame, +Z its face: toward the basket);
 --   signSpot(station) -> x, y, z, yaw; flagSpot(station) -> x, y, z; treeSpot(station) -> (x, z, yaw)? (the tree's
---   local +Z faces the pad)
+--   frame: its local TREES[tree].face direction points at the pad); treeDistance(tree) -> studs
 --   CRUISE_MIN, CRUISE_MAX (the lowest and highest cruise heights, basket floor, world Y); groundTrack() -> { {
 --     from, to, cruiseY, points = { {x, z} } } } (each leg's ground track every TRACK_STEP studs, pad to pad: for the
 --     far scenery's lane to check the view from up there); legWaypoints(i) -> { {x, z} }
@@ -114,8 +115,18 @@ Balloon.SWAY_RISE = 25 -- studs over the pad where the sway is full
 Balloon.PAD_RADIUS = 12
 Balloon.PAD_LIFT = 0.25 -- the pad's top over the highest ground under it (at least)
 Balloon.COLUMN = 16 -- studs round a pad's axis kept clear from the pad's top to cruise (the envelope and margin)
-Balloon.TREE_DISTANCE = 32 -- pad axis to the wild tree's trunk (the brief: 25-35)
-Balloon.TREE_OPEN = 18 -- nothing of a wild tree nearer the pad's axis than this
+-- The wild trees (data/art/balloon.json trees: the art lane's measures). The brief put their trunks 25-35 studs from
+-- the pad; the art's canopies reach 45-65 studs from the trunk (leaves hanging to 7 studs over the ground), so a
+-- pad that near would be under the crown. Each tree instead turns its narrowest side to the pad (face: the local
+-- direction, as a yaw, that points at the pad: its pieces' boxes reach at most `reach` that way) and stands
+-- treeDistance = reach + ENVELOPE_RADIUS + TREE_MARGIN from the pad's axis: the envelope comes down clear of every
+-- leaf (tests/unit/balloon_clearance.spec measures the art's pieces).
+Balloon.TREES = table.freeze({
+	wild_a = table.freeze({ face = -math.pi / 2, reach = 46 }), -- local -X: 45.8 (+X 65.3, +Z 51.6, -Z 64.3)
+	wild_b = table.freeze({ face = 0, reach = 45 }), -- local +Z: 44.7 (+X 53.7, -X 46.4, -Z 45.3)
+})
+Balloon.TREE_MARGIN = 6
+Balloon.TREE_OPEN = 18 -- the greybox tree (no art): nothing of it nearer the pad's axis than this
 Balloon.ATTENDANT_R = 10 -- the attendant stands on the pad's rim, in front of the basket
 Balloon.SET_DOWN_R = 7.5 -- riders are set down on the pad, behind the basket
 Balloon.SIGN_R = 18
@@ -123,18 +134,21 @@ Balloon.FLAG_R = 22 -- (its flag flies over the envelope's reach: clear of COLUM
 Balloon.TRACK_STEP = 50
 -- the greybox's dimensions and sockets (balloon frame); the art's (generated BalloonArt) win when it has them
 Balloon.HEIGHT = 34 -- basket floor to the envelope's crown
-Balloon.ENVELOPE_RADIUS = 12
-Balloon.BASKET_RADIUS = 3
+Balloon.ENVELOPE_RADIUS = 12.2 -- (the art's 12.18)
+Balloon.BASKET_RADIUS = 3.25 -- (the art's 3.21)
+Balloon.SKIDS = 0.67 -- the basket floor over the ground it stands on (the art's groundY: its skids' underside)
 Balloon.BASKET_HEIGHT = 3.6
+-- { x, y, z, yaw }: a body there is CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0) in the balloon's frame (its
+-- LookVector the way it faces: yaw pi faces the front); the side places look out over the sides (the art's)
 Balloon.SOCKETS = table.freeze({
-	pilot = table.freeze({ 0, 0, -1.6 }),
+	pilot = table.freeze({ 0, 0, -1.85, math.pi }),
 	riders = table.freeze({
-		table.freeze({ -1.5, 0, 0.3 }),
-		table.freeze({ 1.5, 0, 0.3 }),
-		table.freeze({ -0.75, 0, 1.75 }),
-		table.freeze({ 0.75, 0, 1.75 }),
+		table.freeze({ -1.6, 0, 0.25, math.pi / 2 }),
+		table.freeze({ 1.6, 0, 0.25, -math.pi / 2 }),
+		table.freeze({ -1.1, 0, 1.9, math.pi }),
+		table.freeze({ 1.1, 0, 1.9, math.pi }),
 	}),
-	burner = table.freeze({ 0, 8.6, 0 }),
+	burner = table.freeze({ 0, 8.1, 0 }),
 })
 
 -- The seven stations, in loop order (short legs round the map: the park, the beach, the off-road field, the meadow
@@ -213,7 +227,7 @@ Balloon.STATIONS = table.freeze({
 
 -- Each leg's cruise height (basket floor, world Y): the highest thing within the balloon's reach of its track plus a
 -- margin (tests/unit/balloon_clearance.spec holds every sample of every leg to it against the baked world).
-Balloon.CRUISE = table.freeze({ 160, 120, 190, 210, 180, 180, 160 })
+Balloon.CRUISE = table.freeze({ 160, 120, 190, 210, 180, 180, 170 })
 
 local function smooth01(u: number): number
 	u = math.clamp(u, 0, 1)
@@ -278,7 +292,7 @@ function Balloon.build(stations: { Station }?, cruise: { number }?): Model
 		local v = math.clamp(dist / Balloon.LEG_TARGET, Balloon.CRUISE_SPEED_MIN, Balloon.CRUISE_SPEED_MAX)
 		assert(dist >= v * Balloon.DRIFT_RAMP, "balloon: a leg shorter than its ramps")
 		local Y = cr[i]
-		local up, down = Y - a.y, Y - b.y
+		local up, down = Y - a.y - Balloon.SKIDS, Y - b.y - Balloon.SKIDS
 		assert(up >= Balloon.BLEND + Balloon.CLIMB_SPEED * Balloon.CLIMB_RAMP, "balloon: cruise too low over " .. a.id)
 		assert(
 			down >= Balloon.BLEND + Balloon.DESCENT_SPEED * Balloon.DESCENT_RAMP,
@@ -369,11 +383,13 @@ end
 -- position on a leg tau seconds after lift-off (before: on the `from` pad; after: on the `to` pad)
 local function flightAt(m: Model, leg: Leg, tau: number): (number, number, number, number)
 	local a, b = m.stations[leg.from], m.stations[leg.to]
+	-- (the basket floor stands SKIDS over the pad's top)
+	local ya, yb = a.y + Balloon.SKIDS, b.y + Balloon.SKIDS
 	local y
 	if tau < leg.descentAt then
-		y = a.y + eased(leg.cruiseY - a.y, Balloon.CLIMB_SPEED, Balloon.CLIMB_RAMP, tau)
+		y = ya + eased(leg.cruiseY - ya, Balloon.CLIMB_SPEED, Balloon.CLIMB_RAMP, tau)
 	else
-		y = leg.cruiseY - eased(leg.cruiseY - b.y, Balloon.DESCENT_SPEED, Balloon.DESCENT_RAMP, tau - leg.descentAt)
+		y = leg.cruiseY - eased(leg.cruiseY - yb, Balloon.DESCENT_SPEED, Balloon.DESCENT_RAMP, tau - leg.descentAt)
 	end
 	local d = eased(leg.distance, leg.speed, Balloon.DRIFT_RAMP, tau - leg.driftAt)
 	local u = d / leg.distance
@@ -399,7 +415,7 @@ function Balloon.pose(b: number, t: number): (number, number, number, number, nu
 	end
 	-- the sway grows with height over the nearer pad (nothing on the pad), slow and small
 	local a, c = m.stations[leg.from], m.stations[leg.to]
-	local over = math.min(y - a.y, y - c.y)
+	local over = math.min(y - a.y, y - c.y) - Balloon.SKIDS
 	local k = smooth01(over / Balloon.SWAY_RISE) * Balloon.SWAY
 	local P = Balloon.SWAY_PERIODS
 	local pitch = k * math.sin(2 * math.pi * t / P[1] + b)
@@ -487,9 +503,15 @@ function Balloon.sockets(): { pilot: { number }, riders: { { number } }, burner:
 		local s = art and art.balloon and art.balloon.sockets
 		local good = type(s) == "table"
 			and type(s.pilot) == "table"
+			and #s.pilot == 4
 			and type(s.burner) == "table"
 			and type(s.riders) == "table"
 			and #s.riders == Balloon.SEATS
+		if good then
+			for _, r in s.riders do
+				good = good and type(r) == "table" and #r == 4
+			end
+		end
 		artSockets = if good then s else Balloon.SOCKETS
 	end
 	return artSockets
@@ -509,14 +531,14 @@ local function toWorld(
 end
 
 -- Rider k's feet (its socket) in the world on balloon b at t (the sway left out: the client draws it on the
--- basket, the server's copy is for perception only) and a body's yaw facing the basket's front (a body's front is its
--- CFrame's -Z: the basket's yaw + pi).
+-- basket, the server's copy is for perception only) and the body's yaw there (the basket's yaw + the socket's: the
+-- front places face the front, the side places look out over the sides).
 function Balloon.seatWorld(b: number, k: number, t: number): (number, number, number, number)
 	local x, y, z, yaw = Balloon.pose(b, t)
 	local p = Balloon.sockets().riders[k]
 	assert(p ~= nil, "balloon: seat 1..SEATS")
 	local wx, wy, wz = toWorld(x, y, z, yaw, p[1], p[2], p[3])
-	return wx, wy, wz, yaw + math.pi
+	return wx, wy, wz, yaw + p[4]
 end
 
 local function station(i: number): Station
@@ -558,15 +580,24 @@ function Balloon.flagSpot(i: number): (number, number, number)
 	return s.x + r * math.sin(bearing), s.y, s.z + r * math.cos(bearing)
 end
 
+-- The pad's axis to a wild tree's trunk.
+function Balloon.treeDistance(tree: string): number
+	local spec = Balloon.TREES[tree]
+	assert(spec ~= nil, "balloon: no wild tree " .. tree)
+	return spec.reach + Balloon.ENVELOPE_RADIUS + Balloon.TREE_MARGIN
+end
+
+-- Station i's wild tree: its trunk's foot (x, z) and yaw (CFrame.Angles(0, yaw, 0)), turned so its local
+-- direction `face` (TREES) points at the pad.
 function Balloon.treeSpot(i: number): (number?, number?, number?)
 	local s = station(i)
 	if s.tree == nil or s.treeBearing == nil then
 		return nil, nil, nil
 	end
 	local b = s.treeBearing :: number
-	local d = Balloon.TREE_DISTANCE
-	-- the tree's local +Z toward the pad: it faces (sin yaw, cos yaw) = -(sin b, cos b)
-	return s.x + d * math.sin(b), s.z + d * math.cos(b), b + math.pi
+	local d = Balloon.treeDistance(s.tree :: string)
+	-- local direction phi (vector (sin phi, cos phi)) maps to world bearing yaw + phi; the pad is at bearing b + pi
+	return s.x + d * math.sin(b), s.z + d * math.cos(b), b + math.pi - Balloon.TREES[s.tree :: string].face
 end
 
 Balloon.CRUISE_MIN = 0

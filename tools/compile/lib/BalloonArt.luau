@@ -6,13 +6,17 @@
 -- greybox (tools/bake/balloon/Bake builds it, Client/Rides/BalloonView draws it). STUDS. Frames: a balloon piece
 -- relative to the basket floor's centre (Y up, +Z the basket's front), a tree piece to the trunk's foot, a bird
 -- piece to the body's centre (+Z forward).
--- A piece: { name, mesh (an asset id: "rbxassetid://n" or n), at {x,y,z}, rot {x,y,z} (degrees, XYZ order),
--- size {x,y,z}, colour {r,g,b} (0-255), material (an Enum.Material name), surface { color, normal, roughness,
--- metalness } (texture ids for a SurfaceAppearance), wing ("L"/"R": a bird's wing, hinged at its piece's at) }.
--- An uploaded Model (assetId, on the balloon, a tree or the bird: its pivot at the frame's origin, its MeshParts with
--- their SurfaceAppearances; the wings named WingL, WingR) is what Server/Assets/BalloonArt puts in the greybox's place.
--- Invariants: sockets, when there, are 3-vectors and four riders; every piece has a name, a mesh, at and size;
--- sizes are positive.
+-- The file's piece: { name, meshId, surfaceAppearance { colorMap, normalMap, roughnessMap, metalnessMap } ("" =
+-- none), color {r,g,b} (0-255), material (an Enum.Material name), size, pos, rot (degrees; 0: modelled in place),
+-- collision ("Hull" | "Default" | "Box" | "none"), alphaMode / doubleSided (the leaf cards), hinge (a bird wing's
+-- shoulder) }. Compiled to: { name, mesh, at, rot, size, colour, material, surface { color, normal, roughness,
+-- metalness }, collision, alpha (AlphaMode Transparency), doubleSided, hinge?, wing ("L" on +X / "R": from the
+-- name wing_l / wing_r) }. Sockets: { pilot, riders x 4 } as { x, y, z, yaw } (yaw in RADIANS: a socket's CFrame is
+-- CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0), its LookVector the way a body there faces), burner { x, y, z }.
+-- groundY: the skids' underside under the basket floor (negative). assetId: the uploaded Model's (model.assetId),
+-- whose MeshParts carry the pieces' names (Server/Assets/BalloonArt swaps them in at runtime).
+-- Invariants: sockets, when there, are 3-vectors and four riders; every piece has a name, a mesh, pos and size;
+-- sizes are positive; collision is one of the four.
 -- Interface: compile(ctx) -> Module? (nil when the file is absent)
 local fs = require("@lune/fs")
 local Json = require("./Json")
@@ -42,6 +46,8 @@ local function meshId(v: any): string?
 	return nil
 end
 
+BalloonArt.COLLISION = table.freeze({ Hull = true, Default = true, Box = true, none = true })
+
 local function pieces(ctx: any, what: string, list: any): { any }
 	local out = {}
 	if type(list) ~= "table" then
@@ -49,35 +55,53 @@ local function pieces(ctx: any, what: string, list: any): { any }
 	end
 	for k, p in list do
 		local label = `balloon art {what} piece {k}`
-		local mesh = meshId(p.mesh)
+		local mesh = meshId(p.meshId)
 		ctx.invariant(`{label}: has a name`, type(p.name) == "string" and p.name ~= "")
 		ctx.invariant(`{label}: has a mesh`, mesh ~= nil)
-		ctx.invariant(`{label}: at and size are 3-vectors`, vec3(p.at) and vec3(p.size))
+		ctx.invariant(`{label}: pos and size are 3-vectors`, vec3(p.pos) and vec3(p.size))
 		if vec3(p.size) then
 			ctx.invariant(`{label}: positive size`, p.size[1] > 0 and p.size[2] > 0 and p.size[3] > 0)
 		end
-		local rec: any = { name = p.name, mesh = mesh, at = p.at, size = p.size }
+		local collision = if type(p.collision) == "string" then p.collision else "none"
+		ctx.invariant(`{label}: collision Hull, Default, Box or none`, BalloonArt.COLLISION[collision] == true)
+		local rec: any = {
+			name = p.name,
+			mesh = mesh,
+			at = p.pos,
+			size = p.size,
+			collision = collision,
+			alpha = p.alphaMode == "Transparency",
+			doubleSided = p.doubleSided == true,
+		}
 		if vec3(p.rot) then
 			rec.rot = p.rot
 		end
-		if vec3(p.colour) then
-			rec.colour = p.colour
+		if vec3(p.color) then
+			rec.colour = p.color
 		end
 		if type(p.material) == "string" then
 			rec.material = p.material
 		end
-		if type(p.surface) == "table" then
+		local sa = p.surfaceAppearance
+		if type(sa) == "table" then
 			local s = {}
-			for _, key in { "color", "normal", "roughness", "metalness" } do
-				local id = meshId(p.surface[key])
+			for key, from in
+				{ color = "colorMap", normal = "normalMap", roughness = "roughnessMap", metalness = "metalnessMap" }
+			do
+				local id = meshId(sa[from])
 				if id then
 					s[key] = id
 				end
 			end
 			rec.surface = s
 		end
-		if p.wing == "L" or p.wing == "R" then
-			rec.wing = p.wing
+		if vec3(p.hinge) then
+			rec.hinge = p.hinge
+		end
+		if p.name == "wing_l" then
+			rec.wing = "L"
+		elseif p.name == "wing_r" then
+			rec.wing = "R"
 		end
 		table.insert(out, rec)
 	end
@@ -93,20 +117,36 @@ local function assetId(v: any): number?
 	return nil
 end
 
+local function socket(ctx: any, what: string, v: any, withYaw: boolean): { number }?
+	local pos = if type(v) == "table" then v.pos else nil
+	ctx.invariant(`balloon art: the {what} socket's pos is a 3-vector`, vec3(pos))
+	if not vec3(pos) then
+		return nil
+	end
+	if not withYaw then
+		return { pos[1], pos[2], pos[3] }
+	end
+	local yaw = if type(v.yaw) == "number" then v.yaw else 180
+	return { pos[1], pos[2], pos[3], math.rad(yaw) }
+end
+
 local function sockets(ctx: any, s: any): any?
 	if type(s) ~= "table" or s.pilot == nil then
 		return nil
 	end
-	ctx.invariant("balloon art: the pilot's socket is a 3-vector", vec3(s.pilot))
-	ctx.invariant("balloon art: the burner's socket is a 3-vector", vec3(s.burner))
 	ctx.invariant(
 		`balloon art: {BalloonArt.SEATS} rider sockets`,
 		type(s.riders) == "table" and #s.riders == BalloonArt.SEATS
 	)
+	local riders = {}
 	for k, r in s.riders or {} do
-		ctx.invariant(`balloon art: rider socket {k} is a 3-vector`, vec3(r))
+		riders[k] = socket(ctx, `rider {k}`, r, true)
 	end
-	return { pilot = s.pilot, riders = s.riders, burner = s.burner }
+	return {
+		pilot = socket(ctx, "pilot", s.pilot, true),
+		riders = riders,
+		burner = socket(ctx, "burner", s.burner, false),
+	}
 end
 
 function BalloonArt.compile(ctx: any): any?
@@ -118,20 +158,24 @@ function BalloonArt.compile(ctx: any): any?
 	local doc = Json.decodeFile(path)
 	local b = doc.balloon or {}
 	local records = 0
+	local function model(o: any): number?
+		return if type(o.model) == "table" then assetId(o.model.assetId) else nil
+	end
 	local balloon = {
-		assetId = assetId(b.assetId),
+		assetId = model(b),
 		pieces = pieces(ctx, "balloon", b.pieces),
 		sockets = sockets(ctx, b.sockets),
 		basketRadius = b.basketRadius,
 		height = b.height,
 		envelopeRadius = b.envelopeRadius,
+		groundY = b.groundY,
 	}
 	records += #balloon.pieces
 	local trees = {}
 	for _, name in BalloonArt.TREES do
 		local t = (doc.trees or {})[name] or {}
 		trees[name] = {
-			assetId = assetId(t.assetId),
+			assetId = model(t),
 			pieces = pieces(ctx, name, t.pieces),
 			height = t.height,
 			trunkRadius = t.trunkRadius,
@@ -140,7 +184,7 @@ function BalloonArt.compile(ctx: any): any?
 		records += #trees[name].pieces
 	end
 	local d = doc.bird or {}
-	local bird = { assetId = assetId(d.assetId), pieces = pieces(ctx, "bird", d.pieces), wingspan = d.wingspan }
+	local bird = { assetId = model(d), pieces = pieces(ctx, "bird", d.pieces), wingspan = d.wingspan }
 	records += #bird.pieces
 	return {
 		name = "BalloonArt",
