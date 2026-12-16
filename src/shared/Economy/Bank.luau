@@ -57,7 +57,8 @@
 -- fields there (a schema version of their own).
 -- Interface: new(opts) -> Bank; Bank:join(id) -> (Account, cents given), leave(id), has(id), balance(id),
 --   counted(id) -> cents that count toward the queue, can(id, cents) -> (ok, words), spend(id, cents, why,
---   deliver?) -> (ok, words), add(id, cents, why) -> (ok, words), take(id, cents, why) -> (ok, words),
+--   deliver?) -> (ok, words), add(id, cents, why) -> (ok, words), refund(id, cents, why, fromPocket?) ->
+--   (ok, words) (a purchase given back: its pocket share back to the hand-out), take(id, cents, why) -> (ok, words),
 --   purse(id) -> Wallet.Purse? (the bank's own: never handed to a feature), buyPass(id, spec) -> (ok, words)
 --   (buys, or renews in the last day),
 --   hasPass(id, name), passUntil(id, name) -> game seconds?, passLeft(id, name) -> in-game days (0 without
@@ -139,6 +140,7 @@ export type Bank = {
 	can: (self: Bank, id: any, cents: number) -> (boolean, string),
 	spend: (self: Bank, id: any, cents: number, why: string, deliver: Deliver?) -> (boolean, string),
 	add: (self: Bank, id: any, cents: number, why: string) -> (boolean, string),
+	refund: (self: Bank, id: any, cents: number, why: string, fromPocket: number?) -> (boolean, string),
 	take: (self: Bank, id: any, cents: number, why: string) -> (boolean, string),
 	purse: (self: Bank, id: any) -> Wallet.Purse?,
 	buyPass: (self: Bank, id: any, spec: PassSpec) -> (boolean, string),
@@ -369,6 +371,28 @@ function Bank.new(opts: Options): Bank
 			return false, Bank.WORDS.full
 		end
 		return true, `+{Bank.amount(cents)}: {why}. You have {Wallet.format(a.purse.cents)}.`
+	end
+
+	-- Give a purchase's money back after it was handed over (a ride stepped off before it began). The share of it
+	-- that came out of the pocket money (fromPocket: the spend's caller saw the counted cents fall by the rest) goes
+	-- back to the hand-out, so a buy and its refund never turn pocket money into money that counts toward the
+	-- queue. A closed account still takes it.
+	function bank.refund(self: Bank, id: any, cents: number, why: string, fromPocket: number?): (boolean, string)
+		local back = fromPocket or 0
+		if not Wallet.isCents(back) or back < 0 then
+			mistake(`a refund's pocket share of {tostring(fromPocket)} is not whole cents: counted as earnings`)
+			back = 0
+		end
+		local ok, words = self:add(id, cents, why)
+		local a = self.accounts[id]
+		if ok and a ~= nil then
+			-- (never more than was refunded, nor more of the hand-out than was ever given)
+			back = math.min(back, cents, a.pocket - a.pocketLeft)
+			if back > 0 then
+				a.pocketLeft += back
+			end
+		end
+		return ok, words
 	end
 
 	-- Take money that is not a purchase (a fine, the Role Lab): earnings first, the hand-out last. A closed

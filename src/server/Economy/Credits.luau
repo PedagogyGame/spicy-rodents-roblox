@@ -89,7 +89,8 @@
 -- Interface: new(deps?) -> Wallet { join(player) -> cents of pocket money given, leave(player),
 --   balance(player) -> cents, counted(player) -> cents that count toward the queue, can(player, cents) ->
 --   (ok, words), buy(player, id | { id }, deliver?) -> (ok, words), spend(player, cents, why, deliver?) ->
---   (ok, words), add(player, cents, why) -> (ok, words),
+--   (ok, words), add(player, cents, why) -> (ok, words), refund(player, cents, why, fromPocket?) -> (ok, words)
+--   (a purchase given back: Bank.refund), pocket(player) -> cents of pocket money still unspent,
 --   tell(player, words), purse(player) -> Purse (a face; joins nobody), pass { has, buy, left, untilDay,
 --   words, offer }, log() -> the last changes of every account, export(player) -> Bank.Saved?,
 --   import(player, saved) -> (ok, why?), bank (the Bank itself) }; note(seq, delta, why) -> the CentsNote
@@ -147,6 +148,8 @@ export type Wallet = {
 	buy: (player: any, what: string | { string }, deliver: (() -> (boolean?, string?))?) -> (boolean, string),
 	spend: (player: any, cents: number, why: string, deliver: (() -> (boolean?, string?))?) -> (boolean, string),
 	add: (player: any, cents: number, why: string) -> (boolean, string),
+	refund: (player: any, cents: number, why: string, fromPocket: number?) -> (boolean, string),
+	pocket: (player: any) -> number,
 	tell: (player: any, words: string) -> (), -- the words a spend, a refusal or a door has for a player, on their screen
 	purse: (player: any) -> Purse,
 	pass: Pass,
@@ -382,6 +385,13 @@ function Credits.new(deps: Deps?): Wallet
 		end,
 		add = function(player: any, cents: number, why: string): (boolean, string)
 			return bank:add(who(player), cents, why)
+		end,
+		refund = function(player: any, cents: number, why: string, fromPocket: number?): (boolean, string)
+			return bank:refund(who(player), cents, why, fromPocket)
+		end,
+		pocket = function(player: any): number
+			local id = who(player)
+			return bank:balance(id) - bank:counted(id)
 		end,
 		tell = function(player: any, words: string)
 			if type(words) == "string" and words ~= "" then

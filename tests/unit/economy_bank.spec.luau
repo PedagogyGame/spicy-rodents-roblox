@@ -283,6 +283,45 @@ return function(t)
 		end
 	end)
 
+	t.test("refund: a purchase given back the way it was paid, its pocket share back to the hand-out", function()
+		local w = world(300)
+		w.bank:join(1)
+		w.bank:add(1, 50, "work")
+		-- 100c, all of it pocket money: buy and give back 12 times; nothing turns into counted money
+		for _ = 1, 12 do
+			local before = w.bank:balance(1) - w.bank:counted(1)
+			t.truthy(w.bank:spend(1, 100, "a balloon ride", function(): (boolean?, string?)
+				return true
+			end))
+			local share = before - (w.bank:balance(1) - w.bank:counted(1))
+			t.truthy(w.bank:refund(1, 100, "a balloon ride (stepped off)", share))
+			t.eq(w.bank:balance(1), 350)
+			t.eq(w.bank:counted(1), 50)
+		end
+		-- a fare paid partly from earnings: only that part comes back as earnings
+		t.truthy(w.bank:spend(1, 280, "a day out"))
+		t.eq(w.bank:counted(1), 50)
+		t.truthy(w.bank:spend(1, 40, "a ride")) -- 20 of pocket money, 20 earned
+		t.eq(w.bank:counted(1), 30)
+		t.truthy(w.bank:refund(1, 40, "a ride", 20))
+		t.eq(w.bank:counted(1), 50)
+		t.eq(w.bank.accounts[1].pocketLeft, 20)
+		-- never more of the hand-out back than was given out of it, nor more than the refund
+		t.truthy(w.bank:refund(1, 10, "a ride", 500))
+		t.eq(w.bank.accounts[1].pocketLeft, 30)
+		t.truthy(w.bank:refund(1, 5, "a ride", 1000))
+		t.eq(w.bank.accounts[1].pocketLeft, 35)
+		local a = w.bank.accounts[1]
+		t.truthy(a.pocketLeft <= a.pocket and a.pocketLeft <= a.purse.cents)
+		-- no pocket share: the plain add
+		t.truthy(w.bank:refund(1, 7, "a ride"))
+		t.eq(w.bank.accounts[1].pocketLeft, 35)
+		-- a closed account still takes it
+		w.bank:leave(1)
+		t.truthy(w.bank:refund(1, 3, "a ride", 3))
+		t.eq(w.bank.accounts[1].pocketLeft, 38)
+	end)
+
 	t.test("add: pay with a reason; the cap holds", function()
 		local w = world(0)
 		w.bank:join(1)

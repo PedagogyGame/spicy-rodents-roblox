@@ -19,7 +19,10 @@
 -- Needs World/Height configured (as World/Backdrop does). Builds lazily; caches against Backdrop.mesh().
 -- Interface: RINGS, RIM_MIN, OCEAN, ENOUGH; coastShift(k, side) -> studs; rings() -> { Ring }; mesh() -> Mesh; heightAt(x, z) -> number?;
 --   landAt(x, z) -> number (the land mesh inside its grid, the hills beyond, the sea floor past both);
---   inMesh(x, z) -> boolean; underlay(carves?) -> Mesh; wedgeFits(a, b, c, limit) -> boolean (a triangle drawn as
+--   inMesh(x, z) -> boolean; underlay(carves?) -> Mesh; carvesOf(layout?) -> { Carve } (World/SewerLayout's
+--   carveBoxes as underlay takes them: the bake's and the client's underlay are the same sheet);
+--   sampler(mesh) -> (x, z) -> number? (the height of a mesh's surface, nil off it: Shared/World/FarTown stands the
+--   far houses and trees down to the underlay with it); wedgeFits(a, b, c, limit) -> boolean (a triangle drawn as
 --   the bake's two WedgeParts stays within `limit` st on every axis)
 -- No side effects on require.
 
@@ -386,6 +389,76 @@ function FarHills.underlay(carves: { Carve }?): Mesh
 		end
 	end
 	return { verts = verts, tris = tris }
+end
+
+-- The storm drains' carves (a World/SewerLayout's carveBoxes) as underlay takes them; none without a layout.
+function FarHills.carvesOf(layout: any?): { Carve }
+	local out: { Carve } = {}
+	if layout then
+		for _, b in layout.carveBoxes() do
+			table.insert(out, { x0 = b.x0, x1 = b.x1, y0 = b.y0, z0 = b.z0, z1 = b.z1 })
+		end
+	end
+	return out
+end
+
+-- The height of a mesh's triangle surface at (x, z), nil where no triangle covers it (each triangle's plane through
+-- its three corners, as the bake draws it). Triangles are kept in SAMPLE_BUCKET-stud columns for the lookup.
+local SAMPLE_BUCKET = 400
+type SampleTri = {
+	ax: number,
+	az: number,
+	ay: number,
+	bx: number,
+	bz: number,
+	by: number,
+	cx: number,
+	cz: number,
+	cy: number,
+	den: number,
+}
+function FarHills.sampler(mesh: Mesh): (number, number) -> number?
+	local cols: { [number]: { SampleTri } } = {}
+	local function key(i: number, k: number): number
+		return i * 100003 + k
+	end
+	for _, t in mesh.tris do
+		local a, b, c = mesh.verts[t.a], mesh.verts[t.b], mesh.verts[t.c]
+		local den = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z)
+		if math.abs(den) > 1e-9 then
+			local rec: SampleTri =
+				{ ax = a.x, az = a.z, ay = a.y, bx = b.x, bz = b.z, by = b.y, cx = c.x, cz = c.z, cy = c.y, den = den }
+			local i0 = math.floor(math.min(a.x, b.x, c.x) / SAMPLE_BUCKET)
+			local i1 = math.floor(math.max(a.x, b.x, c.x) / SAMPLE_BUCKET)
+			local k0 = math.floor(math.min(a.z, b.z, c.z) / SAMPLE_BUCKET)
+			local k1 = math.floor(math.max(a.z, b.z, c.z) / SAMPLE_BUCKET)
+			for i = i0, i1 do
+				for k = k0, k1 do
+					local list = cols[key(i, k)]
+					if list == nil then
+						list = {}
+						cols[key(i, k)] = list
+					end
+					table.insert(list, rec)
+				end
+			end
+		end
+	end
+	return function(x: number, z: number): number?
+		local list = cols[key(math.floor(x / SAMPLE_BUCKET), math.floor(z / SAMPLE_BUCKET))]
+		if list == nil then
+			return nil
+		end
+		for _, r in list do
+			local l1 = ((r.bz - r.cz) * (x - r.cx) + (r.cx - r.bx) * (z - r.cz)) / r.den
+			local l2 = ((r.cz - r.az) * (x - r.cx) + (r.ax - r.cx) * (z - r.cz)) / r.den
+			local l3 = 1 - l1 - l2
+			if l1 >= -1e-9 and l2 >= -1e-9 and l3 >= -1e-9 then
+				return l1 * r.ay + l2 * r.by + l3 * r.cy
+			end
+		end
+		return nil
+	end
 end
 
 return FarHills

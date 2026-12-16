@@ -9,6 +9,10 @@ return {
 			count = 1,
 			chunks = { "Attractions" },
 		},
+		BalloonArt = {
+			count = 1,
+			chunks = { "BalloonArt" },
+		},
 		BranchNookRoutes = {
 			count = 1618,
 			chunks = { "BranchNookRoutes_01", "BranchNookRoutes_02", "BranchNookRoutes_03", "BranchNookRoutes_04" },

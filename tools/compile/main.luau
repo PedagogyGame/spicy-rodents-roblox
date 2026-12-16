@@ -20,6 +20,7 @@ local Attractions = require("./lib/Attractions")
 local TreeArt = require("./lib/TreeArt")
 local TreeArtNext = require("./lib/TreeArtNext")
 local PinballArt = require("./lib/PinballArt")
+local BalloonArt = require("./lib/BalloonArt")
 local ShopArt = require("./lib/ShopArt")
 local Expansion = require("./lib/Expansion")
 local Sewers = require("./lib/Sewers")
@@ -628,6 +629,11 @@ local function compile(o: Opts, outDir: string, writeReport: boolean)
 	local pinballArtModule = PinballArt.compile({ repo = repo, invariant = invariant, compare = compare })
 	if pinballArtModule then
 		table.insert(w1.modules, pinballArtModule)
+	end
+	-- data/art/balloon.json: the hot air balloon ride's art (D48; Shared/Rides/Balloon, Client/Rides/BalloonView)
+	local balloonArtModule = BalloonArt.compile({ repo = repo, invariant = invariant, compare = compare })
+	if balloonArtModule then
+		table.insert(w1.modules, balloonArtModule)
 	end
 
 	for _, c in comparisons do

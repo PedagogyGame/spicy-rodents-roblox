@@ -11,13 +11,21 @@
 --   * a warm dot of fixed size on screen (a BillboardGui) on every street-lamp head farther than DOT_NEAR from
 --     the camera, at night only: a lamp head is a stud and a half wide, two studs a pixel at 1,500 studs;
 --   * one soft crown per town tree (FarTown.crowns from Generated/TreeArt: a trunk and three balls), shown only farther than
---     CROWN_NEAR from the camera, where the real tree has streamed out.
+--     CROWN_NEAR from the camera, where the real tree has streamed out;
+--   * one far tree per D34 woods tree (FarTown.woods: a trunk and one or two ellipsoids), shown farther than
+--     CROWN_NEAR while its Workspace.Woods.Tree_W<i> is streamed out (the balloon sees 1-6 km of woods);
+--   * every far house's body and every trunk reaches down under the backdrop's underlay (World/FarHills.underlay,
+--     the same sheet the backdrop bake draws, sampled here once), which is what a client that has not streamed the
+--     terrain in sees in its place: nothing floats over it.
 -- Nothing collides, casts a shadow or answers a raycast. Started by the client's Main; no service access on require.
 -- Interface: start() -> stop; CROWN_NEAR, DOT_NEAR, PERIOD, FOLDER
 
 local Import = require("../Import")
 local Data = Import.shared("Data") :: typeof(require("../../shared/Data"))
 local Plan = Import.shared("World/FarTown") :: typeof(require("../../shared/World/FarTown"))
+local FarHills = Import.shared("World/FarHills") :: typeof(require("../../shared/World/FarHills"))
+local Height = Import.shared("World/Height") :: typeof(require("../../shared/World/Height"))
+local SewerLayout = Import.shared("World/SewerLayout") :: typeof(require("../../shared/World/SewerLayout"))
 local TownLights = require("./TownLights")
 
 local FarTown = {}
@@ -41,6 +49,25 @@ local function quiet(p: BasePart)
 end
 
 type Lot = { model: Model, bands: { { part: BasePart, lit: boolean, litColor: Color3 } }, shown: boolean }
+
+-- The underlay's height at (x, z) (World/FarHills: the backdrop bake's sheet), nil when it cannot be built here.
+local function underlay(): ((number, number) -> number?)?
+	local ok, under = pcall(function()
+		if Height.configured() == nil then
+			-- (as Client/World/ClientWorld configures it: the game's terrain extensions)
+			local ext = Data.default():module("TerrainExtensions")
+			if type(ext) == "table" and (ext :: any).worldClampU then
+				Height.configure(ext)
+			end
+		end
+		return FarHills.sampler(FarHills.underlay(FarHills.carvesOf(SewerLayout.default())))
+	end)
+	if not ok then
+		warn("FarTown: no underlay here; far houses stand on their own floors: " .. tostring(under))
+		return nil
+	end
+	return under
+end
 
 function FarTown.start(): () -> ()
 	local alive = true
@@ -94,8 +121,9 @@ function FarTown.start(): () -> ()
 				end
 			end
 		end
+		local under = underlay()
 		local lotsOf: { [string]: Lot } = {}
-		for _, pc in Plan.plan(boxes, byId) do
+		for _, pc in Plan.plan(boxes, byId, under) do
 			local rec = lotsOf[pc.lot]
 			if rec == nil then
 				local m = Instance.new("Model")
@@ -159,7 +187,7 @@ function FarTown.start(): () -> ()
 		local crownFolder = Instance.new("Folder")
 		crownFolder.Name = "Crowns"
 		crownFolder.Parent = folder
-		for _, c in if okArt then Plan.crowns(art :: any) else {} do
+		for _, c in if okArt then Plan.crowns(art :: any, under) else {} do
 			local parts: { BasePart } = {}
 			local trunk = Instance.new("Part")
 			trunk.Name = "Trunk"
@@ -186,6 +214,43 @@ function FarTown.start(): () -> ()
 				part.Parent = crownFolder
 			end
 			table.insert(crowns, { parts = parts, at = Vector3.new(c.x, c.y, c.z), shown = false })
+		end
+		-- the woods' far trees
+		local woodsFar: { { parts: { BasePart }, at: Vector3, shown: boolean, tree: string } } = {}
+		local okWoods, planted = pcall(function()
+			local data = Data.default()
+			return Plan.woods(data:module("TreeShapes"), data:woods(), under)
+		end)
+		for _, w in if okWoods then planted else {} do
+			local parts: { BasePart } = {}
+			local trunk = Instance.new("Part")
+			trunk.Name = "Trunk"
+			trunk.Shape = Enum.PartType.Cylinder
+			local th = w.trunkTop - w.trunkBase
+			trunk.Size = Vector3.new(th, w.trunkD, w.trunkD)
+			trunk.CFrame = CFrame.new(w.tx, w.trunkBase + th / 2, w.tz) * CFrame.Angles(0, 0, math.pi / 2)
+			trunk.Color = rgb(Plan.BARK :: any)
+			trunk.Material = Enum.Material.Wood
+			table.insert(parts, trunk)
+			for _, b in w.blobs do
+				-- (an ellipsoid: a block drawn by a sphere mesh that fills it)
+				local blob = Instance.new("Part")
+				blob.Name = "Crown"
+				blob.Size = Vector3.new(b[4], b[5], b[4])
+				blob.CFrame = CFrame.new(b[1], b[2], b[3])
+				blob.Color = rgb(b[6])
+				blob.Material = Enum.Material.Grass
+				local mesh = Instance.new("SpecialMesh")
+				mesh.MeshType = Enum.MeshType.Sphere
+				mesh.Parent = blob
+				table.insert(parts, blob)
+			end
+			for _, part in parts do
+				quiet(part)
+				part.Transparency = 1
+				part.Parent = crownFolder
+			end
+			table.insert(woodsFar, { parts = parts, at = Vector3.new(w.x, w.y, w.z), shown = false, tree = w.tree })
 		end
 		-- the lamp dots
 		local player = game:GetService("Players").LocalPlayer
@@ -248,6 +313,17 @@ function FarTown.start(): () -> ()
 					if show ~= c.shown then
 						c.shown = show
 						for _, part in c.parts do
+							part.Transparency = if show then 0 else 1
+						end
+					end
+				end
+				local woods = workspace:FindFirstChild("Woods")
+				for _, w in woodsFar do
+					local show = (w.at - p).Magnitude > FarTown.CROWN_NEAR
+						and (woods == nil or woods:FindFirstChild(w.tree) == nil)
+					if show ~= w.shown then
+						w.shown = show
+						for _, part in w.parts do
 							part.Transparency = if show then 0 else 1
 						end
 					end
