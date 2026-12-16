@@ -213,6 +213,51 @@ return function(t)
 		end
 	end)
 
+	t.test("the pilot's raised hand is on the blast valve's grip, the arm from the shoulder to it", function()
+		-- (the review's V10: the hand stopped 1.1 studs short.) The pilot at its socket (the art's, else the greybox's)
+		-- as Client/Rides/BalloonView stands it: CFrame.new(socket) * CFrame.Angles(0, yaw + pi, 0), face +Z.
+		local sock = Balloon.sockets().pilot
+		local grip = BalloonPeople.gripFor(sock)
+		local a = sock[4] + math.pi
+		local function toBalloon(x: number, y: number, z: number): (number, number, number)
+			local c, s = math.cos(a), math.sin(a)
+			return sock[1] + x * c + z * s, sock[2] + y, sock[3] - x * s + z * c
+		end
+		-- the grip's rubber, balloon frame (tools/blender/balloon/balloon.py build_burner)
+		local g0, g1 = { 0.58, 6.94, -0.96 }, { 0.58, 6.74, -1.12 }
+		local function toGrip(x: number, y: number, z: number): number
+			local vx, vy, vz = g1[1] - g0[1], g1[2] - g0[2], g1[3] - g0[3]
+			local u = math.clamp(
+				((x - g0[1]) * vx + (y - g0[2]) * vy + (z - g0[3]) * vz) / (vx * vx + vy * vy + vz * vz),
+				0,
+				1
+			)
+			return math.sqrt((g0[1] + vx * u - x) ^ 2 + (g0[2] + vy * u - y) ^ 2 + (g0[3] + vz * u - z) ^ 2)
+		end
+		local hand: any, arm: any = nil, nil
+		for _, p in BalloonPeople.figure("pilot", 1) do
+			if p.name == "HandR" then
+				hand = BalloonPeople.armUp(p, grip)
+			elseif p.name == "ArmR" then
+				arm = BalloonPeople.armUp(p, grip)
+			end
+		end
+		local hx, hy, hz = toBalloon(hand.at[1], hand.at[2], hand.at[3])
+		t.truthy(toGrip(hx, hy, hz) <= 0.3, `the hand {toGrip(hx, hy, hz)} studs off the grip`)
+		-- the arm: one end at the shoulder, the other inside the hand
+		local p, r = arm.pitch or 0, arm.roll or 0
+		local ux, uy, uz = -math.sin(r), math.cos(r) * math.cos(p), math.cos(r) * math.sin(p)
+		local half = arm.size[2] / 2
+		local sh = BalloonPeople.SHOULDER_R
+		local lo = { arm.at[1] - ux * half, arm.at[2] - uy * half, arm.at[3] - uz * half }
+		local hi = { arm.at[1] + ux * half, arm.at[2] + uy * half, arm.at[3] + uz * half }
+		t.truthy(math.sqrt((lo[1] - sh[1]) ^ 2 + (lo[2] - sh[2]) ^ 2 + (lo[3] - sh[3]) ^ 2) < 1e-6)
+		local inHand = math.sqrt((hi[1] - hand.at[1]) ^ 2 + (hi[2] - hand.at[2]) ^ 2 + (hi[3] - hand.at[3]) ^ 2)
+		t.truthy(inHand < BalloonPeople.HAND_R)
+		-- (the default grip is the art socket's)
+		t.deepEq(BalloonPeople.armUp(hand).at, BalloonPeople.gripFor({ 0, 0, -1.85, math.pi }))
+	end)
+
 	t.test("mapped to Workspace.Expansion.Balloon by every project file; not in the town bake", function()
 		for _, f in { "default.project.json", "ci.project.json", "build.project.json" } do
 			local doc = serde.decode("json", fs.readFile(f))

@@ -106,7 +106,8 @@ type Drawn = {
 	flameFoot: number, -- its foot's height on the basket's frame (the jets)
 	glow: PointLight?,
 	sound: Sound?,
-	arm: { { piece: Piece, down: CFrame, up: CFrame } },
+	-- the pilot's burner arm and hand: their frames down and up, the size up (the arm reaches to the valve's grip)
+	arm: { { piece: Piece, down: CFrame, up: CFrame, sizeDown: Vector3, sizeUp: Vector3 } },
 	burning: boolean,
 	scale: number, -- the envelope's breath as last drawn (sx)
 	basket: CFrame?, -- the basket's frame as last drawn (the riders stand on it)
@@ -314,13 +315,22 @@ local function draw(b: number, template: Model): Drawn
 	local pilot = Instance.new("Model")
 	pilot.Name = "Pilot"
 	pilot.Parent = model
+	-- (the raised hand on the blast valve's grip, wherever the socket stands the pilot)
+	local grip = BalloonPeople.gripFor(pilotAt)
 	for _, spec in BalloonPeople.figure("pilot", b) do
 		local part = figurePart(spec, pilot)
 		local offset = pilotBase * specFrame(spec)
 		local piece = { part = part, offset = offset }
 		table.insert(d.pieces, piece)
 		if spec.name == "ArmR" or spec.name == "HandR" then
-			table.insert(d.arm, { piece = piece, down = offset, up = pilotBase * specFrame(BalloonPeople.armUp(spec)) })
+			local up = BalloonPeople.armUp(spec, grip)
+			table.insert(d.arm, {
+				piece = piece,
+				down = offset,
+				up = pilotBase * specFrame(up),
+				sizeDown = part.Size,
+				sizeUp = Vector3.new(up.size[1], up.size[2], up.size[3]),
+			})
 		end
 	end
 	-- the burner's whoosh
@@ -739,6 +749,7 @@ function BalloonView.frame(dt: number)
 			d.burning = burning
 			for _, a in d.arm do
 				a.piece.offset = if burning then a.up else a.down
+				a.piece.part.Size = if burning then a.sizeUp else a.sizeDown
 			end
 			if burning and d.sound and dist <= BalloonView.SOUND_RANGE then
 				d.sound:Play()
