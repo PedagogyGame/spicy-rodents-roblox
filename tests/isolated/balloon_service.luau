@@ -582,16 +582,18 @@ return function(t)
 			local d1 = math.sqrt((first[2].X - x0) ^ 2 + (first[2].Z - z0) ^ 2)
 			local d2 = math.sqrt((asks[2][2].X - x0) ^ 2 + (asks[2][2].Z - z0) ^ 2)
 			t.truthy(d1 >= BalloonService.STREAM_AHEAD[1] and d1 < BalloonService.STREAM_AHEAD[1] + 20, `first {d1}`)
-			t.truthy(d2 >= BalloonService.STREAM_AHEAD[2] and d2 < BalloonService.STREAM_AHEAD[2] + 20, `second {d2}`)			-- both answered: the next round STREAM_PERIOD later
-;
-			(table.remove(pending, 1) :: () -> ())()
+			t.truthy(d2 >= BalloonService.STREAM_AHEAD[2] and d2 < BalloonService.STREAM_AHEAD[2] + 20, `second {d2}`)
+			-- both answered: the next round STREAM_PERIOD later
+			local answer = table.remove(pending, 1) :: () -> ()
+			answer()
 			local n = #asks
 			step(w, BalloonService.STREAM_PERIOD + 0.2, 0.1)
 			t.eq(#asks, n + 1)
 			-- answered at once from here on: about one round every STREAM_PERIOD to touchdown, then none
 			local function drain()
 				while #pending > 0 do
-					(table.remove(pending, 1) :: () -> ())()
+					local next = table.remove(pending, 1) :: () -> ()
+					next()
 				end
 			end
 			drain()
