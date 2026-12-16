@@ -3,11 +3,13 @@
 -- (tests/lib/Isolated) because they install fake engine globals (tests/lib/FakeEngine).
 -- Client/Rides/BalloonView on the fake engine: two balloons cloned from a BalloonTemplate built here to the bake's
 -- interface (tools/bake/balloon/Bake's header: Origin, Spot1..4 with EyeSocket, Flame with Glow), placed every frame
--- from the shared clock in one BulkMoveTo; each place's spot is the server's socket (Balloon.seatWorld) at the same
--- clock; the burner's flame and light; riders standing at their places facing the front (a sky lift rider left
--- alone); the birds only for this player's rider in the air (at most one flock, nothing that collides, gone on the
--- pad); far balloons out of the world; the station prompts (step off for this player's rider, hidden when full);
--- the words, AnimationDriver's standing riders and PossessionClient's balloon words; stop().
+-- from the shared clock in one BulkMoveTo; each place's spot on BalloonRig's basket (within a few tenths of the
+-- server's socket); the envelope on its own frame, breathing; the flame from its foot and the light in a burst; the
+-- art swapped in place when the template is marked; riders standing at their places facing their way (a sky lift
+-- rider left alone); the birds only for this player's rider in the air (at most one flock, nothing that collides,
+-- gone on the pad); far balloons out of the world; the station prompts (step off for this player's rider, hidden
+-- when full); the words, the outside view's zoom, AnimationDriver's standing riders and PossessionClient's balloon
+-- words; stop().
 -- Interface: return function(t) (the spec shape)
 local Balloon = require("@shared/Rides/Balloon")
 local BalloonBirds = require("@shared/Rides/BalloonBirds")
