@@ -1,27 +1,27 @@
 --!strict
 -- ServerScriptService.Server.Assets.BalloonArt
 -- The hot air balloon ride's art at boot (owner D48; data/art/balloon.json -> Shared/Generated/BalloonArt; the art
--- lane's tools/blender/balloon). Until the art lane uploads a Model (an assetId) the bake's greybox stays as it is:
---   * balloon: the uploaded Model (its pivot the basket floor's centre, +Z the basket's front) becomes
---     Workspace.Expansion.Balloon.BalloonArtTemplate: a copy of the greybox's BalloonTemplate keeping its Origin,
---     its Spot1..4 (and their EyeSockets) and its Flame (and Glow), the art's parts in place of the rest. Client/
---     Rides/BalloonView draws it in preference to the greybox.
---   * trees: each WildTree_<name> with an uploaded Model gets the art's parts at its Foot (the bake's attribute: the
---     trunk's foot, local +Z toward the pad); the greybox trunk stays as the invisible collider, the rest goes.
---   * bird: the uploaded Model becomes BirdArtTemplate, its WingL and WingR given the greybox's Hinge attributes.
--- Every art part is anchored and collides, queries and touches nothing. A Model that does not load is warned about
--- and the greybox kept. The rider and pilot sockets come from Shared/Rides/Balloon.sockets() (the art's when it has
--- them), so the art's Model need not carry them.
--- Interface: start(root?, env?) -> { balloon: boolean, trees: number, bird: boolean } (what was replaced);
---   KEEP (the greybox balloon's parts the art keeps)
+-- lane's tools/blender/balloon). The bake (tools/bake/balloon) already holds the art's pieces as MeshParts (attribute
+-- Piece = the piece's name; the colour map on TextureID; Box collision, since Lune writes no collision geometry; a
+-- tree's trunk visual only beside an invisible TrunkCollider). Off the boot path, for the balloon, each wild tree and
+-- the bird, the uploaded Model (InsertService:LoadAsset(model.assetId): its MeshParts carry the pieces' names, their
+-- SurfaceAppearances and their real collision geometry) is swapped in piece by piece: the uploaded part takes the
+-- baked one's place (CFrame, name, attributes, children such as the Flame's Glow, transparency, shadow) and the
+-- piece's collision from the JSON: CanCollide (and CanQuery) where its collision is not "none" (the balloon envelope
+-- Hull, its basket Default, its tanks Box; a tree's Trunk Default), off for the rest. The templates (the balloon and
+-- the bird: clones' sources, under the ground) collide with nothing: Client/Rides/BalloonView makes its copies'
+-- Collide parts solid while landed. Once a tree's Trunk is swapped in its TrunkCollider goes.
+-- A leaf card (alpha: AlphaMode Transparency) is swapped only when its SurfaceAppearance reads back Transparency (a
+-- script's write is not to be relied on: Server/Assets/TreeArt); otherwise the baked card stays (its TextureID map
+-- keeps its alpha). A Model that does not load is warned about and the bake kept as it is.
+-- Interface: start(root?, env?) -> { balloon: number, trees: number, bird: number } (pieces swapped in each);
+--   swap(model, asset, pieces, template) -> number (the pieces swapped)
 -- Engine only inside the functions; no side effects on require.
 
 local Import = require("../Import")
 local Data = Import.shared("Data") :: typeof(require("../../shared/Data"))
 
 local BalloonArt = {}
-
-BalloonArt.KEEP = table.freeze({ Origin = true, Flame = true, Spot1 = true, Spot2 = true, Spot3 = true, Spot4 = true })
 
 export type Env = { load: ((assetId: number) -> Instance)? }
 
@@ -36,40 +36,94 @@ local function load(env: Env?, id: number): Instance?
 		warn(`[BalloonArt] asset {id} did not load: {res}`)
 		return nil
 	end
-	local inst = res :: Instance
-	-- LoadAsset hands back a Model holding the uploaded one
-	local inner = inst:FindFirstChildWhichIsA("Model")
-	return if inner and #inst:GetChildren() == 1 then inner else inst
+	return res :: Instance
 end
 
-local function pivotOf(inst: Instance): CFrame
-	if inst:IsA("Model") then
-		return inst:GetPivot()
+-- the leaf card's SurfaceAppearance reads AlphaMode Transparency (written if need be)
+local function alphaTaken(part: Instance): boolean
+	local sa = part:FindFirstChildOfClass("SurfaceAppearance")
+	if sa == nil then
+		return false
 	end
-	return CFrame.new()
+	pcall(function()
+		if (sa :: any).AlphaMode ~= Enum.AlphaMode.Transparency then
+			(sa :: any).AlphaMode = Enum.AlphaMode.Transparency
+		end
+	end)
+	local ok, mode = pcall(function()
+		return (sa :: any).AlphaMode
+	end)
+	return ok and mode == Enum.AlphaMode.Transparency
 end
 
--- The art's parts, each placed at `frame` * (its place relative to the art's pivot), into `into`.
-local function place(asset: Instance, frame: CFrame, into: Instance): number
-	local inv = pivotOf(asset):Inverse()
-	local n = 0
+-- Swaps the uploaded Model's parts into `model` in place of the baked parts of the same piece. `pieces` is the
+-- art's list (generated BalloonArt); `template`: everything stays non-colliding.
+function BalloonArt.swap(model: Instance, asset: Instance, pieces: { any }, template: boolean): number
+	local byName: { [string]: any } = {}
+	for _, piece in pieces do
+		byName[piece.name] = piece
+	end
+	local uploaded: { [string]: BasePart } = {}
 	for _, d in asset:GetDescendants() do
-		if d:IsA("BasePart") then
-			local cf = frame * (inv * d.CFrame)
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.Parent = into
-			d.CFrame = cf
-			n += 1
+		if d:IsA("BasePart") and byName[d.Name] and uploaded[d.Name] == nil then
+			uploaded[d.Name] = d
+		end
+	end
+	local n = 0
+	for _, baked in model:GetDescendants() do
+		local name = baked:GetAttribute("Piece")
+		if not baked:IsA("BasePart") or type(name) ~= "string" then
+			continue
+		end
+		local piece = byName[name]
+		local new = uploaded[name]
+		if piece == nil or new == nil then
+			continue
+		end
+		if piece.alpha and not alphaTaken(new) then
+			continue -- (the baked card stays)
+		end
+		uploaded[name] = nil
+		local old = baked :: BasePart
+		for key, value in old:GetAttributes() do
+			new:SetAttribute(key, value)
+		end
+		for _, child in old:GetChildren() do
+			if not child:IsA("SurfaceAppearance") then
+				child.Parent = new
+			end
+		end
+		new.Name = old.Name
+		new.Anchored = true
+		new.Transparency = old.Transparency
+		new.CastShadow = old.CastShadow
+		if name == "flame" then
+			new.Material = Enum.Material.Neon
+			new.Color = old.Color
+		end
+		local solid = piece.collision ~= "none" and not template
+		new.CanCollide = solid
+		new.CanQuery = solid
+		new.CanTouch = false
+		new.CFrame = old.CFrame
+		new.Parent = old.Parent
+		if model:IsA("Model") and (model :: Model).PrimaryPart == old then
+			(model :: Model).PrimaryPart = new
+		end
+		old:Destroy()
+		n += 1
+		if name == "Trunk" and solid then
+			local collider = model:FindFirstChild("TrunkCollider")
+			if collider then
+				collider:Destroy()
+			end
 		end
 	end
 	return n
 end
 
-function BalloonArt.start(root: Instance?, env: Env?): { balloon: boolean, trees: number, bird: boolean }
-	local done = { balloon = false, trees = 0, bird = false }
+function BalloonArt.start(root: Instance?, env: Env?): { balloon: number, trees: number, bird: number }
+	local done = { balloon = 0, trees = 0, bird = 0 }
 	if root == nil then
 		local exp = workspace:FindFirstChild("Expansion")
 		root = exp and exp:FindFirstChild("Balloon")
@@ -82,83 +136,26 @@ function BalloonArt.start(root: Instance?, env: Env?): { balloon: boolean, trees
 	if type(art) ~= "table" or art.balloon == nil then
 		return done
 	end
-	-- the balloon
-	local grey = folder:FindFirstChild("BalloonTemplate")
-	local bid = art.balloon.assetId
-	if type(bid) == "number" and grey and grey:IsA("Model") then
-		local asset = load(env, bid)
-		if asset then
-			local m = grey:Clone()
-			m.Name = "BalloonArtTemplate"
-			for _, d in m:GetChildren() do
-				if d:IsA("BasePart") and not BalloonArt.KEEP[d.Name] then
-					d:Destroy()
-				end
-			end
-			if place(asset, CFrame.new(), m) > 0 then
-				m.Parent = folder
-				done.balloon = true
-			else
-				m:Destroy()
-			end
+	local function run(what: any, model: Instance?, template: boolean): number
+		if type(what) ~= "table" or type(what.assetId) ~= "number" or model == nil then
+			return 0
 		end
+		if type(what.pieces) ~= "table" or #what.pieces == 0 then
+			return 0
+		end
+		local asset = load(env, what.assetId)
+		if asset == nil then
+			return 0
+		end
+		local n = BalloonArt.swap(model, asset, what.pieces, template)
+		asset:Destroy()
+		return n
 	end
-	-- the wild trees
+	done.balloon = run(art.balloon, folder:FindFirstChild("BalloonTemplate"), true)
 	for name, tree in art.trees or {} do
-		local id = tree.assetId
-		local model = folder:FindFirstChild(`WildTree_{name}`)
-		local foot = model and model:GetAttribute("Foot")
-		if type(id) == "number" and model and typeof(foot) == "CFrame" then
-			local asset = load(env, id)
-			if asset then
-				local art3 = Instance.new("Model")
-				art3.Name = "Art"
-				if place(asset, foot :: CFrame, art3) > 0 then
-					for _, d in model:GetChildren() do
-						if d:IsA("BasePart") then
-							if string.sub(d.Name, 1, 5) == "Trunk" then
-								d.Transparency = 1 -- (kept as the collider)
-							else
-								d:Destroy()
-							end
-						end
-					end
-					art3.Parent = model
-					model:SetAttribute("Greybox", false)
-					done.trees += 1
-				else
-					art3:Destroy()
-				end
-			end
-		end
+		done.trees += run(tree, folder:FindFirstChild(`WildTree_{name}`), false)
 	end
-	-- the bird
-	local greyBird = folder:FindFirstChild("BirdTemplate")
-	local did = art.bird and art.bird.assetId
-	if type(did) == "number" and greyBird and greyBird:IsA("Model") then
-		local asset = load(env, did)
-		if asset then
-			local m = Instance.new("Model")
-			m.Name = "BirdArtTemplate"
-			if place(asset, CFrame.new(), m) > 0 then
-				for _, wing in { "WingL", "WingR" } do
-					local g = greyBird:FindFirstChild(wing)
-					local a = m:FindFirstChild(wing, true)
-					if g and a then
-						a:SetAttribute("Hinge", g:GetAttribute("Hinge"))
-					end
-				end
-				local body = m:FindFirstChild("Body", true)
-				if body and body:IsA("BasePart") then
-					m.PrimaryPart = body
-				end
-				m.Parent = folder
-				done.bird = true
-			else
-				m:Destroy()
-			end
-		end
-	end
+	done.bird = run(art.bird, folder:FindFirstChild("BirdTemplate"), true)
 	return done
 end
 

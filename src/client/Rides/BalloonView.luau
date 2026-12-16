@@ -4,25 +4,28 @@
 -- here is replicated: both balloons are drawn from the shared clock (Shared/Rides/Balloon: t =
 -- workspace:GetServerTimeNow() - ReplicatedStorage's BalloonEpoch attribute), as the sky lift's cabins are, so the
 -- baskets agree with the server's places without a pose stream.
---   * Balloons: Workspace.Expansion.Balloon.BalloonArtTemplate (the art, when Server/Assets/BalloonArt has built it
---     from data/art/balloon.json's pieces) or else .BalloonTemplate (the bake's greybox; tools/bake/balloon) is
---     cloned twice into a local folder Workspace.BalloonView and placed from Balloon.pose(b, t) with the pilot (Rides/
---     BalloonPeople, at the pilot's socket). Every part of everything drawn this frame (balloons, pilots, birds) moves
---     in ONE workspace:BulkMoveTo. A balloon further than DRAW_RANGE from the camera is taken out of the world; past
---     NEAR_RANGE it is moved only every FAR_PERIOD.
+--   * Balloons: Workspace.Expansion.Balloon.BalloonTemplate (tools/bake/balloon: the art's pieces, swapped for the
+--     uploaded Model's by Server/Assets/BalloonArt, or the greybox) is cloned twice into a local folder
+--     Workspace.BalloonView and placed from Balloon.pose(b, t) with the pilot (Rides/BalloonPeople, at the pilot's
+--     socket, facing its way). Every part of everything drawn this frame (balloons, pilots, birds) moves in ONE
+--     workspace:BulkMoveTo. A balloon further than DRAW_RANGE from the camera is taken out of the world; past
+--     NEAR_RANGE it is moved only every FAR_PERIOD. Nothing of it is queried or touched; its Collide parts (the
+--     basket, the tanks, the envelope: the art's collision) are solid only while it stands landed, so nobody walks
+--     through a landed basket and nobody is carried off standing on one.
 --   * The burner: while Balloon.burning(b, t) its Flame shows, its Glow light is on and the pilot's arm is up; each
 --     burn starts with a short whoosh (Shared/Rides/SkyLiftSounds' "Air Chuff 2": a library sound already used, no
 --     upload) heard within SOUND_RANGE.
 --   * Riders: every body in Workspace.Bodies whose Ride attribute is a balloon's ("balloon<b>/<k>") has its root put
 --     on that place of the local basket each frame, in the render step before the camera (standing: its pivot its
---     own standing height over the socket).
+--     own standing height over the socket, facing the socket's way: the side places look out over the sides).
 --   * Attendants: one at each station's pad (Balloon.attendantSpot), idle, drawn within ATTENDANT_RANGE.
 --   * The station prompts (Server/Rides/BalloonService's): for this player's own rider in a balloon landed at a
 --     station before lift-off the prompt there reads "Step off the balloon" and shows; a full balloon's prompt is
 --     hidden from everyone else (the prompt's Full attribute). Local overrides only: the server checks every press.
 --   * Birds (Rides/BalloonBirds): only while this player rides and the balloon is in the air, at most one flock of
 --     Workspace.Expansion.Balloon.BirdTemplate clones alive (anchored; no collide, query or touch), destroyed when it
---     has passed. The wings beat about their shoulders (the template's Hinge attribute).
+--     has passed. The wings beat about their shoulders (each wing's Hinge attribute, a point in the template's Frame:
+--     a positive turn about +Z lifts the +X wing's tip, the -X wing turns the other way).
 --   * The camera: seatModel(b, k) is a Model holding just that place's spot with its EyeSocket (CameraRig's
 --     vehicleFirst looks for the first EyeSocket in the model it is given); balloonModel(b) / cabinModel(b) is the
 --     whole balloon for the outside view.
@@ -73,6 +76,8 @@ type Piece = { part: BasePart, offset: CFrame }
 type Drawn = {
 	model: Model,
 	pieces: { Piece },
+	solid: { BasePart }, -- its Collide parts
+	landed: boolean,
 	seats: { [number]: Model },
 	flame: BasePart?,
 	glow: PointLight?,
@@ -101,8 +106,6 @@ type State = {
 }
 
 local state: State? = nil
--- a rider faces the basket's front: half a turn from its frame (+Z front, a body looks along -Z)
-local HALF_TURN = math.pi
 
 -- "NORTH PARK" -> "North Park"
 function BalloonView.title(name: string): string
@@ -197,6 +200,8 @@ local function draw(b: number, template: Model): Drawn
 	local d: Drawn = {
 		model = model,
 		pieces = {},
+		solid = {},
+		landed = false,
 		seats = {},
 		flame = nil,
 		glow = nil,
@@ -220,6 +225,9 @@ local function draw(b: number, template: Model): Drawn
 		if p:IsA("BasePart") then
 			quiet(p)
 			table.insert(d.pieces, { part = p, offset = inv * p.CFrame })
+			if p:GetAttribute("Collide") == true then
+				table.insert(d.solid, p)
+			end
 		end
 	end
 	local flame = model:FindFirstChild("Flame", true)
@@ -233,8 +241,9 @@ local function draw(b: number, template: Model): Drawn
 		end
 	end
 	-- the pilot
+	-- (the figure's face is its +Z; the socket's LookVector is its -Z: half a turn between them)
 	local pilotAt = Balloon.sockets().pilot
-	local pilotBase = CFrame.new(pilotAt[1], pilotAt[2], pilotAt[3])
+	local pilotBase = CFrame.new(pilotAt[1], pilotAt[2], pilotAt[3]) * CFrame.Angles(0, pilotAt[4] + math.pi, 0)
 	local pilot = Instance.new("Model")
 	pilot.Name = "Pilot"
 	pilot.Parent = model
@@ -265,8 +274,7 @@ end
 
 local function setup(s: State): boolean
 	local folder = templateFolder()
-	local template = folder
-		and (folder:FindFirstChild("BalloonArtTemplate") or folder:FindFirstChild("BalloonTemplate"))
+	local template = folder and folder:FindFirstChild("BalloonTemplate")
 	if template == nil or not template:IsA("Model") then
 		return false
 	end
@@ -379,8 +387,9 @@ end
 local function birdOf(template: Model, parent: Instance): Bird
 	local m = template:Clone()
 	m.Name = "Bird"
-	local body = m:FindFirstChild("Body") :: BasePart?
-	local base = if body then body.CFrame else CFrame.new()
+	local frame = template:GetAttribute("Frame")
+	local body = m.PrimaryPart
+	local base = if typeof(frame) == "CFrame" then frame elseif body then body.CFrame else CFrame.new()
 	local inv = base:Inverse()
 	local bird: Bird = { model = m, parts = {}, wings = {} }
 	for _, p in m:GetDescendants() do
@@ -389,11 +398,11 @@ local function birdOf(template: Model, parent: Instance): Bird
 			p.CastShadow = false
 			local offset = inv * p.CFrame
 			local hinge = p:GetAttribute("Hinge")
-			if type(hinge) == "number" then
-				local h = CFrame.new(hinge, offset.Y, offset.Z)
+			if typeof(hinge) == "Vector3" then
+				local h = CFrame.new(hinge)
 				table.insert(
 					bird.wings,
-					{ part = p, hinge = h, rest = h:Inverse() * offset, side = if hinge >= 0 then 1 else -1 }
+					{ part = p, hinge = h, rest = h:Inverse() * offset, side = if hinge.X >= 0 then 1 else -1 }
 				)
 			else
 				table.insert(bird.parts, { part = p, offset = offset })
@@ -442,7 +451,7 @@ local function birds(s: State, t: number, parts: { BasePart }, cframes: { CFrame
 		dropFlock(s)
 		flight.flock = flock
 		local folder = templateFolder()
-		local template = folder and (folder:FindFirstChild("BirdArtTemplate") or folder:FindFirstChild("BirdTemplate"))
+		local template = folder and folder:FindFirstChild("BirdTemplate")
 		if flock and template and template:IsA("Model") and s.folder then
 			for _ = 1, flock.count do
 				table.insert(flight.birds, birdOf(template, s.folder))
@@ -510,9 +519,21 @@ function BalloonView.frame(dt: number)
 			d.shown = show
 			d.model.Parent = if show then s.folder else nil
 			d.movedAt = nil
+			d.landed = false
+			for _, p in d.solid do
+				p.CanCollide = false
+			end
 		end
 		if not show then
 			continue
+		end
+		-- solid while it stands landed (no one carried off on it; no one walking through it)
+		local landed = Balloon.stationAt(b, t) ~= nil
+		if landed ~= d.landed then
+			d.landed = landed
+			for _, p in d.solid do
+				p.CanCollide = landed
+			end
 		end
 		local burning = Balloon.burning(b, t)
 		if burning ~= d.burning then
@@ -559,8 +580,8 @@ function BalloonView.frame(dt: number)
 		local cf = b and poses[b]
 		if root and cf and k and body.Parent ~= nil then
 			local p = sockets[k]
-			-- (a body's front is its -Z: turned to face the basket's front, +Z)
-			root.CFrame = cf * CFrame.new(p[1], p[2] + offset, p[3]) * CFrame.Angles(0, HALF_TURN, 0)
+			-- (the socket's frame: its LookVector, a body's front, the way the place faces)
+			root.CFrame = cf * CFrame.new(p[1], p[2] + offset, p[3]) * CFrame.Angles(0, p[4], 0)
 		end
 	end
 end

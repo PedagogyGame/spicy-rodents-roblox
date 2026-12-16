@@ -3157,12 +3157,12 @@ function Game.start(opts: Opts?): any
 	-- The owner's finished pinball models (Workspace.Attractions.<alley>.GamesRoom.Pinball<i>): Assets/PinballArt
 	-- puts them on the baked machines off the boot path, once every Model is uploaded (until then it says so once)
 	PinballArt.start(workspace:FindFirstChild("Attractions"), { heartbeat = o.heartbeat ~= false })
-	-- the hot air balloon's art over its greybox (Assets/BalloonArt; nothing while data/art/balloon.json has no ids)
+	-- the hot air balloon's uploaded Models swapped in over its baked pieces (Assets/BalloonArt: their maps and collision)
 	if o.heartbeat ~= false then
 		task.spawn(function()
 			local okBA, errBA = pcall(BalloonArt.start)
 			if not okBA then
-				warn(`[SpicyRodents] balloon art failed: {errBA}; the greybox stays`)
+				warn(`[SpicyRodents] balloon art failed: {errBA}; the baked pieces stay`)
 			end
 		end)
 	end
