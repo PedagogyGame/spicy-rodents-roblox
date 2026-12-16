@@ -7,12 +7,12 @@
 --   * Balloons: Workspace.Expansion.Balloon.BalloonTemplate (tools/bake/balloon: the art's pieces, swapped for the
 --     uploaded Model's by Server/Assets/BalloonArt, or the greybox) is cloned twice into a local folder
 --     Workspace.BalloonView with the pilot (Rides/BalloonPeople, at the pilot's socket, facing its way). Its parts
---     are in two groups (BalloonRig.groupOf: the bake's Group attribute, else the piece's name): the envelope's, placed on
---     BalloonRig's envelope frame and the rest (the basket, the burner, the wires, the flame, the pilot, the riders'
---     spots) on its basket frame: the envelope sways slowly and breathes (its Breathe parts resized about the mouth,
---     only near and only when it has changed), the basket swings under it a little late, the wires stay on the
---     mouth's hem, the touchdown nods (Shared/Rides/BalloonRig, the third amendment). Every part of everything drawn
---     this frame (balloons, pilots, birds) moves in ONE workspace:BulkMoveTo. A balloon further than DRAW_RANGE from
+--     are in two groups (BalloonRig.groupOf: the bake's Group attribute, else the piece's name): the envelope's,
+--     placed on BalloonRig's envelope frame, and the rest (the basket, the burner, the wires, the flame, the pilot,
+--     the riders' spots) on its basket frame: the envelope sways slowly and breathes (its Breathe parts resized about
+--     the mouth, only near and only when it has changed), the basket swings under it a little late, the wires stay on
+--     the mouth's hem, the touchdown nods (Shared/Rides/BalloonRig, the third amendment). Every part of everything
+--     drawn this frame (balloons, pilots, birds) moves in ONE workspace:BulkMoveTo. A balloon further than DRAW_RANGE from
 --     the camera is taken out of the world; past NEAR_RANGE it is moved only every FAR_PERIOD and neither breathes
 --     nor flickers. Nothing of it is queried or touched; its Collide parts (the basket, the tanks, the envelope: the
 --     art's collision) are solid only while it stands landed, so nobody walks through a landed basket and nobody is
@@ -65,8 +65,8 @@ BalloonView.SCAN_PERIOD = 0.5 -- riders and attendants
 BalloonView.PROMPT_PERIOD = 0.25
 -- the outside view (V): the focus at the burner, the camera far enough back to see the envelope's crown and the basket
 BalloonView.CAMERA = table.freeze({ lift = 8.5, minZoom = 40, maxZoom = 110 })
-BalloonView.BREATH_STEP = 2e-4
-BalloonView.ART_MARK = "ArtSwapped" -- the template's attribute Server/Assets/BalloonArt sets once it has swapped -- the envelope is resized only once its scale has moved this much
+BalloonView.BREATH_STEP = 2e-4 -- the envelope is resized only once its scale has moved this much
+BalloonView.ART_MARK = "ArtSwapped" -- the template's attribute Server/Assets/BalloonArt sets once it has swapped
 BalloonView.WHOOSH = "SkyLift.DoorsOpen" -- Air Chuff 2: a short pneumatic burst (SkyLiftSounds.CUES)
 BalloonView.WHOOSH_VOLUME = 0.45
 BalloonView.STEP_OFF = "Step off the balloon"
@@ -104,6 +104,7 @@ type Drawn = {
 	arm: { { piece: Piece, down: CFrame, up: CFrame } },
 	burning: boolean,
 	scale: number, -- the envelope's breath as last drawn (sx)
+	basket: CFrame?, -- the basket's frame as last drawn (the riders stand on it)
 	shown: boolean,
 	movedAt: number?,
 }
@@ -238,6 +239,7 @@ local function draw(b: number, template: Model): Drawn
 		arm = {},
 		burning = false,
 		scale = 1,
+		basket = nil,
 		shown = false,
 		movedAt = nil,
 	}
@@ -721,12 +723,12 @@ function BalloonView.frame(dt: number)
 			or d.movedAt == nil
 			or t - (d.movedAt :: number) >= BalloonView.FAR_PERIOD
 			or t < (d.movedAt :: number)
-		local f = BalloonRig.frames(b, t)
-		local cfB = frameCF(f.basket)
-		baskets[b] = cfB
-		local fl = burner(d, b, t, near)
 		if due then
 			d.movedAt = t
+			local f = BalloonRig.frames(b, t)
+			local cfB = frameCF(f.basket)
+			d.basket = cfB
+			local fl = burner(d, b, t, near)
 			for _, piece in d.pieces do
 				table.insert(parts, piece.part)
 				table.insert(cframes, cfB * piece.offset)
@@ -761,6 +763,7 @@ function BalloonView.frame(dt: number)
 				end
 			end
 		end
+		baskets[b] = d.basket
 	end
 	birds(s, t, parts, cframes)
 	if #parts > 0 then

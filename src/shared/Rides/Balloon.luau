@@ -47,7 +47,8 @@
 --   ride(b, t) -> from, to, liftOffT, landT (the leg of the dwell or flight balloon b is in now, absolute clock times)
 --   nextBalloon(station, t) -> balloon, seconds (the sooner of the two to be landed here; 0 when one is)
 --   sockets() -> { pilot, riders, burner } (balloon frame, studs; pilot and riders { x, y, z, yaw }); seatWorld(b, k,
---   t) -> x, y, z, yaw (rider k's feet; the body's yaw); setDownSpot(station, k) -> x, y, z, yaw (a body's yaw, facing out);
+--   t) -> x, y, z, yaw (rider k's feet; the body's yaw); setDownSpot(station, k) -> x, y, z, yaw (a body's yaw,
+--   facing out);
 --   attendantSpot(station) -> x, y, z, yaw (the figure's frame, +Z its face: toward the basket);
 --   signSpot(station) -> x, y, z, yaw; flagSpot(station) -> x, y, z; treeSpot(station) -> (x, z, yaw)? (the tree's
 --   frame: its local TREES[tree].face direction points at the pad); treeDistance(tree) -> studs

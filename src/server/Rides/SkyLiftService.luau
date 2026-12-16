@@ -1870,6 +1870,10 @@ function SkyLiftService.gameTown(parts: GameParts): Town
 			if body:GetAttribute("Med") ~= nil then
 				return false, "Not while you are unwell: get to the hospital"
 			end
+			-- (already carried by a ride: the hot air balloon's riders, Server/Rides/BalloonService, reuse this)
+			if body:GetAttribute("Ride") ~= nil then
+				return false, "You are on another ride"
+			end
 			return true, nil
 		end,
 		speciesOf = function(player: any): string?
