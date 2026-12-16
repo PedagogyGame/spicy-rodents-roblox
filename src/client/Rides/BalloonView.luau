@@ -17,7 +17,7 @@
 --     nor flickers. Nothing of it is queried or touched; its Collide parts (the basket, the tanks, the envelope: the
 --     art's collision) are solid only while it stands landed, so nobody walks through a landed basket and nobody is
 --     carried off standing on one. The model carries CameraLift / CameraMinZoom / CameraMaxZoom (Client/Camera/
---     CameraRig's outside view: the focus at the burner, far enough back to frame the whole balloon).
+--     CameraRig's outside view: the focus half way up it, far enough back to frame the whole balloon).
 --   * The burner (BalloonRig.flame, light): in bursts, the flame resized from its foot at the jets and flickering,
 --     its Glow light (GLOW_BRIGHTNESS within GLOW_RANGE) following the burst, the pilot's arm up while it burns;
 --     each burst starts with a short whoosh (Shared/Rides/SkyLiftSounds' "Air Chuff 2": a library sound already
@@ -66,8 +66,10 @@ BalloonView.SOUND_RANGE = 160
 BalloonView.ATTENDANT_RANGE = 320
 BalloonView.SCAN_PERIOD = 0.5 -- riders and attendants
 BalloonView.PROMPT_PERIOD = 0.25
--- the outside view (V): the focus at the burner, the camera far enough back to see the envelope's crown and the basket
-BalloonView.CAMERA = table.freeze({ lift = 8.5, minZoom = 40, maxZoom = 110 })
+-- the outside view (V): the focus about half way up the balloon (it stands -0.67 to 34 over the basket floor), the
+-- camera far enough back that the envelope's crown and the basket's foot are both in view at the nearest zoom from
+-- any height the camera looks from (tests/isolated/balloon_view)
+BalloonView.CAMERA = table.freeze({ lift = 16, minZoom = 40, maxZoom = 110 })
 BalloonView.BREATH_STEP = 2e-4 -- the envelope is resized only once its scale has moved this much
 BalloonView.ART_MARK = "ArtSwapped" -- the template's attribute Server/Assets/BalloonArt sets once it has swapped
 BalloonView.WHOOSH = "SkyLift.DoorsOpen" -- Air Chuff 2: a short pneumatic burst (SkyLiftSounds.CUES)

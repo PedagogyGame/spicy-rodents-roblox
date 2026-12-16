@@ -494,4 +494,45 @@ return function(t)
 		t.eq(CameraRig.liftOf(BalloonView.CAMERA.lift, 35), BalloonView.CAMERA.lift)
 		t.eq(CameraRig.liftOf(nil, 10), CameraRig.followLift(10))
 	end)
+
+	t.test(
+		"the outside view frames the whole balloon: the crown and the basket's foot in view at every zoom",
+		function()
+			-- (the review's V2: with the focus at the burner the nearest zoom cut the envelope's top off.) The camera looks
+			-- at the focus (the basket floor + CAMERA.lift) from `d` studs at elevation e; every point of the balloon's
+			-- outline in the camera's vertical plane is within the vertical field of view (CameraRig.FOV) with MARGIN.
+			local MARGIN = math.rad(2)
+			local half = math.rad(CameraRig.FOV) / 2
+			local lift = BalloonView.CAMERA.lift
+			local R = Balloon.ENVELOPE_RADIUS
+			local sy = Balloon.HEIGHT - R -- the envelope's top sphere's centre
+			for _, d in
+				{
+					BalloonView.CAMERA.minZoom,
+					(BalloonView.CAMERA.minZoom + BalloonView.CAMERA.maxZoom) / 2,
+					BalloonView.CAMERA.maxZoom,
+				}
+			do
+				for deg = -10, 40, 5 do
+					local e = math.rad(deg)
+					-- the camera on -Z of the balloon's axis; its axis points down at e
+					local cy, cz = lift + d * math.sin(e), -d * math.cos(e)
+					local function rel(y: number, z: number): number
+						return math.atan2(y - cy, z - cz) + e
+					end
+					local dist = math.sqrt((sy - cy) ^ 2 + cz ^ 2)
+					local top = rel(sy, 0) + math.asin(R / dist)
+					local crown = rel(Balloon.HEIGHT, 0)
+					local footNear = rel(-Balloon.SKIDS, -Balloon.BASKET_RADIUS)
+					local footFar = rel(-Balloon.SKIDS, Balloon.BASKET_RADIUS)
+					for what, a in { top = top, crown = crown, footNear = footNear, footFar = footFar } do
+						t.truthy(
+							math.abs(a) <= half - MARGIN,
+							`{what} at {math.deg(a)} deg (zoom {d}, elevation {deg})`
+						)
+					end
+				end
+			end
+		end
+	)
 end
