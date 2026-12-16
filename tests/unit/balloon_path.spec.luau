@@ -142,6 +142,38 @@ return function(t)
 		t.eq(r0, 0)
 	end)
 
+	t.test("the sway comes in by height over the pad near it, even between pads far apart in height", function()
+		-- (the review's V9: over the higher of two pads the balloon rose 100 studs off Estates Lawn and came down 100
+		-- onto West Meadow rigid). On every leg: wherever the basket stands more than SWAY_RISE + 1 over the pad it is
+		-- nearer (plan), it is free (airborne near 1); airborne is 0 on both pads and never jumps.
+		local st = Balloon.stations()
+		for i, leg in Balloon.legs() do
+			local a, c = st[leg.from], st[leg.to]
+			local rigid, prev, worstStep = 0, nil :: number?, 0
+			local tau = 0
+			while tau <= leg.flight do
+				local tt = leg.liftOff + tau
+				local x, y, z = Balloon.pose(1, tt)
+				local da = (x - a.x) ^ 2 + (z - a.z) ^ 2
+				local dc = (x - c.x) ^ 2 + (z - c.z) ^ 2
+				local near = if da < dc then a else c
+				local k = Balloon.airborne(1, tt)
+				if y - near.y - Balloon.SKIDS > Balloon.SWAY_RISE + 1 and k < 0.95 then
+					rigid += 0.1
+				end
+				if prev then
+					worstStep = math.max(worstStep, math.abs(k - (prev :: number)))
+				end
+				prev = k
+				tau += 0.1
+			end
+			t.eq(rigid, 0, `leg {i}: seconds rigid high over the nearer pad`)
+			t.truthy(worstStep < 0.03, `leg {i}: airborne steps {worstStep}`)
+			t.eq(Balloon.airborne(1, leg.liftOff), 0)
+			t.eq(Balloon.airborne(1, leg.land), 0)
+		end
+	end)
+
 	t.test("two balloons half a loop apart: never landed at one station, never on one leg, always apart", function()
 		t.eq(Balloon.BALLOONS, 2)
 		local P = Balloon.period()

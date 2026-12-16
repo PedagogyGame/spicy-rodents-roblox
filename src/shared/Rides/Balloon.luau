@@ -25,7 +25,10 @@
 --     by a gentle arc (DRIFT of the leg, at most DRIFT_MAX), speed eased up to the leg's cruise speed (CRUISE_SPEED
 --     MIN..MAX) and down to 0 over the next pad; the descent starts so that it is BLEND below cruise exactly when the
 --     drift ends, and eases to 0 at touchdown (DESCENT_SPEED). Yaw turns from the station's landed yaw to the next
---     station's, eased over the flight. Sway grows with height over the pad: SWAY radians, slow (SWAY_PERIODS).
+--     station's, eased over the flight. Sway grows with height over the ground left behind and ahead: over a pad
+--     level blended from the `from` pad's to the `to` pad's as the drift goes (padLevel), so it is 0 on either pad
+--     and comes in through the climb and goes through the descent even between pads far apart in height: SWAY
+--     radians, slow (SWAY_PERIODS).
 --   * Riders: SEATS places per balloon (sockets.riders), standing; the pilot at sockets.pilot; the burner flame at
 --     sockets.burner. Sockets come from the art (generated BalloonArt, data/art/balloon.json) and default to the
 --     greybox's (SOCKETS) while the art has none. A rider boards while the balloon is landed at the station, rides
@@ -383,8 +386,9 @@ function Balloon.sigmaOf(b: number, t: number): number
 	return (t + (b - 1) * P / Balloon.BALLOONS) % P
 end
 
--- position on a leg tau seconds after lift-off (before: on the `from` pad; after: on the `to` pad)
-local function flightAt(m: Model, leg: Leg, tau: number): (number, number, number, number)
+-- position on a leg tau seconds after lift-off (before: on the `from` pad; after: on the `to` pad), and the share of
+-- the drift done (0..1)
+local function flightAt(m: Model, leg: Leg, tau: number): (number, number, number, number, number)
 	local a, b = m.stations[leg.from], m.stations[leg.to]
 	-- (the basket floor stands SKIDS over the pad's top)
 	local ya, yb = a.y + Balloon.SKIDS, b.y + Balloon.SKIDS
@@ -404,7 +408,15 @@ local function flightAt(m: Model, leg: Leg, tau: number): (number, number, numbe
 	-- the yaw turns over the whole flight, smootherstep (zero rate and turning acceleration at both ends)
 	local f = math.clamp(tau / leg.flight, 0, 1)
 	local e = f * f * f * (f * (f * 6 - 15) + 10)
-	return x, y, z, leg.yawFrom + leg.yawTurn * e
+	return x, y, z, leg.yawFrom + leg.yawTurn * e, u
+end
+
+-- The height of the basket floor over the pad level under the flight: the `from` pad's top blended into the `to`
+-- pad's by the drift's share done (eased), so 0 landed on either pad and continuous everywhere (the nearer or the
+-- higher pad alone would hold the sway off for the whole climb or descent between pads of different heights).
+local function padLevel(m: Model, leg: Leg, u: number): number
+	local a, c = m.stations[leg.from], m.stations[leg.to]
+	return a.y + (c.y - a.y) * smooth01(u)
 end
 
 function Balloon.pose(b: number, t: number): (number, number, number, number, number, number)
@@ -412,13 +424,12 @@ function Balloon.pose(b: number, t: number): (number, number, number, number, nu
 	local sigma = Balloon.sigmaOf(b, t)
 	local _, leg = Balloon.legOf(sigma)
 	local tau = sigma - leg.liftOff
-	local x, y, z, yaw = flightAt(m, leg, tau)
+	local x, y, z, yaw, u = flightAt(m, leg, tau)
 	if tau <= 0 then
 		return x, y, z, yaw, 0, 0
 	end
-	-- the sway grows with height over the nearer pad (nothing on the pad), slow and small
-	local a, c = m.stations[leg.from], m.stations[leg.to]
-	local over = math.min(y - a.y, y - c.y) - Balloon.SKIDS
+	-- the sway grows with height over the pad level (padLevel: nothing on either pad), slow and small
+	local over = y - padLevel(m, leg, u) - Balloon.SKIDS
 	local k = smooth01(over / Balloon.SWAY_RISE) * Balloon.SWAY
 	local P = Balloon.SWAY_PERIODS
 	local pitch = k * math.sin(2 * math.pi * t / P[1] + b)
@@ -427,7 +438,7 @@ function Balloon.pose(b: number, t: number): (number, number, number, number, nu
 end
 
 -- How far balloon b is into its free flight at t, 0..1: 0 on (and just over) a pad, 1 from SWAY_RISE studs over the
--- nearer pad up (the sway, the breathing and the basket's swing scale with it: Shared/Rides/BalloonRig).
+-- pad level (padLevel) up (the sway, the breathing and the basket's swing scale with it: Shared/Rides/BalloonRig).
 function Balloon.airborne(b: number, t: number): number
 	local m = M()
 	local sigma = Balloon.sigmaOf(b, t)
@@ -436,9 +447,8 @@ function Balloon.airborne(b: number, t: number): number
 	if tau <= 0 then
 		return 0
 	end
-	local _, y = flightAt(m, leg, tau)
-	local a, c = m.stations[leg.from], m.stations[leg.to]
-	return smooth01((math.min(y - a.y, y - c.y) - Balloon.SKIDS) / Balloon.SWAY_RISE)
+	local _, y, _, _, u = flightAt(m, leg, tau)
+	return smooth01((y - padLevel(m, leg, u) - Balloon.SKIDS) / Balloon.SWAY_RISE)
 end
 
 function Balloon.velocity(b: number, t: number): (number, number, number)
