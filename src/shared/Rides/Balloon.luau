@@ -49,6 +49,8 @@
 --   toLiftOff(b, t) -> seconds? (landed: until it lifts off); toLanding(b, t) -> seconds? (flying: until touchdown)
 --   ride(b, t) -> from, to, liftOffT, landT (the leg of the dwell or flight balloon b is in now, absolute clock times)
 --   highWindow(b, t) -> fromT, toT (that leg's cruise: the climb's end to the descent's start, absolute clock times)
+--   ahead(b, t, dists) -> { {x, y, z} } (where balloon b will be, for each ground distance in `dists` further along
+--     its flight, the landing pad past touchdown: Client/Rides/BalloonView streams the ground there in ahead of it)
 --   nextBalloon(station, t) -> balloon, seconds (the sooner of the two to be landed here; 0 when one is)
 --   sockets() -> { pilot, riders, burner } (balloon frame, studs; pilot and riders { x, y, z, yaw }); seatWorld(b, k,
 --   t) -> x, y, z, yaw (rider k's feet; the body's yaw); setDownSpot(station, k) -> x, y, z, yaw (a body's yaw,
@@ -515,6 +517,28 @@ function Balloon.highWindow(b: number, t: number): (number, number)
 	local _, leg = Balloon.legOf(sigma)
 	local lift = t - (sigma - leg.liftOff)
 	return lift + leg.climbT, lift + leg.descentAt
+end
+
+-- Where balloon b will be, for each ground distance d in `dists` (ascending) further along its flight from where it
+-- is at t: the first point of its flight (sampled every AHEAD_STEP seconds) at least d from here; past touchdown, its
+-- landing spot. Landed (before lift-off), from the pad it lifts off from.
+Balloon.AHEAD_STEP = 1
+function Balloon.ahead(b: number, t: number, dists: { number }): { { number } }
+	local x0, _, z0 = Balloon.pose(b, t)
+	local _, _, _, landT = Balloon.ride(b, t)
+	local out: { { number } } = {}
+	local i = 1
+	local s = t
+	while i <= #dists do
+		s = math.min(s + Balloon.AHEAD_STEP, landT)
+		local x, y, z = Balloon.pose(b, s)
+		local d = math.sqrt((x - x0) ^ 2 + (z - z0) ^ 2)
+		while i <= #dists and (d >= dists[i] or s >= landT) do
+			table.insert(out, { x, y, z })
+			i += 1
+		end
+	end
+	return out
 end
 
 function Balloon.toLiftOff(b: number, t: number): number?

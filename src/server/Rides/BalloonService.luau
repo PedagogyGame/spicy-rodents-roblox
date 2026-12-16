@@ -33,6 +33,10 @@
 --     at once and the place freed; in the air it is held (Town.hold: brain suspended) on its place until touchdown
 --     and set down there. Never dropped in mid-air. A rider whose body is destroyed is dropped from the books and
 --     its place freed.
+--   * In the air, every STREAM_PERIOD the rider's player is asked to stream in the ground STREAM_AHEAD (600 and
+--     900 st) further along the flight (Balloon.ahead; town.streamAround, the sky lift's RequestStreamAroundAsync,
+--     one ask at a time), so the terrain and the town ahead are loaded before the balloon gets there (the review
+--     from the balloon: streamed-out ground showed the backdrop's underlay).
 -- Engine only inside the functions; no side effects on require. Steppable: step() reads the clock it was given.
 -- The joiner's lines in Boot/Game.start (after the sky lift, whose Town it reuses):
 --   local balloon = BalloonService.start({ game = { ...the sky lift's GameParts..., wallet = wallet,
@@ -65,6 +69,8 @@ BalloonService.REACH_Y = 12
 BalloonService.BOARD_CLOSE = 3 -- seconds before lift-off boarding (and stepping off) closes
 BalloonService.PLACE_PERIOD = 0.1 -- seconds between the server's placings of a rider (the clients draw them)
 BalloonService.BOARD_PERIOD = 0.25 -- seconds between prompt and board refreshes
+BalloonService.STREAM_AHEAD = table.freeze({ 600, 900 }) -- studs of the track ahead streamed in for a rider
+BalloonService.STREAM_PERIOD = 4 -- ride-clock seconds between those asks (14 st/s: 56 st of the track)
 BalloonService.BOARD_HEIGHT = 7.5 -- the board over the attendant's head (studs over the pad)
 BalloonService.BOARD_REACH = 90 -- studs: the board is drawn within this
 
@@ -126,6 +132,8 @@ export type Town = {
 	standOffset: ((body: any) -> number)?,
 	giveBack: ((player: any, body: any) -> ())?,
 	elsewhere: ((player: any) -> string?)?, -- busy with another ride (the sky lift): its words
+	-- ask the engine to stream the ground round `pos` in for the player; done() once answered (the sky lift's)
+	streamAround: ((player: any, pos: Vector3, done: () -> ()) -> ())?,
 }
 export type GameParts = {
 	possession: any,
@@ -164,6 +172,8 @@ type Rider = {
 	hold: Hold?,
 	orphaned: boolean,
 	placedT: number?,
+	streamT: number?, -- the ride clock of the last ask to stream the track ahead in
+	streaming: boolean?, -- an ask still unanswered
 }
 type Post = { station: number, part: any, prompt: any?, label: any?, text: string?, enabled: boolean? }
 
@@ -462,6 +472,35 @@ local function moveRider(r: Rider, t: number)
 	end
 end
 
+-- In the air: the ground STREAM_AHEAD along the flight streamed in for the rider's player, one ask at a time.
+local function streamAhead(town: Town, r: Rider, t: number)
+	local ask = town.streamAround
+	local player = r.player
+	if ask == nil or player == nil or r.orphaned or r.streaming or t < r.liftOff then
+		return
+	end
+	local last = r.streamT
+	if last and t >= last and t - last < BalloonService.STREAM_PERIOD - 1e-6 then
+		return
+	end
+	r.streamT = t
+	local points = Balloon.ahead(r.balloon, t, BalloonService.STREAM_AHEAD :: any)
+	r.streaming = true
+	local i = 0
+	local function nextOne()
+		i += 1
+		local p = points[i]
+		if p == nil or r.orphaned then
+			r.streaming = false
+			return
+		end
+		if not pcall(ask, player, Vector3.new(p[1], p[2], p[3]), nextOne) then
+			r.streaming = false
+		end
+	end
+	nextOne()
+end
+
 function BalloonService._board(
 	self: any,
 	player: any,
@@ -664,6 +703,7 @@ function BalloonService.step(self: any, dt: number?)
 		else
 			local ok, err = pcall(function()
 				moveRider(r, t)
+				streamAhead(town, r, t)
 			end)
 			if not ok then
 				warn(`[Balloon] place failed: {err}`)
@@ -835,6 +875,7 @@ function BalloonService.gameTown(parts: GameParts): Town
 		hold = sky.hold,
 		standOffset = sky.standOffset,
 		giveBack = sky.giveBack,
+		streamAround = sky.streamAround,
 		elsewhere = function(player: any): string?
 			local lift = parts.skylift
 			if lift and lift:busy(player) then

@@ -349,4 +349,27 @@ return function(t)
 			t.truthy(r <= Balloon.PAD_RADIUS and r > Balloon.BASKET_RADIUS + 4)
 		end
 	end)
+
+	t.test("ahead: points further along the flight at the distances asked; the landing pad past touchdown", function()
+		for i, leg in Balloon.legs() do
+			for _, tau in { 5, leg.flight * 0.3, leg.flight * 0.6, leg.flight - 30, leg.flight - 2 } do
+				local t0 = leg.liftOff + tau
+				local x0, _, z0 = Balloon.pose(1, t0)
+				local pts = Balloon.ahead(1, t0, { 600, 900 })
+				t.eq(#pts, 2)
+				local s = Balloon.STATIONS[leg.to]
+				local prev = 0
+				for k, p in pts do
+					local d = math.sqrt((p[1] - x0) ^ 2 + (p[3] - z0) ^ 2)
+					local atPad = math.abs(p[1] - s.x) < 1 and math.abs(p[3] - s.z) < 1
+					t.truthy(
+						(d >= ({ 600, 900 })[k] and d < ({ 600, 900 })[k] + 20) or atPad,
+						`leg {i} tau {tau}: point {k} at {d}`
+					)
+					t.truthy(d >= prev - 1e-6, "in order")
+					prev = d
+				end
+			end
+		end
+	end)
 end

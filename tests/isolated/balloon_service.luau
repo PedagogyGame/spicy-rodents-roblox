@@ -547,6 +547,73 @@ return function(t)
 		end)
 	end)
 
+	t.test("in the air: the ground ahead along the flight streamed in for the rider, never on the pad", function()
+		FakeEngine.with(function()
+			local asks: { { any } } = {}
+			local pending: { () -> () } = {}
+			local ref: any = nil
+			local w = world(20, {
+				town = {
+					streamAround = function(p: any, pos: any, done: () -> ())
+						table.insert(asks, { p, pos, ref.clock })
+						table.insert(pending, done)
+					end,
+				},
+			})
+			ref = w
+			local p = player(w, "Ann", "human", atPost(1), 500)
+			t.eq((w.svc:press(p, 1)), true)
+			local leg = Balloon.legs()[1]
+			-- on the pad before lift-off: no asks
+			while w.clock < EPOCH + leg.liftOff - 0.5 do
+				step(w, 1, 0.1)
+			end
+			t.eq(#asks, 0)
+			-- in the air: one at a time (none while the last is unanswered)
+			step(w, 30, 0.1)
+			t.eq(#asks, 1, "one ask until it is answered")
+			local first = asks[1]
+			t.eq(first[1], p)
+			-- answering it asks for the next point, further on
+			local done = table.remove(pending, 1) :: () -> ()
+			done()
+			t.eq(#asks, 2)
+			local x0, _, z0 = Balloon.pose(1, first[3] - EPOCH)
+			local d1 = math.sqrt((first[2].X - x0) ^ 2 + (first[2].Z - z0) ^ 2)
+			local d2 = math.sqrt((asks[2][2].X - x0) ^ 2 + (asks[2][2].Z - z0) ^ 2)
+			t.truthy(d1 >= BalloonService.STREAM_AHEAD[1] and d1 < BalloonService.STREAM_AHEAD[1] + 20, `first {d1}`)
+			t.truthy(d2 >= BalloonService.STREAM_AHEAD[2] and d2 < BalloonService.STREAM_AHEAD[2] + 20, `second {d2}`)			-- both answered: the next round STREAM_PERIOD later
+;
+			(table.remove(pending, 1) :: () -> ())()
+			local n = #asks
+			step(w, BalloonService.STREAM_PERIOD + 0.2, 0.1)
+			t.eq(#asks, n + 1)
+			-- answered at once from here on: about one round every STREAM_PERIOD to touchdown, then none
+			local function drain()
+				while #pending > 0 do
+					(table.remove(pending, 1) :: () -> ())()
+				end
+			end
+			drain()
+			local from = #asks
+			local t0 = w.clock
+			while w.clock < EPOCH + leg.land + 5 do
+				step(w, 0.5, 0.1)
+				drain()
+			end
+			local rounds = (#asks - from) / #BalloonService.STREAM_AHEAD
+			local flying = EPOCH + leg.land - t0
+			t.truthy(math.abs(rounds - flying / BalloonService.STREAM_PERIOD) <= 2, `{rounds} rounds in {flying} s`)
+			-- (the last asks, near touchdown, are the landing pad)
+			local last = asks[#asks][2]
+			local s2 = Balloon.STATIONS[2]
+			t.truthy(math.abs(last.X - s2.x) < 1 and math.abs(last.Z - s2.z) < 1, "the pad past touchdown")
+			local after = #asks
+			step(w, 20, 0.1)
+			t.eq(#asks, after, "none once set down")
+		end)
+	end)
+
 	t.test("a destroyed body: off the books, its place free, its player released", function()
 		FakeEngine.with(function()
 			local w = world(20)
