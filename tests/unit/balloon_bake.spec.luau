@@ -9,6 +9,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local Balloon = require("@shared/Rides/Balloon")
+local BalloonRig = require("@shared/Rides/BalloonRig")
 local BalloonPeople = require("@shared/Rides/BalloonPeople")
 local EconomyRules = require("@shared/Economy/EconomyRules")
 local Bake = require("../../tools/bake/balloon/Bake")
@@ -130,6 +131,10 @@ return function(t)
 				local p = m:FindFirstChild(if piece.name == "flame" then "Flame" else piece.name)
 				t.truthy(p ~= nil and p:IsA("MeshPart"), piece.name)
 				t.eq(p:GetAttribute("Collide"), piece.collision ~= "none")
+				-- its group (Shared/Rides/BalloonRig): the envelope's skins breathe, the skirt sways with them
+				local env = piece.name == "envelope" or piece.name == "envelope_inner" or piece.name == "skirt"
+				t.eq(p:GetAttribute("Group"), if env then "envelope" else "basket")
+				t.eq(p:GetAttribute("Breathe") == true, piece.name == "envelope" or piece.name == "envelope_inner")
 				local rel = base:ToObjectSpace(p.CFrame).Position
 				t.truthy((rel - roblox.Vector3.new(piece.at[1], piece.at[2], piece.at[3])).Magnitude < 1e-3, piece.name)
 			end
@@ -151,6 +156,7 @@ return function(t)
 			end
 			local flame = m:FindFirstChild("Flame")
 			t.truthy(flame ~= nil and flame:FindFirstChild("Glow") ~= nil)
+			t.eq(flame:FindFirstChild("Glow").Range, BalloonRig.GLOW_RANGE)
 			for _, d in m:GetDescendants() do
 				if d:IsA("BasePart") then
 					t.eq(d.CanCollide, false)

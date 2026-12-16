@@ -6,15 +6,22 @@
 -- baskets agree with the server's places without a pose stream.
 --   * Balloons: Workspace.Expansion.Balloon.BalloonTemplate (tools/bake/balloon: the art's pieces, swapped for the
 --     uploaded Model's by Server/Assets/BalloonArt, or the greybox) is cloned twice into a local folder
---     Workspace.BalloonView and placed from Balloon.pose(b, t) with the pilot (Rides/BalloonPeople, at the pilot's
---     socket, facing its way). Every part of everything drawn this frame (balloons, pilots, birds) moves in ONE
---     workspace:BulkMoveTo. A balloon further than DRAW_RANGE from the camera is taken out of the world; past
---     NEAR_RANGE it is moved only every FAR_PERIOD. Nothing of it is queried or touched; its Collide parts (the
---     basket, the tanks, the envelope: the art's collision) are solid only while it stands landed, so nobody walks
---     through a landed basket and nobody is carried off standing on one.
---   * The burner: while Balloon.burning(b, t) its Flame shows, its Glow light is on and the pilot's arm is up; each
---     burn starts with a short whoosh (Shared/Rides/SkyLiftSounds' "Air Chuff 2": a library sound already used, no
---     upload) heard within SOUND_RANGE.
+--     Workspace.BalloonView with the pilot (Rides/BalloonPeople, at the pilot's socket, facing its way). Its parts
+--     are in two groups (BalloonRig.groupOf: the bake's Group attribute, else the piece's name): the envelope's, placed on
+--     BalloonRig's envelope frame and the rest (the basket, the burner, the wires, the flame, the pilot, the riders'
+--     spots) on its basket frame: the envelope sways slowly and breathes (its Breathe parts resized about the mouth,
+--     only near and only when it has changed), the basket swings under it a little late, the wires stay on the
+--     mouth's hem, the touchdown nods (Shared/Rides/BalloonRig, the third amendment). Every part of everything drawn
+--     this frame (balloons, pilots, birds) moves in ONE workspace:BulkMoveTo. A balloon further than DRAW_RANGE from
+--     the camera is taken out of the world; past NEAR_RANGE it is moved only every FAR_PERIOD and neither breathes
+--     nor flickers. Nothing of it is queried or touched; its Collide parts (the basket, the tanks, the envelope: the
+--     art's collision) are solid only while it stands landed, so nobody walks through a landed basket and nobody is
+--     carried off standing on one. The model carries CameraLift / CameraMinZoom / CameraMaxZoom (Client/Camera/
+--     CameraRig's outside view: the focus at the burner, far enough back to frame the whole balloon).
+--   * The burner (BalloonRig.flame, light): in bursts, the flame resized from its foot at the jets and flickering,
+--     its Glow light (GLOW_BRIGHTNESS within GLOW_RANGE) following the burst, the pilot's arm up while it burns;
+--     each burst starts with a short whoosh (Shared/Rides/SkyLiftSounds' "Air Chuff 2": a library sound already
+--     used, no upload) heard within SOUND_RANGE.
 --   * Riders: every body in Workspace.Bodies whose Ride attribute is a balloon's ("balloon<b>/<k>") has its root put
 --     on that place of the local basket each frame, in the render step before the camera (standing: its pivot its
 --     own standing height over the socket, facing the socket's way: the side places look out over the sides).
@@ -30,15 +37,18 @@
 --     vehicleFirst looks for the first EyeSocket in the model it is given); balloonModel(b) / cabinModel(b) is the
 --     whole balloon for the outside view.
 --   * Words: hudFor(b, t, to) gives the HUD's title and hint ("Ballooning to <station>", the seconds left).
--- The clock is smoothed like the sky lift's (SkyLiftView.advance). The render step runs at RenderPriority.Camera - 2.
+-- The clock is smoothed like the sky lift's (SkyLiftView.advance); the riders, attendants and prompts are looked at
+-- every SCAN_PERIOD / PROMPT_PERIOD of it. The render step runs at RenderPriority.Camera - 2.
 -- Interface: start(opts?) -> stop; frame(dt); clock() -> t?; seatModel(b, k) -> Model?; balloonModel(b) -> Model?;
 --   cabinModel(b) (the same); rideOf(body) -> (b?, k?); hudFor(b, t, to) -> title, hint, secs (pure); title(name)
---   -> string (pure); BOARD_LINE; DRAW_RANGE, NEAR_RANGE, FAR_PERIOD, SOUND_RANGE, ATTENDANT_RANGE, BIND, FOLDER
+--   -> string (pure); BOARD_LINE;
+--   DRAW_RANGE, NEAR_RANGE, FAR_PERIOD, SOUND_RANGE, ATTENDANT_RANGE, CAMERA, BIND, FOLDER
 
 local Import = require("../Import")
 local Balloon = Import.shared("Rides/Balloon") :: typeof(require("../../shared/Rides/Balloon"))
 local BalloonBirds = Import.shared("Rides/BalloonBirds") :: typeof(require("../../shared/Rides/BalloonBirds"))
 local BalloonPeople = Import.shared("Rides/BalloonPeople") :: typeof(require("../../shared/Rides/BalloonPeople"))
+local BalloonRig = Import.shared("Rides/BalloonRig") :: typeof(require("../../shared/Rides/BalloonRig"))
 local SkyLiftSounds = Import.shared("Rides/SkyLiftSounds") :: typeof(require("../../shared/Rides/SkyLiftSounds"))
 local SkyLiftView = require("./SkyLiftView")
 
@@ -53,7 +63,9 @@ BalloonView.SOUND_RANGE = 160
 BalloonView.ATTENDANT_RANGE = 320
 BalloonView.SCAN_PERIOD = 0.5 -- riders and attendants
 BalloonView.PROMPT_PERIOD = 0.25
-BalloonView.FLAME_SHOWN = 0.15 -- the flame's transparency while it burns
+-- the outside view (V): the focus at the burner, the camera far enough back to see the envelope's crown and the basket
+BalloonView.CAMERA = table.freeze({ lift = 8.5, minZoom = 40, maxZoom = 110 })
+BalloonView.BREATH_STEP = 2e-4 -- the envelope is resized only once its scale has moved this much
 BalloonView.WHOOSH = "SkyLift.DoorsOpen" -- Air Chuff 2: a short pneumatic burst (SkyLiftSounds.CUES)
 BalloonView.WHOOSH_VOLUME = 0.45
 BalloonView.STEP_OFF = "Step off the balloon"
@@ -73,17 +85,24 @@ type FigurePart = {
 	material: string?,
 }
 type Piece = { part: BasePart, offset: CFrame }
+-- an envelope part: its frame about the mouth (rel: position from the mouth, rot: its turn) and its size at rest
+type EnvPiece = { part: BasePart, offset: CFrame, rel: Vector3, rot: CFrame, size: Vector3, breathes: boolean }
 type Drawn = {
 	model: Model,
-	pieces: { Piece },
+	pieces: { Piece }, -- on the basket's frame
+	envelope: { EnvPiece }, -- on the envelope's frame
 	solid: { BasePart }, -- its Collide parts
 	landed: boolean,
 	seats: { [number]: Model },
 	flame: BasePart?,
+	flameOffset: CFrame, -- its frame on the basket's at rest
+	flameSize: Vector3,
+	flameFoot: number, -- its foot's height on the basket's frame (the jets)
 	glow: PointLight?,
 	sound: Sound?,
-	arm: { { part: BasePart, down: CFrame, up: CFrame } },
+	arm: { { piece: Piece, down: CFrame, up: CFrame } },
 	burning: boolean,
+	scale: number, -- the envelope's breath as last drawn (sx)
 	shown: boolean,
 	movedAt: number?,
 }
@@ -97,8 +116,8 @@ type State = {
 	balloons: { [number]: Drawn },
 	attendants: { [number]: Model },
 	riders: { [Model]: number }, -- body -> its pivot over its feet (ActorService.groundOffset's measure)
-	scanAcc: number,
-	promptAcc: number,
+	scanAt: number?, -- the clock of the last look at the riders and attendants
+	promptAt: number?,
 	parts: { BasePart },
 	cframes: { CFrame },
 	flight: Flight?,
@@ -194,25 +213,33 @@ local function draw(b: number, template: Model): Drawn
 	model.Name = `Balloon{b}`
 	model:SetAttribute("Template", nil)
 	model:SetAttribute("Balloon", b)
+	model:SetAttribute("CameraLift", BalloonView.CAMERA.lift)
+	model:SetAttribute("CameraMinZoom", BalloonView.CAMERA.minZoom)
+	model:SetAttribute("CameraMaxZoom", BalloonView.CAMERA.maxZoom)
 	local origin = model:FindFirstChild("Origin") :: BasePart?
 	local base = if origin then origin.CFrame else CFrame.new()
 	local inv = base:Inverse()
 	local d: Drawn = {
 		model = model,
 		pieces = {},
+		envelope = {},
 		solid = {},
 		landed = false,
 		seats = {},
 		flame = nil,
+		flameOffset = CFrame.new(),
+		flameSize = Vector3.one,
+		flameFoot = 0,
 		glow = nil,
 		sound = nil,
 		arm = {},
 		burning = false,
+		scale = 1,
 		shown = false,
 		movedAt = nil,
 	}
 	for k = 1, Balloon.SEATS do
-		local spot = model:FindFirstChild(`Spot{k}`, true)
+		local spot = model:FindFirstChild(`Spot{k}`)
 		if spot and spot:IsA("BasePart") then
 			local seat = Instance.new("Model")
 			seat.Name = `Seat{k}`
@@ -221,22 +248,47 @@ local function draw(b: number, template: Model): Drawn
 			d.seats[k] = seat
 		end
 	end
+	local flame = model:FindFirstChild("Flame", true)
+	local M = BalloonRig.MOUTH
+	local mouth = Vector3.new(M[1], M[2], M[3])
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
 			quiet(p)
-			table.insert(d.pieces, { part = p, offset = inv * p.CFrame })
+			local offset = inv * p.CFrame
 			if p:GetAttribute("Collide") == true then
 				table.insert(d.solid, p)
 			end
+			local piece = p:GetAttribute("Piece")
+			-- (the bake's Group / Breathe attributes; else the piece's name)
+			local group, breathes =
+				BalloonRig.groupOf(p.Name, piece, p:GetAttribute("Group"), p:GetAttribute("Breathe"))
+			if p == flame then
+				d.flame = p
+				d.flameOffset = offset
+				d.flameSize = p.Size
+				d.flameFoot = offset.Y - p.Size.Y / 2
+			elseif group == "envelope" then
+				table.insert(d.envelope, {
+					part = p,
+					offset = offset,
+					rel = offset.Position - mouth,
+					rot = offset - offset.Position,
+					size = p.Size,
+					breathes = breathes,
+				})
+			else
+				table.insert(d.pieces, { part = p, offset = offset })
+			end
 		end
 	end
-	local flame = model:FindFirstChild("Flame", true)
-	if flame and flame:IsA("BasePart") then
-		d.flame = flame
-		flame.Transparency = 1
-		local glow = flame:FindFirstChildOfClass("PointLight")
+	if d.flame then
+		local f = d.flame :: BasePart
+		f.Transparency = 1
+		local glow = f:FindFirstChildOfClass("PointLight")
 		if glow then
 			glow.Enabled = false
+			glow.Range = BalloonRig.GLOW_RANGE
+			glow.Brightness = 0
 			d.glow = glow
 		end
 	end
@@ -250,9 +302,10 @@ local function draw(b: number, template: Model): Drawn
 	for _, spec in BalloonPeople.figure("pilot", b) do
 		local part = figurePart(spec, pilot)
 		local offset = pilotBase * specFrame(spec)
-		table.insert(d.pieces, { part = part, offset = offset })
+		local piece = { part = part, offset = offset }
+		table.insert(d.pieces, piece)
 		if spec.name == "ArmR" or spec.name == "HandR" then
-			table.insert(d.arm, { part = part, down = offset, up = pilotBase * specFrame(BalloonPeople.armUp(spec)) })
+			table.insert(d.arm, { piece = piece, down = offset, up = pilotBase * specFrame(BalloonPeople.armUp(spec)) })
 		end
 	end
 	-- the burner's whoosh
@@ -477,6 +530,42 @@ local function birds(s: State, t: number, parts: { BasePart }, cframes: { CFrame
 	end
 end
 
+local function frameCF(f: { number }): CFrame
+	return CFrame.new(f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12])
+end
+
+-- The burner of a balloon drawn: the flame's transparency and the light. Returns the flame's state.
+local function burner(d: Drawn, b: number, t: number, near: boolean): any
+	local flame = d.flame
+	local f = BalloonRig.flame(b, t)
+	if flame then
+		local want = if f.on then f.transparency else 1
+		if flame.Transparency ~= want then
+			flame.Transparency = want
+		end
+	end
+	local glow = d.glow
+	if glow then
+		local level = BalloonRig.light(b, t)
+		local on = level > 0.01
+		if glow.Enabled ~= on then
+			glow.Enabled = on
+		end
+		if on and (near or math.abs(glow.Brightness - level * BalloonRig.GLOW_BRIGHTNESS) > 0.5) then
+			glow.Brightness = level * BalloonRig.GLOW_BRIGHTNESS
+		end
+	end
+	return f
+end
+
+-- The flame's frame on the basket's: its foot stays at the jets as its length changes.
+local function flameFrame(d: Drawn, length: number): CFrame
+	local o = d.flameOffset
+	local foot = d.flameFoot
+	local y = foot + (o.Y - foot) * length
+	return CFrame.new(o.X, y, o.Z) * (o - o.Position)
+end
+
 function BalloonView.frame(dt: number)
 	local s = state
 	if s == nil or not s.alive then
@@ -495,24 +584,25 @@ function BalloonView.frame(dt: number)
 	s.t = t
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
-	s.scanAcc += dt
-	if s.scanAcc >= BalloonView.SCAN_PERIOD then
-		s.scanAcc = 0
+	-- (by the ride's clock: a jump of it, or a step back, looks again at once)
+	local scanAt = s.scanAt
+	if scanAt == nil or t - scanAt >= BalloonView.SCAN_PERIOD or t < scanAt then
+		s.scanAt = t
 		scan(s, camPos)
 	end
-	s.promptAcc += dt
-	if s.promptAcc >= BalloonView.PROMPT_PERIOD then
-		s.promptAcc = 0
+	local promptAt = s.promptAt
+	if promptAt == nil or t - promptAt >= BalloonView.PROMPT_PERIOD or t < promptAt then
+		s.promptAt = t
 		prompts(s, t)
 	end
 	local parts, cframes = s.parts, s.cframes
 	table.clear(parts)
 	table.clear(cframes)
-	local poses: { [number]: CFrame } = {}
+	local baskets: { [number]: CFrame } = {}
+	local M = BalloonRig.MOUTH
+	local mouth = Vector3.new(M[1], M[2], M[3])
 	for b, d in s.balloons do
-		local x, y, z, yaw, pitch, roll = Balloon.pose(b, t)
-		local cf = CFrame.new(x, y, z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, roll)
-		poses[b] = cf
+		local x, y, z = Balloon.pose(b, t)
 		local dist = (Vector3.new(x, y, z) - camPos).Magnitude
 		local show = dist <= BalloonView.DRAW_RANGE
 		if show ~= d.shown then
@@ -535,36 +625,60 @@ function BalloonView.frame(dt: number)
 				p.CanCollide = landed
 			end
 		end
+		local near = dist <= BalloonView.NEAR_RANGE
 		local burning = Balloon.burning(b, t)
 		if burning ~= d.burning then
 			d.burning = burning
-			if d.flame then
-				d.flame.Transparency = if burning then BalloonView.FLAME_SHOWN else 1
-			end
-			if d.glow then
-				d.glow.Enabled = burning
-			end
 			for _, a in d.arm do
-				for _, piece in d.pieces do
-					if piece.part == a.part then
-						piece.offset = if burning then a.up else a.down
-					end
-				end
+				a.piece.offset = if burning then a.up else a.down
 			end
 			if burning and d.sound and dist <= BalloonView.SOUND_RANGE then
 				d.sound:Play()
 			end
 			d.movedAt = nil
 		end
-		local due = dist <= BalloonView.NEAR_RANGE
+		local due = near
 			or d.movedAt == nil
 			or t - (d.movedAt :: number) >= BalloonView.FAR_PERIOD
 			or t < (d.movedAt :: number)
+		local f = BalloonRig.frames(b, t)
+		local cfB = frameCF(f.basket)
+		baskets[b] = cfB
+		local fl = burner(d, b, t, near)
 		if due then
 			d.movedAt = t
 			for _, piece in d.pieces do
 				table.insert(parts, piece.part)
-				table.insert(cframes, cf * piece.offset)
+				table.insert(cframes, cfB * piece.offset)
+			end
+			local flame = d.flame
+			if flame then
+				-- (resized from its foot while it burns; at rest when it does not)
+				local length = if fl.on then fl.length else 1
+				if fl.on then
+					local s0 = d.flameSize
+					flame.Size = Vector3.new(s0.X * fl.width, s0.Y * fl.length, s0.Z * fl.width)
+				end
+				table.insert(parts, flame)
+				table.insert(cframes, cfB * flameFrame(d, length))
+			end
+			-- the envelope: breathing (resized about the mouth) only near and in the air, once it has moved enough
+			local want = if d.landed then 1 elseif near then f.sx else d.scale
+			local resize = math.abs(want - d.scale) >= BalloonView.BREATH_STEP or (want == 1 and d.scale ~= 1)
+			if resize then
+				d.scale = want
+			end
+			local sx = d.scale
+			local sy = 1 + (sx - 1) / 2
+			local cfE = frameCF(f.envelope)
+			for _, e in d.envelope do
+				local rel = e.rel
+				local at = mouth + Vector3.new(rel.X * sx, rel.Y * sy, rel.Z * sx)
+				table.insert(parts, e.part)
+				table.insert(cframes, cfE * CFrame.new(at) * e.rot)
+				if resize and e.breathes then
+					e.part.Size = Vector3.new(e.size.X * sx, e.size.Y * sy, e.size.Z * sx)
+				end
 			end
 		end
 	end
@@ -577,7 +691,7 @@ function BalloonView.frame(dt: number)
 	for body, offset in s.riders do
 		local b, k = Balloon.parseRide(body:GetAttribute("Ride"))
 		local root = body.PrimaryPart
-		local cf = b and poses[b]
+		local cf = b and baskets[b]
 		if root and cf and k and body.Parent ~= nil then
 			local p = sockets[k]
 			-- (the socket's frame: its LookVector, a body's front, the way the place faces)
@@ -598,8 +712,8 @@ function BalloonView.start(opts: { [string]: any }?): () -> ()
 		balloons = {},
 		attendants = {},
 		riders = {},
-		scanAcc = BalloonView.SCAN_PERIOD,
-		promptAcc = BalloonView.PROMPT_PERIOD,
+		scanAt = nil,
+		promptAt = nil,
 		parts = {},
 		cframes = {},
 		flight = nil,

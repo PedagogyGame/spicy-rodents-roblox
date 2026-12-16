@@ -49,7 +49,8 @@
 --   seeOut(eye, cframe, size, glass) -> number? (pure: a vehicle part's LocalTransparencyModifier from the eye);
 --   COCKPIT; RIDE; rollOf(cframe) -> radians (pure); upright(cframe) -> CFrame (pure); rollStep(shown, actual, dt) ->
 --   radians (pure); rideEye(root, eyeRel, shown) -> CFrame (pure); riderHide(radius) -> hideAt (pure); RIDER_PAD;
---   RIDER_REACH; followLift(height) -> studs (pure)
+--   RIDER_REACH; followLift(height) -> studs (pure); liftOf(attr, height) -> studs (pure: a model's CameraLift);
+--   zoomOf(minAttr, maxAttr) -> (min, max) (pure: a model's CameraMinZoom / CameraMaxZoom for the outside view)
 -- No side effects on require (services are looked up inside the functions).
 
 local Import = require("../Import")
@@ -180,6 +181,23 @@ function CameraRig.followLift(height: number): number
 	return math.max(0.6, height * 0.6)
 end
 
+-- The focus's height over a followed model's root: its CameraLift attribute when it is a number, else followLift.
+-- Pure.
+function CameraRig.liftOf(attr: any, height: number): number
+	if type(attr) == "number" and attr == attr and attr >= 0 then
+		return attr
+	end
+	return CameraRig.followLift(height)
+end
+
+-- The outside view's zoom limits (vehicleThird): a model's CameraMinZoom / CameraMaxZoom attributes (the balloon:
+-- far enough back to frame all of it), else 8..60. Pure.
+function CameraRig.zoomOf(minAttr: any, maxAttr: any): (number, number)
+	local lo = if type(minAttr) == "number" and minAttr > 0 then minAttr else 8
+	local hi = if type(maxAttr) == "number" and maxAttr >= lo then maxAttr else math.max(60, lo)
+	return lo, hi
+end
+
 function CameraRig.follow(body: Model)
 	unbind()
 	local camera = workspace.CurrentCamera
@@ -201,7 +219,8 @@ function CameraRig.follow(body: Model)
 	local rootPart = root :: BasePart
 	local f = focusPart()
 	local _, size = body:GetBoundingBox()
-	local lift = CameraRig.followLift(size.Y) -- look slightly above the body, not at its feet
+	-- look slightly above the body, not at its feet (a model may say where: attribute CameraLift, the balloon's burner)
+	local lift = CameraRig.liftOf(body:GetAttribute("CameraLift"), size.Y)
 	local pos = rootPart.Position + Vector3.new(0, lift, 0)
 	local last = pos
 	f.CFrame = CFrame.new(pos)
@@ -1200,8 +1219,10 @@ function CameraRig.apply(decision: { mode: string, firstPerson: boolean }, targe
 		if vehicle then
 			setFirstPerson(false)
 			CameraRig.follow(vehicle)
-			player.CameraMinZoomDistance = 8
-			player.CameraMaxZoomDistance = 60
+			local lo, hi =
+				CameraRig.zoomOf(vehicle:GetAttribute("CameraMinZoom"), vehicle:GetAttribute("CameraMaxZoom"))
+			player.CameraMinZoomDistance = lo
+			player.CameraMaxZoomDistance = hi
 			-- the driver's body fades as the engine camera comes in close to it (a wall behind pulls it in), so the
 			-- camera is never inside the driver; read after the engine camera has moved, in the same frame
 			local driver = targets.body
@@ -1218,7 +1239,7 @@ function CameraRig.apply(decision: { mode: string, firstPerson: boolean }, targe
 				local _, vsize = vehicle:GetBoundingBox()
 				local vroot = vehicle.PrimaryPart
 				local focusAt = (if vroot then vroot.Position else cf.Position)
-					+ Vector3.new(0, CameraRig.followLift(vsize.Y), 0)
+					+ Vector3.new(0, CameraRig.liftOf(vehicle:GetAttribute("CameraLift"), vsize.Y), 0)
 				local reach = (cf.Position - focusAt).Magnitude + size.Magnitude / 2
 				local hideAt = CameraRig.riderHide(math.min(reach, CameraRig.RIDER_REACH))
 				local faded = -1

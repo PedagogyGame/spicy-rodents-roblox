@@ -11,13 +11,16 @@
 -- Interface: return function(t) (the spec shape)
 local Balloon = require("@shared/Rides/Balloon")
 local BalloonBirds = require("@shared/Rides/BalloonBirds")
+local BalloonRig = require("@shared/Rides/BalloonRig")
 local BalloonView = require("@client/Rides/BalloonView")
 local AnimationDriver = require("@client/Animation/AnimationDriver")
 local PossessionClient = require("@client/Possession/PossessionClient")
+local CameraRig = require("@client/Camera/CameraRig")
 local FakeEngine = require("@tests/lib/FakeEngine")
 local roblox = require("@lune/roblox")
 
 local CF = roblox.CFrame
+local CFrame = roblox.CFrame
 local V3 = roblox.Vector3
 local EPOCH = 7000
 local DT = 1 / 60
@@ -148,7 +151,10 @@ return function(t)
 			t.truthy(balloonModel(1) ~= nil)
 			t.truthy(BalloonView.balloonModel(1) == balloonModel(1))
 			t.truthy(BalloonView.seatModel(1, 3) ~= nil)
-			t.truthy(BalloonView.seatModel(1, 3):FindFirstChild("EyeSocket", true) ~= nil)
+			t.truthy(BalloonView.seatModel(1, 3):FindFirstChild("Spot3"):FindFirstChild("EyeSocket") ~= nil)
+			-- the outside view frames the whole balloon (Client/Camera/CameraRig reads these)
+			t.eq(balloonModel(1):GetAttribute("CameraLift"), BalloonView.CAMERA.lift)
+			t.truthy(BalloonView.CAMERA.minZoom >= 35)
 			-- the pilot is drawn in the basket and nothing collides
 			t.truthy(balloonModel(1):FindFirstChild("Pilot") ~= nil)
 			for _, d in balloonModel(1):GetDescendants() do
@@ -168,7 +174,7 @@ return function(t)
 			local rig = newRig()
 			local stop = BalloonView.start()
 			local leg = Balloon.legs()[2]
-			local worst = 0
+			local worst, exact = 0, 0
 			local tt = leg.start + 100
 			goTo(rig, tt)
 			while tt < leg.land + 10 do
@@ -180,15 +186,21 @@ return function(t)
 				goTo(rig, tt)
 				t.eq(rig.moves, before + 1)
 				local vt = BalloonView.clock() :: number
+				local basket = BalloonRig.basket(1, vt)
 				for k = 1, Balloon.SEATS do
 					local spot = BalloonView.seatModel(1, k):FindFirstChild(`Spot{k}`)
+					local p = Balloon.sockets().riders[k]
 					local sx, sy, sz = Balloon.seatWorld(1, k, vt)
 					local at = spot.CFrame.Position
-					-- (the sway tips the basket a little: a degree or so at the rim)
+					-- on the rig's basket exactly
+					local rx, ry, rz = BalloonRig.point(basket, p[1], p[2] + 0.1, p[3])
+					exact = math.max(exact, math.abs(at.X - rx), math.abs(at.Y - ry), math.abs(at.Z - rz))
+					-- (the basket swings a degree or so under the mouth: a few tenths of a stud at the floor)
 					worst = math.max(worst, math.abs(at.X - sx), math.abs(at.Y - 0.1 - sy), math.abs(at.Z - sz))
 				end
 			end
-			t.truthy(worst < 0.25)
+			t.truthy(exact < 1e-3)
+			t.truthy(worst < 0.45)
 			stop()
 		end)
 	end)
@@ -213,7 +225,57 @@ return function(t)
 		end)
 	end)
 
-	t.test("riders stand at their places facing the front; a sky lift rider is left alone", function()
+	t.test(
+		"the mechanics: the envelope and the basket on their own frames, the flame from its foot, breathing",
+		function()
+			FakeEngine.with(function()
+				local rig = newRig()
+				local stop = BalloonView.start()
+				local leg = Balloon.legs()[2]
+				-- mid-flight, near: the envelope's part on the envelope's frame (breathing about the mouth), the basket's
+				-- on the basket's
+				local tt = leg.liftOff + leg.flight / 2
+				local x, y, z = Balloon.pose(1, tt)
+				camAt(V3.new(x, y + 10, z + 40))
+				goTo(rig, tt)
+				local vt = BalloonView.clock() :: number
+				local f = BalloonRig.frames(1, vt)
+				local m = balloonModel(1)
+				local basket = m:FindFirstChild("Basket")
+				local bx, by, bz = BalloonRig.point(f.basket, 0, 1.7, 0)
+				t.truthy((basket.CFrame.Position - V3.new(bx, by, bz)).Magnitude < 1e-3)
+				local gore = m:FindFirstChild("Gore1")
+				local M = BalloonRig.MOUTH
+				local ex, ey, ez = BalloonRig.point(f.envelope, 0, M[2] + (22 - M[2]) * f.sy, 0)
+				t.truthy((gore.CFrame.Position - V3.new(ex, ey, ez)).Magnitude < 1e-3)
+				-- it breathes: resized by the rig's scale (to within the step it waits for)
+				t.truthy(math.abs(gore.Size.X / 24 - f.sx) <= BalloonView.BREATH_STEP + 1e-9)
+				t.truthy(math.abs(gore.Size.Y / 26 - f.sy) <= BalloonView.BREATH_STEP + 1e-9)
+				-- the two frames differ (the basket swings late), but by under a degree
+				local look = gore.CFrame.UpVector:Dot(basket.CFrame.UpVector)
+				t.truthy(look > math.cos(math.rad(1)))
+				-- a burst: the flame shown, its foot at the jets whatever its length, the light on
+				local burns = Balloon.burnsOf(leg)
+				local w = burns[3]
+				goTo(rig, leg.liftOff + w[1] + 1)
+				local flame = m:FindFirstChild("Flame")
+				t.truthy(flame.Transparency < 0.5)
+				local vt2 = BalloonView.clock() :: number
+				local fb = BalloonRig.basket(1, vt2)
+				local fx, fy, fz = BalloonRig.point(fb, 0, 10.8 - 1.6, 0)
+				local foot = flame.CFrame * CFrame.new(0, -flame.Size.Y / 2, 0)
+				t.truthy((foot.Position - V3.new(fx, fy, fz)).Magnitude < 1e-3)
+				t.truthy(flame:FindFirstChild("Glow").Enabled)
+				t.truthy(flame:FindFirstChild("Glow").Brightness > 1)
+				-- landed: no breathing, the envelope at rest size
+				goTo(rig, leg.land + 30)
+				t.near(m:FindFirstChild("Gore1").Size.X, 24, 1e-9)
+				stop()
+			end)
+		end
+	)
+
+	t.test("riders stand at their places facing their socket's way; a sky lift rider is left alone", function()
 		FakeEngine.with(function()
 			local rig = newRig()
 			local stop = BalloonView.start()
@@ -234,9 +296,11 @@ return function(t)
 			t.near(at.Z, fz, 0.3)
 			-- its pivot its own standing height over the socket (the bounding box's bottom is 3 under the root)
 			t.near(at.Y - fy, 3, 0.3)
+			-- (the socket's yaw on the balloon's: rider 2 looks out over the side; a LookVector is -Z turned by yaw)
 			local _, _, _, yaw = Balloon.pose(1, vt)
+			local face = yaw + Balloon.sockets().riders[2][4]
 			local look = root.CFrame.LookVector
-			t.truthy(look.X * math.sin(yaw) + look.Z * math.cos(yaw) > 0.99)
+			t.truthy(-look.X * math.sin(face) - look.Z * math.cos(face) > 0.99)
 			t.eq(other.PrimaryPart.CFrame.Position.X, 10)
 			stop()
 		end)
@@ -325,24 +389,21 @@ return function(t)
 			local lp = game:GetService("Players").LocalPlayer
 			local me = person("Me", CF.new(0, 50, 0))
 			rawset(lp, "Character", me)
+			-- (each step more than the smoothed clock's SNAP: the clock jumps and the prompts are looked at again)
 			goTo(rig, 20)
-			goTo(rig, 20 + BalloonView.PROMPT_PERIOD)
 			-- balloon 1 is landed at station 1: on for a stranger
 			t.eq(prompts[1].Enabled, true)
 			prompts[1]:SetAttribute("Full", true)
-			goTo(rig, 21)
-			goTo(rig, 21 + BalloonView.PROMPT_PERIOD)
+			goTo(rig, 22)
 			t.eq(prompts[1].Enabled, false)
 			-- now this player rides it: step off
 			me:SetAttribute("Ride", "balloon1/4")
-			goTo(rig, 22)
-			goTo(rig, 22 + BalloonView.PROMPT_PERIOD)
+			goTo(rig, 24)
 			t.eq(prompts[1].Enabled, true)
 			t.eq(prompts[1].ActionText, BalloonView.STEP_OFF)
 			-- off the balloon again: the words come back
 			me:SetAttribute("Ride", nil)
-			goTo(rig, 23)
-			goTo(rig, 23 + BalloonView.PROMPT_PERIOD)
+			goTo(rig, 26)
 			t.eq(prompts[1].ActionText, "Ride the balloon (1 Spicy Dollar)")
 			stop()
 		end)
@@ -368,5 +429,14 @@ return function(t)
 		)
 		t.truthy(string.find(PossessionClient.rideWords("base"), "bottom", 1, true) ~= nil)
 		t.eq(BalloonView.CLOSE, 3)
+		-- the outside view's focus and zoom (Client/Camera/CameraRig reads the model's attributes)
+		local lo, hi = CameraRig.zoomOf(BalloonView.CAMERA.minZoom, BalloonView.CAMERA.maxZoom)
+		t.eq(lo, BalloonView.CAMERA.minZoom)
+		t.eq(hi, BalloonView.CAMERA.maxZoom)
+		local lo2, hi2 = CameraRig.zoomOf(nil, nil)
+		t.eq(lo2, 8)
+		t.eq(hi2, 60)
+		t.eq(CameraRig.liftOf(BalloonView.CAMERA.lift, 35), BalloonView.CAMERA.lift)
+		t.eq(CameraRig.liftOf(nil, 10), CameraRig.followLift(10))
 	end)
 end

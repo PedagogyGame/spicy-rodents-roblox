@@ -4,7 +4,8 @@
 -- and descent within 2-4 studs/s, continuous velocity, acceleration and jerk bounded, the yaw eased, the sway small
 -- and slow), two balloons half a loop apart (never landed at one station together, never on one leg together, a
 -- minimum separation along the whole loop), the "next balloon" count, the exports for the far scenery's lane
--- (CRUISE_MIN, CRUISE_MAX, groundTrack, legWaypoints), the rider's Ride attribute and the burner's schedule.
+-- (CRUISE_MIN, CRUISE_MAX, groundTrack, legWaypoints), the rider's Ride attribute and the burner's schedule
+-- (its bursts' shape: tests/unit/balloon_rig.spec).
 local Balloon = require("@shared/Rides/Balloon")
 
 local A_MAX = 0.9 -- studs/s^2: the most any leg accelerates (the drift and climb ramps together: about 0.8)
@@ -255,14 +256,17 @@ return function(t)
 		t.eq(Balloon.isBalloonRide(nil), false)
 	end)
 
-	t.test("the burner burns while climbing and now and then at cruise, never landed or descending", function()
+	t.test("the burner burns climbing and now and then at cruise; on the pad only to heat for lift-off", function()
 		for _, leg in Balloon.legs() do
 			local burnsClimbing, burnsCruising = false, false
 			local tt = leg.start
 			while tt < leg.land do
 				local phase = Balloon.phase(1, tt)
 				local on = Balloon.burning(1, tt)
-				if phase == "landed" or phase == "descend" then
+				local tau = tt - leg.liftOff
+				if phase == "landed" and tau < -Balloon.BURN_PRE then
+					t.eq(on, false)
+				elseif phase == "descend" and tau > leg.flight - Balloon.DESCENT_QUIET then
 					t.eq(on, false)
 				elseif phase == "climb" and on then
 					burnsClimbing = true
@@ -273,6 +277,11 @@ return function(t)
 			end
 			t.truthy(burnsClimbing)
 			t.truthy(burnsCruising)
+			-- the bursts are in order and apart (a release before the next attack)
+			local list = Balloon.burnsOf(leg)
+			for i = 2, #list do
+				t.truthy(list[i][1] - list[i - 1][2] >= Balloon.BURN_RELEASE)
+			end
 		end
 	end)
 

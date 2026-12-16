@@ -39,7 +39,8 @@
 --   CONSTANTS above and below; STATIONS; LOOP_ORDER_NOTE
 --   build(stations?) -> Model (specs: a loop over edited stations); use(Model?) (nil: the default loop)
 --   period() -> seconds of one loop; legs() -> { Leg }; legOf(sigma) -> index, Leg; sigmaOf(b, t) -> loop time
---   pose(b, t) -> x, y, z, yaw, pitch, roll; velocity(b, t) -> vx, vy, vz (studs/s, finite differences)
+--   pose(b, t) -> x, y, z, yaw, pitch, roll (pitch, roll: the envelope's sway); velocity(b, t) -> vx, vy, vz (studs/s,
+--   finite differences); airborne(b, t) -> 0..1 (the sway's share: 0 on a pad)
 --   phase(b, t) -> "landed" | "climb" | "cruise" | "descend", leg index
 --   stationAt(b, t) -> station index? (landed there now); landedAt(station, t) -> balloon? (which one is landed)
 --   toLiftOff(b, t) -> seconds? (landed: until it lifts off); toLanding(b, t) -> seconds? (flying: until touchdown)
@@ -54,7 +55,8 @@
 --     from, to, cruiseY, points = { {x, z} } } } (each leg's ground track every TRACK_STEP studs, pad to pad: for the
 --     far scenery's lane to check the view from up there); legWaypoints(i) -> { {x, z} }
 --   clock(serverNow, epoch) -> t; rideTag(b, k) -> "balloon<b>/<k>" (a rider's Ride attribute); parseRide(value) ->
---     (b?, k?); isBalloonRide(value) -> boolean; burning(b, t) -> boolean (the burner's flame: BURN_*)
+--     (b?, k?); isBalloonRide(value) -> boolean; burning(b, t) -> boolean (a burst is on: BURN_*); burnLevel(b, t)
+--     -> 0..1 (eased); burnsOf(leg) -> { { from, to } } (seconds from lift-off)
 
 local Data = require("../Data")
 
@@ -423,6 +425,21 @@ function Balloon.pose(b: number, t: number): (number, number, number, number, nu
 	return x, y, z, yaw, pitch, roll
 end
 
+-- How far balloon b is into its free flight at t, 0..1: 0 on (and just over) a pad, 1 from SWAY_RISE studs over the
+-- nearer pad up (the sway, the breathing and the basket's swing scale with it: Shared/Rides/BalloonRig).
+function Balloon.airborne(b: number, t: number): number
+	local m = M()
+	local sigma = Balloon.sigmaOf(b, t)
+	local _, leg = Balloon.legOf(sigma)
+	local tau = sigma - leg.liftOff
+	if tau <= 0 then
+		return 0
+	end
+	local _, y = flightAt(m, leg, tau)
+	local a, c = m.stations[leg.from], m.stations[leg.to]
+	return smooth01((math.min(y - a.y, y - c.y) - Balloon.SKIDS) / Balloon.SWAY_RISE)
+end
+
 function Balloon.velocity(b: number, t: number): (number, number, number)
 	local h = 0.05
 	local x0, y0, z0 = Balloon.pose(b, t - h)
@@ -668,22 +685,108 @@ function Balloon.isBalloonRide(value: any): boolean
 	return type(value) == "string" and string.sub(value, 1, #Balloon.RIDE_ID) == Balloon.RIDE_ID
 end
 
--- The burner (the flame, its light and the whoosh: Client/Rides/BalloonView): BURN_ON seconds of every BURN_EVERY
--- while the balloon climbs, and one short burn every CRUISE_BURN_EVERY while it cruises (it keeps its height).
+-- The burner (Shared/Rides/BalloonRig: the flame, its light; Client/Rides/BalloonView: the whoosh, the pilot's arm).
+-- It fires in bursts (each leg's `burns`, seconds from lift-off, made by build()): two to heat the envelope in the
+-- last BURN_PRE seconds on the pad, the long one through lift-off, BURN_LIFT_ON of every BURN_LIFT_EVERY for the
+-- first BURN_LIFT seconds of the climb ("more at lift-off"), BURN_ON of every BURN_EVERY for the rest of it, one
+-- CRUISE_BURN_ON burst every CRUISE_BURN_EVERY at cruise (holding height), one DESCENT_BURN_ON burst every
+-- DESCENT_BURN_EVERY coming down (checking the sink) and none in the last DESCENT_QUIET seconds before touchdown.
+-- burnLevel eases each burst in over BURN_ATTACK and out over BURN_RELEASE (no light pops on or off).
+Balloon.BURN_PRE = 8
+Balloon.BURN_LIFT = 20
+Balloon.BURN_LIFT_ON = 4
+Balloon.BURN_LIFT_EVERY = 6
 Balloon.BURN_ON = 2.5
-Balloon.BURN_EVERY = 6
-Balloon.CRUISE_BURN_ON = 1.5
-Balloon.CRUISE_BURN_EVERY = 25
-function Balloon.burning(b: number, t: number): boolean
+Balloon.BURN_EVERY = 7
+Balloon.CRUISE_BURN_ON = 1.8
+Balloon.CRUISE_BURN_EVERY = 20
+Balloon.DESCENT_BURN_ON = 1.2
+Balloon.DESCENT_BURN_EVERY = 25
+Balloon.DESCENT_QUIET = 20
+Balloon.BURN_ATTACK = 0.25
+Balloon.BURN_RELEASE = 0.45
+
+-- A leg's bursts, { { from, to } } in seconds from its lift-off, in order and apart.
+function Balloon.burnsOf(leg: Leg): { { number } }
+	local out: { { number } } = {}
+	local function add(a: number, b: number)
+		table.insert(out, { a, b })
+	end
+	add(-Balloon.BURN_PRE + 0.5, -Balloon.BURN_PRE + 3.5)
+	-- (the last burst on the pad runs on into the climb's first)
+	add(-3, Balloon.BURN_LIFT_ON)
+	local s = Balloon.BURN_LIFT_EVERY
+	while s < Balloon.BURN_LIFT do
+		add(s, s + Balloon.BURN_LIFT_ON)
+		s += Balloon.BURN_LIFT_EVERY
+	end
+	s = math.max(s, Balloon.BURN_LIFT + 2)
+	while s + Balloon.BURN_ON <= leg.climbT do
+		add(s, s + Balloon.BURN_ON)
+		s += Balloon.BURN_EVERY
+	end
+	s = math.max(s, leg.climbT + 6)
+	while s + Balloon.CRUISE_BURN_ON <= leg.descentAt - 4 do
+		add(s, s + Balloon.CRUISE_BURN_ON)
+		s += Balloon.CRUISE_BURN_EVERY
+	end
+	s = leg.descentAt + 10
+	while s + Balloon.DESCENT_BURN_ON <= leg.flight - Balloon.DESCENT_QUIET do
+		add(s, s + Balloon.DESCENT_BURN_ON)
+		s += Balloon.DESCENT_BURN_EVERY
+	end
+	return out
+end
+
+local burnCache: { [Leg]: { { number } } } = setmetatable({}, { __mode = "k" }) :: any
+local function burns(leg: Leg): { { number } }
+	local list = burnCache[leg]
+	if list == nil then
+		list = Balloon.burnsOf(leg)
+		burnCache[leg] = list
+	end
+	return list :: { { number } }
+end
+
+-- The burst balloon b is in at t, or the last one before it: (from, to) seconds from lift-off and tau (t from
+-- lift-off), or nil when no burst has begun on this leg yet.
+local function burstAt(b: number, t: number): (number?, number?, number)
 	local sigma = Balloon.sigmaOf(b, t)
 	local _, leg = Balloon.legOf(sigma)
 	local tau = sigma - leg.liftOff
-	if tau < 0 or tau >= leg.descentAt then
-		return false
-	elseif tau < leg.climbT then
-		return tau % Balloon.BURN_EVERY < Balloon.BURN_ON
+	local list = burns(leg)
+	local found: { number }? = nil
+	for _, w in list do
+		if w[1] <= tau then
+			found = w
+		else
+			break
+		end
 	end
-	return (tau - leg.climbT) % Balloon.CRUISE_BURN_EVERY < Balloon.CRUISE_BURN_ON
+	if found == nil then
+		return nil, nil, tau
+	end
+	return found[1], found[2], tau
+end
+
+function Balloon.burning(b: number, t: number): boolean
+	local a, e, tau = burstAt(b, t)
+	return a ~= nil and tau < (e :: number)
+end
+
+-- The burner's strength 0..1 at t: eased in at the start of a burst and out after its end.
+function Balloon.burnLevel(b: number, t: number): number
+	local a, e, tau = burstAt(b, t)
+	if a == nil then
+		return 0
+	end
+	local up = smooth01((tau - a) / Balloon.BURN_ATTACK)
+	if tau < (e :: number) then
+		return up
+	end
+	-- (how far it had come up when it ended: a burst shorter than the attack)
+	local top = smooth01(((e :: number) - a) / Balloon.BURN_ATTACK)
+	return top * (1 - smooth01((tau - (e :: number)) / Balloon.BURN_RELEASE))
 end
 
 return Balloon

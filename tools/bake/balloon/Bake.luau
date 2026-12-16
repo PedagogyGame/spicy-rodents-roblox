@@ -25,7 +25,9 @@
 --                        envelope in gores of colour, its throat, the ropes, the burner and its flame "Flame"); a
 --                        PointLight "Glow" in the Flame; Attachments Pilot, Burner on Origin; four invisible parts
 --                        Spot1..4 at the rider sockets, each with an EyeSocket at EYE over the floor (the camera's
---                        first-person eye). The template itself collides, queries and touches nothing (the client
+--                        first-person eye). Every part carries Group ("envelope": swayed and breathed about the
+--                        mouth by Shared/Rides/BalloonRig; "basket": the rest) and the envelope's skins Breathe.
+--                        The template itself collides, queries and touches nothing (the client
 --                        makes its copies' Collide parts solid while landed).
 --   BirdTemplate         (Persistent) one bird, +Z forward, attribute Frame (the bird's frame): the art's body,
 --                        wing_l (+X), wing_r or the greybox's Body, Head, Beak, WingL (+X), WingR; each wing has
@@ -36,6 +38,7 @@
 --   TEMPLATE_DEPTH; templateFrame(roblox) -> CFrame (where the templates' frames stand)
 
 local Balloon = require("../../../src/shared/Rides/Balloon")
+local BalloonRig = require("../../../src/shared/Rides/BalloonRig")
 local Height = require("../../../src/shared/World/Height")
 local TerrainExtensions = require("../../../generated/TerrainExtensions")
 
@@ -44,6 +47,7 @@ Height.configure(TerrainExtensions :: any)
 local Bake = {}
 
 Bake.STATION_BUDGET = 30
+
 Bake.EYE = 4.7 -- a standing rider's eye over the basket floor
 Bake.TEMPLATE_DEPTH = 150 -- the templates' frames under North Park's pad
 -- the envelope's gores, alternating round it (a warm red and a cream), the trim and the basket's wicker
@@ -500,11 +504,22 @@ function Bake.balloonTemplate(lib: Lib, parent: any): any
 	assert(flame ~= nil, "balloon bake: the balloon has no flame")
 	flame.Transparency = 1
 	flame.CastShadow = false
+	-- the groups the client draws on their own frames (Shared/Rides/BalloonRig): the envelope's parts sway and
+	-- breathe about the mouth, everything else rides on the basket's
+	for _, d in m:GetChildren() do
+		if d:IsA("BasePart") then
+			local group, breathes = BalloonRig.groupOf(d.Name, d:GetAttribute("Piece"))
+			d:SetAttribute("Group", group)
+			if breathes then
+				d:SetAttribute("Breathe", true)
+			end
+		end
+	end
 	local glow = lib.Instance.new("PointLight")
 	glow.Name = "Glow"
 	glow.Color = rgb(lib, C.flame)
-	glow.Brightness = 3
-	glow.Range = 18
+	glow.Brightness = BalloonRig.GLOW_BRIGHTNESS
+	glow.Range = BalloonRig.GLOW_RANGE
 	glow.Enabled = false
 	glow.Parent = flame
 	-- the sockets
