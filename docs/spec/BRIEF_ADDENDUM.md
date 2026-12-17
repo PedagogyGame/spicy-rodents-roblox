@@ -217,3 +217,14 @@ D48 second amendment (2026-12-15), owner: "Add second balloon" (answering: a sec
 D48 third amendment (2026-12-16), owner verbatim: "be sure that the backdrops art all renders well, looking out from the hot air balloons, and make sure that the view from riding in them is nice, sensible, aesthetic, even just as for the ropes and animation of the balloon mechanics and combustion"
 
 Reading: the far scenery is checked along the balloons' real legs and cruise heights, in every direction a rider can look and at every time of day, not just from fixed points. The rider's own view is composed: what the basket rim, ropes, envelope, burner and pilot frame, at the first-person eye and the outside camera. The balloon's mechanics read as real: cables taut from the basket to the envelope, the envelope's slow breathing and sway, the burner firing in bursts (flame, glow, light, sound) timed to climbs, landings soft with the basket settling.
+
+## D49 (2026-12-17): slower days, morning starts, organic house lights, homebody townsfolk
+
+Owner, verbatim: "I'd like to slow down the days on Spicy Rodent by 29%. Just too fast, too strange seeing the sunset like that and sunrise like that. I want you to do this carefully because we just did a lot of work on the sky. It really looks beautiful. ... I want all the metrics to roll with it and be expanded with it. For any kind of gameplay. I'd also like, anytime a server starts up, typically I'd like for it to start in the morning. But I'd also like to program in 20% random start time. But usually towards the morning. Also, I'd like an extra organicness to when the lights come on in different houses. And I'd like more scattered aspects to the NPCs on the maps. I'd like for them to stay in their houses more and for their walks to be improved. If it's possible, take some NPCs from my files and improve some of those characters. I have a lot of GLBs..."
+
+Decisions:
+- "Slow down by 29%" = the clock runs at 71% of its old speed: REAL_SECONDS_PER_DAY 720 -> 1014 (16.9 min). One constant (Tunables clock.realSecondsPerDay) drives it.
+- The sky's look per clock hour must not change: DayCurve shares and every lighting value keyed to clock hours stay; only real time stretches. D7 preset and the sky goldens are untouched.
+- Everything tied to the day scales by 1014/720 (anything stated per in-game day/hour, or as a fraction of a day). Real-time game rules the owner set in real minutes stay (balloon 5-min dwell, paintball match length, sky lift).
+- Server start: 80% in the morning (07:00-09:30 clock, golden morning into day), 20% uniformly at any hour.
+- GLB characters from the owner's Mac: blocked until the Mac offers a folder to cloud sessions; not part of this pass.
