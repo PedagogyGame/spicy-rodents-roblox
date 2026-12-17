@@ -7,7 +7,7 @@
 -- the body side (anchoring, Humanoid state machine, momentum, PivotTo, Model counts, joints,
 -- health) is the real engine; the player side (Character, SetNetworkOwner to a player) is
 -- recorded by the stub engine because Luau Execution has no players. SetNetworkOwner(nil) and
--- CanSetNetworkOwnership() are called for real at every handoff. Then the 53-slot cap with 54 stubs.
+-- CanSetNetworkOwnership() are called for real at every handoff. Then the 50-slot cap with 51 stubs.
 -- What only OS-1a can show: mid-stride feel at 150 ms lag, no T-pose, camera, Reset menu, bubble.
 -- Interface: run(opts?) -> result table (JSON-able)
 
@@ -254,7 +254,7 @@ function PossessionSuite.run(opts: Opts?): { [string]: any }
 		end
 	end
 
-	-- B4 cap (D52: 53) with one stub more on a fresh service (bodies: the same 9; most joiners wait bodiless)
+	-- B4 cap (D52: 50) with one stub more on a fresh service (bodies: the same 9; most joiners wait bodiless)
 	local cap = Soak.capCheck(roles, possession, function(i: number): any
 		return { UserId = 1000 + i, Name = `Cap{i}`, Character = nil }
 	end, PossessionState.MAX_PLAYERS + 1, PossessionState.MAX_PLAYERS)

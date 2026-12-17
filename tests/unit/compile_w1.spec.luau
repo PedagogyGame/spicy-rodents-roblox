@@ -33,10 +33,10 @@ return function(t)
 	end)
 
 	t.test("population: rev-4 sums (invariants 11 and 20) and the brief's floors", function()
-		local maxPlayers, humanSlots = 53, 40 -- Ladder values since D52 (the data must not state them; 49, 35 before)
-		-- (FRB: 72 standing until the D50 amendment's 10% more, each post rounded up: 82; W3c: 84 until D52's 40 human
-		-- slots needed 2 more townspeople)
-		local expect = { frb = { 82, 35, 31 }, w3c = { 86, 46, 38 } }
+		local maxPlayers, humanSlots = 50, 39 -- Ladder values since D52 (the data must not state them; 49, 35 before)
+		-- (FRB: 72 standing until the D50 amendment's 10% more, each post rounded up: 82; W3c: 84 until D52's 39 human
+		-- slots needed 1 more townsperson)
+		local expect = { frb = { 82, 35, 31 }, w3c = { 85, 46, 38 } }
 		for _, phase in Population.phases do
 			local standing, floor, full = 0, 0, 0
 			for _, p in Population.posts do
@@ -53,8 +53,8 @@ return function(t)
 			t.truthy(standing + Population.reserve[phase] <= Population.hardCap[phase], phase)
 		end
 		t.eq(Population.animals.deer.bodies, 6)
-		t.eq(Population.animals.squirrel.min, 13) -- D52: the brief's 10-14 moved up with the 3 new player squirrels
-		t.eq(Population.animals.squirrel.max, 17)
+		t.eq(Population.animals.squirrel.min, 11) -- D52: the brief's 10-14 moved up with the 1 new player squirrel
+		t.eq(Population.animals.squirrel.max, 15)
 	end)
 
 	t.test("buildings, interiors, lot types, patches and the offroad district", function()

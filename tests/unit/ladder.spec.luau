@@ -1,6 +1,6 @@
 --!strict
 -- Shared/Roles/Ladder, exhaustively (BUILD_PLAN §3.7, §4.4 #4; brief v2 §5, §6, §13a; Addendum B4; D34; D52):
--- the 53 arithmetic, the 54th-arrival turn-away, the idle release, both score formulas and the admin
+-- the 50 arithmetic, the 51st-arrival turn-away, the idle release, both score formulas and the admin
 -- formula, the rank gate, recruitment by seniority, the rodent-death and squirrel-kill rows, every
 -- other rule row, and invariant 20 (no other MaxPlayers/maxPlayers assignment in src/ or project files).
 local fs = require("@lune/fs")
@@ -57,17 +57,17 @@ local function resolve(event: { [string]: any }, ctx: Ladder.Ctx): { Ladder.Tran
 end
 
 return function(t)
-	t.test("the 53 arithmetic (D52): 40 + 10 + 1 + 1 + 1 = maxPlayers; humans include tier 2", function()
-		t.eq(Ladder.total(), 53)
-		t.eq(Ladder.server.maxPlayers, 53)
-		t.eq(Ladder.server.liveServerSize, 53) -- the place's Max Players, raised to 53 by the owner at publish
-		t.eq(Ladder.humanSlots.total, 40)
-		t.eq(Ladder.rungs.squirrel.playerSlots + Ladder.rungs.rodent.playerSlots + Ladder.humanSlots.total, 51) -- §13a "35 of the 43" before D52
+	t.test("the 50 arithmetic (D52): 39 + 8 + 1 + 1 + 1 = maxPlayers; humans include tier 2", function()
+		t.eq(Ladder.total(), 50)
+		t.eq(Ladder.server.maxPlayers, 50)
+		t.eq(Ladder.server.liveServerSize, 50) -- the place's Max Players: the owner keeps Roblox's 50 (D52)
+		t.eq(Ladder.humanSlots.total, 39)
+		t.eq(Ladder.rungs.squirrel.playerSlots + Ladder.rungs.rodent.playerSlots + Ladder.humanSlots.total, 48) -- §13a "35 of the 43" before D52
 		local c = ctxOf({ mk(1, "hospital"), mk(2, "hospital"), mk(3, "police") })
-		t.eq(Ladder.slots("human", c), 37)
+		t.eq(Ladder.slots("human", c), 36)
 		t.eq(Ladder.slots("hospital", c), 5)
 		t.eq(Ladder.slots("police", c), 5)
-		t.eq(Ladder.slots("squirrel", c), 10)
+		t.eq(Ladder.slots("squirrel", c), 8)
 		t.eq(Ladder.slots("rodent", c), 1)
 		t.eq(Ladder.slots("deer", c), 1)
 		t.eq(Ladder.slots("fox", c), 1)
@@ -86,16 +86,16 @@ return function(t)
 		t.eq(Ladder.policeSlots(1e9), 8)
 	end)
 
-	t.test("admit: 53 admitted, the 54th (and later) turned away", function()
-		for n = 0, 52 do
+	t.test("admit: 50 admitted, the 51st (and later) turned away", function()
+		for n = 0, 49 do
 			t.truthy(Ladder.admits(n))
 			local ts = resolve({ kind = "admit", player = n + 1 }, ctxOf({}, { admitted = n }))
 			t.truthy(ts[1].admit)
 		end
-		local ts = resolve({ kind = "admit", player = 54 }, ctxOf({}, { admitted = 53 }))
+		local ts = resolve({ kind = "admit", player = 51 }, ctxOf({}, { admitted = 50 }))
 		t.eq(ts[1].kick, Ladder.FULL_MESSAGE)
 		t.falsy(ts[1].admit)
-		t.falsy(Ladder.admits(53))
+		t.falsy(Ladder.admits(50))
 	end)
 
 	t.test("join and leave rows", function()

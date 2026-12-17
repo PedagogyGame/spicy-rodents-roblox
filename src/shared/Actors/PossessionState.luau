@@ -4,7 +4,7 @@
 -- The ledger is the single truth of "who drives which body": a bijection between driver keys
 -- (Player.UserId; Studio test players are negative, which is fine) and actor ids. Server/Actors/
 -- Possession owns the only ledger; clients read the replicated `DriverUserId` attribute instead.
--- Also the 53-slot admission rule (Addendum B4; D52) as a pure function, so RoleService and the tests
+-- Also the 50-slot admission rule (Addendum B4; D52) as a pure function, so RoleService and the tests
 -- share it. No Instances, no side effects on require (Lune and the engine run it the same way).
 -- Interface: ATTR, NET, HOLD_SECONDS, MAX_PLAYERS, newLedger(), bind, unbind, actorOf, driverOf,
 -- count, check(ledger) -> (ok, errors), admits(admittedCount, max?) -> boolean
@@ -42,7 +42,7 @@ PossessionState.NET = table.freeze({
 
 -- Humans keep the AI's last move direction for up to this long, or until the first input (§1.5 step 5).
 PossessionState.HOLD_SECONDS = 0.75
--- Addendum B4, D52: the server turns any arrival past Ladder.server.maxPlayers (53) away, whatever the place's size.
+-- Addendum B4, D52: the server turns any arrival past Ladder.server.maxPlayers (50, the place's size) away.
 -- Both read Roles/Ladder, the only place the ladder is stated (§3.7; round-1 hand-off).
 PossessionState.MAX_PLAYERS = Ladder.server.maxPlayers
 PossessionState.FULL_MESSAGE = Ladder.FULL_MESSAGE

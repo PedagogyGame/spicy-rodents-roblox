@@ -2,7 +2,7 @@
 -- The D50 amendment (owner, 2026-12-17: "there should be even more npcs in the game, by 10%"): every FRB post's
 -- standing count is the pre-D50 count up 10%, rounded up a post (data/population.json); the floors are the same, the
 -- reserve the same, and the hard cap only as high as the standing bodies and the reserve need; Population.validate
--- still holds the player slots (49 then; 53 since D52) and the brief's floors. On the real town (Server/AI/TownAI with the bake's doors)
+-- still holds the player slots (49 then; 50 since D52) and the brief's floors. On the real town (Server/AI/TownAI with the bake's doors)
 -- the bodies are those counts, every townsperson has a home of their own that is not a player's (owner D49), the
 -- bowling alley has six employees, and the server's work grows with the people: bodies moved a frame and brain ticks
 -- a second up by no more than the people are.

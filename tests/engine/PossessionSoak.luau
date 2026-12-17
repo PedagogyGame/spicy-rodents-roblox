@@ -231,7 +231,7 @@ end
 
 export type CapResult = { ok: boolean, admitted: number, kicked: number, kickedHadBody: boolean, message: string? }
 
--- n arrivals; with the `max` cap (PossessionState.MAX_PLAYERS: 53) the next (and later) are kicked before any body is
+-- n arrivals; with the `max` cap (PossessionState.MAX_PLAYERS: 50) the next (and later) are kicked before any body is
 -- assigned.
 function Soak.capCheck(
 	roles: any,
