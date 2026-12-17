@@ -280,3 +280,9 @@ Owner, verbatim, asked whether to use them in Spicy Rodent: "make the undergroun
 Decisions:
 - Burrow networks at several places around the map (lawns, parks, under tree roots, a pebble garden, the beach dunes), each using the burrow pieces, every style used somewhere; scaled so the squirrel fits with room to turn and the camera works inside (the sewer contract: enclosed tunnel routes). Their own streamed bake; clear of roads, buildings, sewers, ponds, player homes, balloon pads.
 - NPC gophers (AI only, never player-held): a few per burrow network; they idle, chatter and dig near their mouths, scatter when a squirrel or person comes near, always a little faster than a running squirrel, and flee into the burrows. Squirrels can follow them through the burrows. Mild: gophers never hurt anyone.
+
+## D54 (2026-12-17): little streams off the river, better water (design first)
+
+Owner, verbatim: "can you stage a design for a few little streams that move through the map, coming out of the river that is there, and make all water better quality, if you find river glbs on my computer etc please use them"
+- Stage = a design for the owner to see before anything is built: proposed stream routes on the map, how they cross roads and paths, what they look like, and a water-quality plan for every kind of water (river, sea, ponds, pools, fountains, the sewer channels).
+- The owner's Mac still does not offer its folders to cloud sessions; no river GLBs found in the repo.
