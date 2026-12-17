@@ -346,6 +346,10 @@ return function(t)
 			["Minigames/Pool/Hardware.luau"] = 1,
 			["Movement/BodyPin.luau"] = 1,
 			["Rides/SkyLiftService.luau"] = 13,
+			-- (D48: the balloon ride holds its riders the sky lift's way, server-placed on the same thread)
+			["Rides/BalloonService.luau"] = 4,
+			-- (D48: the balloon art swap re-points a balloon or tree Model's PrimaryPart; never a body)
+			["Assets/BalloonArt.luau"] = 2,
 			["Wildlife/YardHazards.luau"] = 4,
 			-- (owner D32: a seated person got up reads their root's height to stand them on the floor; people only sit,
 			-- never a squirrel, and the body is put where the seat says in the same thread)
