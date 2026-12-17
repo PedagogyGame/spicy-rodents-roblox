@@ -483,8 +483,14 @@ return function(t)
 				if Enclosure.mouthAt(spec, route.length, tt) then
 					continue
 				end
-				-- E at the crossing takes a fork (that is a way on, not out): leave the last stretch of an arm
-				if spec.atEnd and (1 - tt) * route.length < Enclosure.C.linkWindow + 0.5 then
+				-- E at a crossing or a chamber takes a fork (that is a way on, not out): leave the stretch by it
+				local byFork = false
+				for _, f in spec.forks or {} do
+					if math.abs(f.t - tt) * route.length < Enclosure.C.linkWindow + 0.5 then
+						byFork = true
+					end
+				end
+				if byFork then
 					continue
 				end
 				stations += 1
