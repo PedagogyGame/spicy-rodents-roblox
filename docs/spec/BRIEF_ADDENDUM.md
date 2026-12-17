@@ -238,3 +238,6 @@ Decisions:
 - Sewer water much quieter: trickle/river loops cut hard (about -12 dB, i.e. a quarter of the current volume or less); drips stay occasional.
 - Above ground (client/Audio.luau is still a stub): a subtle ambience layer by place and clock hour. Neighbourhood: distant lawn mower, dog far off, kids playing, a door, wind chimes, far traffic hum, by day; quieter evening. Nature: birdsong by day (dawn chorus strongest), wind in leaves, crickets and frogs at dusk and night, gulls and waves near the waterfront. Subtle: low volumes, randomised one-shots with long gaps, silent underground and indoors (muffled), no new uploads: Roblox licensed library sounds only.
 - Pay question (raise job pay for the 17-minute day) is still unanswered; untouched.
+
+D50 amendment (2026-12-17), owner verbatim: "there should be even more npcs in the game, by 10%"
+- Every NPC group's standing count up 10% (rounded up), with the hard cap, reserve and per-frame cost checked so player slots and server cost still hold; the D49 homebody routines and scatter apply to the new townspeople too.
