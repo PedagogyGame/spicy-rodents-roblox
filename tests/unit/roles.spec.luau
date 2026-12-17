@@ -1,6 +1,6 @@
 --!strict
 -- Server/Roles/RoleService + RoleLab + Client/RoleLab (BUILD_PLAN §4.4 #4): join and leave under the
--- 49 cap, offers with timeouts, cascades and retries, the promotion chain, the idle release (D34),
+-- 53 cap (D52), offers with timeouts, cascades and retries, the promotion chain, the idle release (D34),
 -- forceRole and the Lab's "Become X", and a 200-step scripted churn holding the slot invariants.
 local Ladder = require("@shared/Roles/Ladder")
 local Log = require("@shared/Util/Log")
@@ -84,23 +84,23 @@ end
 
 return function(t)
 	t.test(
-		"join: 49 possessed as lowest-rank townspeople; the 50th kicked with no body; a leave frees a place",
+		"join: 53 possessed as lowest-rank townspeople; the 54th kicked with no body; a leave frees a place",
 		function()
 			local w = world()
-			for i = 1, 49 do
+			for i = 1, 53 do
 				local _, r = w.join(i)
 				t.eq(r, "possessed")
 				t.eq(w.roles:roleOf({ UserId = i }), "human")
 			end
-			local p50, r50 = w.join(50)
-			t.eq(r50, "kicked")
-			t.eq(p50.kicked, Ladder.FULL_MESSAGE)
-			t.eq(w.roles:member(50), nil)
-			t.eq(w.possession:actorOf(p50), nil)
-			t.eq(w.roles:admittedCount(), 49)
+			local p54, r54 = w.join(54)
+			t.eq(r54, "kicked")
+			t.eq(p54.kicked, Ladder.FULL_MESSAGE)
+			t.eq(w.roles:member(54), nil)
+			t.eq(w.possession:actorOf(p54), nil)
+			t.eq(w.roles:admittedCount(), 53)
 			w.roles:onLeave({ UserId = 3 })
-			t.eq(w.roles:admittedCount(), 48)
-			local _, again = w.join(51)
+			t.eq(w.roles:admittedCount(), 52)
+			local _, again = w.join(55)
 			t.eq(again, "possessed")
 		end
 	)

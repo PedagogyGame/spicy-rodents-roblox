@@ -179,7 +179,7 @@ return function(t)
 		local promo = { "police", "hospital_staff" }
 		for _ = 1, 200 do
 			local r = rnd(10)
-			if (r <= 5 and #held < 49) or #held == 0 then
+			if (r <= 5 and #held < cfg.playerSlots) or #held == 0 then
 				local d = Population.pickBody("townsperson", state, cfg)
 				if d.kind ~= "wait" then
 					Population.apply(state, d)
@@ -214,7 +214,7 @@ return function(t)
 			82 + 6,
 			"82 standing (FRB, D50: 72 + 10% a post, rounded up) + the 6 novelty riders (the motorcyclists ride the traffic's motorcycles)"
 		)
-		t.eq(c.squirrel, 14 + 1, "14 squirrels + the rodent")
+		t.eq(c.squirrel, 17 + 1, "17 squirrels (D52: the float 13-17 for 10 player squirrels) + the rodent")
 		t.eq(c.deer, 6)
 		t.eq(c.fox, 1)
 		local total = 0
@@ -231,7 +231,7 @@ return function(t)
 				t.truthy(world.routes.byId(a.intent.routeId) ~= nil)
 			end
 		end
-		t.eq(onRail, 14, "squirrels run real routes")
+		t.eq(onRail, 17, "squirrels run real routes")
 		-- possession seam: suspend freezes the actor, resume re-enters the AI where the player left it
 		local ped = TownAI.actorsOf(world, function(a)
 			return a.post == "townsperson"

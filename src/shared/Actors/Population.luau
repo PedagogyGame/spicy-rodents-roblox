@@ -5,7 +5,9 @@
 -- Interface (BUILD_PLAN §1.4): pickBody(post, state, config) -> Decision, floorsOk(state, config),
 -- apply(state, decision), release(state, post), validate(config), newState(config), plan(), spikeS5()
 -- Pure data and arithmetic: W1 loads the config from data/cast/population.json (§3.12) and the
--- compiler enforces invariant 11 with the same validate().
+-- compiler enforces invariant 11 with the same validate(). The player slots come from Roles/Ladder (fromData).
+
+local Ladder = require("../Roles/Ladder")
 
 export type Post = {
 	id: string,
@@ -22,7 +24,8 @@ export type Config = {
 	hardCap: number,
 	squirrelFloat: { min: number, max: number },
 	deerBodies: number,
-	playerSlots: number, -- 49 (brief v2 §5); the ladder's arithmetic lives in Roles/Ladder
+	playerSlots: number, -- Ladder.server.maxPlayers (53 since D52; 49 in brief v2 §5); the arithmetic lives in Roles/Ladder
+	squirrelSlots: number, -- Ladder.rungs.squirrel.playerSlots (10 since D52; 7 in brief v2 §5)
 }
 
 export type PostState = { ai: number, player: number }
@@ -234,12 +237,15 @@ function Population.validate(config: Config): (boolean, { string })
 			`hard cap {config.hardCap} - hard-cap floors {capFloors} < {config.playerSlots} player slots`
 		)
 	end
-	if
-		config.squirrelFloat.min < 10
-		or config.squirrelFloat.max > 14
-		or config.squirrelFloat.min > config.squirrelFloat.max
-	then
-		table.insert(errors, "squirrel float must sit inside 10-14 (brief v2 §5)")
+	-- brief v2 §5's float of 10-14 bodies held 7 player squirrels, so 3-7 of the computer's at any time (player squirrels
+	-- count toward the float); D52's 10 player squirrels keep that margin: the float moves with the slots (13-17)
+	local wildLow = config.squirrelFloat.min - config.squirrelSlots
+	local wildHigh = config.squirrelFloat.max - config.squirrelSlots
+	if wildLow < 3 or wildHigh > 7 or config.squirrelFloat.min > config.squirrelFloat.max then
+		table.insert(
+			errors,
+			`squirrel float {config.squirrelFloat.min}-{config.squirrelFloat.max} must leave 3-7 wild squirrels over the {config.squirrelSlots} player slots (brief v2 §5; D52)`
+		)
 	end
 	if config.deerBodies < 5 then
 		table.insert(errors, `deer bodies {config.deerBodies} < 5`)
@@ -265,7 +271,8 @@ function Population.plan(): Config
 		hardCap = 90,
 		squirrelFloat = { min = 10, max = 14 },
 		deerBodies = 6,
-		playerSlots = 49,
+		playerSlots = 49, -- (the rev-3 plan's slots, before D52)
+		squirrelSlots = 7,
 	}
 end
 
@@ -288,6 +295,7 @@ function Population.spikeS5(): Config
 		squirrelFloat = { min = 10, max = 14 },
 		deerBodies = 6,
 		playerSlots = 49,
+		squirrelSlots = 7,
 	}
 end
 
@@ -312,13 +320,15 @@ function Population.fromData(gen: any, phase: string?): Config
 		)
 	end
 	local sq = gen.animals and gen.animals.squirrel or {}
+	local squirrelSlots = Ladder.rungs.squirrel.playerSlots
 	return {
 		posts = posts,
 		reserve = gen.reserve[ph],
 		hardCap = gen.hardCap[ph],
-		squirrelFloat = { min = sq.min or 10, max = sq.max or 14 },
+		squirrelFloat = { min = sq.min or squirrelSlots + 3, max = sq.max or squirrelSlots + 7 },
 		deerBodies = gen.animals and gen.animals.deer and gen.animals.deer.bodies or 6,
-		playerSlots = 49,
+		playerSlots = Ladder.server.maxPlayers,
+		squirrelSlots = squirrelSlots,
 	}
 end
 

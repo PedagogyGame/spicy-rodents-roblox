@@ -5,7 +5,7 @@
 -- owner always matches driver; on leave the AI resumes within 0.2 s"). Pure driver: it only calls
 -- the Possession service, RoleService and the injected AI stepper, so Lune (table bodies) and
 -- the engine (real Models, PlayerLike stubs) run the same sequence for the same seed.
--- Interface: run(opts) -> Result; capCheck(roles, makePlayer, n) -> CapResult
+-- Interface: run(opts) -> Result; capCheck(roles, possession, makePlayer, n, max) -> CapResult
 
 export type PlayerLike = { UserId: number, Name: string, Character: any, kicked: string? }
 
@@ -231,8 +231,15 @@ end
 
 export type CapResult = { ok: boolean, admitted: number, kicked: number, kickedHadBody: boolean, message: string? }
 
--- n arrivals; with the 49 cap the 50th (and later) are kicked before any body is assigned.
-function Soak.capCheck(roles: any, possession: any, makePlayer: (i: number) -> PlayerLike, n: number): CapResult
+-- n arrivals; with the `max` cap (PossessionState.MAX_PLAYERS: 53) the next (and later) are kicked before any body is
+-- assigned.
+function Soak.capCheck(
+	roles: any,
+	possession: any,
+	makePlayer: (i: number) -> PlayerLike,
+	n: number,
+	max: number
+): CapResult
 	local players = {}
 	local kickedHadBody = false
 	local message: string? = nil
@@ -257,8 +264,8 @@ function Soak.capCheck(roles: any, possession: any, makePlayer: (i: number) -> P
 	for _, p in players do
 		roles:onLeave(p)
 	end
-	result.ok = result.admitted == math.min(n, 49)
-		and result.kicked == math.max(0, n - 49)
+	result.ok = result.admitted == math.min(n, max)
+		and result.kicked == math.max(0, n - max)
 		and not kickedHadBody
 		and roles:admittedCount() == 0
 	return result

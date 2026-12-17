@@ -2,12 +2,13 @@
 -- The D50 amendment (owner, 2026-12-17: "there should be even more npcs in the game, by 10%"): every FRB post's
 -- standing count is the pre-D50 count up 10%, rounded up a post (data/population.json); the floors are the same, the
 -- reserve the same, and the hard cap only as high as the standing bodies and the reserve need; Population.validate
--- still holds the 49 player slots and the brief's floors. On the real town (Server/AI/TownAI with the bake's doors)
+-- still holds the player slots (49 then; 53 since D52) and the brief's floors. On the real town (Server/AI/TownAI with the bake's doors)
 -- the bodies are those counts, every townsperson has a home of their own that is not a player's (owner D49), the
 -- bowling alley has six employees, and the server's work grows with the people: bodies moved a frame and brain ticks
 -- a second up by no more than the people are.
 local Data = require("@shared/Data")
 local Population = require("@shared/Actors/Population")
+local Ladder = require("@shared/Roles/Ladder")
 local PlayerHomes = require("@shared/World/PlayerHomes")
 local AlleyStaff = require("@shared/Attractions/AlleyStaff")
 local TownAI = require("@server/AI/TownAI")
@@ -53,7 +54,7 @@ return function(t)
 		t.eq(standing, 82, "32 + 7 + 16 + 4 + 17 + 6")
 		t.eq(pop.reserve.frb, 10)
 		t.eq(pop.hardCap.frb, standing + pop.reserve.frb, "the hard cap is the standing bodies and the reserve")
-		t.truthy(pop.hardCap.frb - full >= 49, "49 players at the full-server floors")
+		t.truthy(pop.hardCap.frb - full >= Ladder.server.maxPlayers, "every player at the full-server floors")
 		local ok, errors = Population.validate(Population.fromData(pop, "frb"))
 		t.truthy(ok, table.concat(errors, "; "))
 		-- (the novelty riders are a named cast, one of each: unchanged)

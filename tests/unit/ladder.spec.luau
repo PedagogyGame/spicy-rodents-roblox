@@ -1,6 +1,6 @@
 --!strict
--- Shared/Roles/Ladder, exhaustively (BUILD_PLAN §3.7, §4.4 #4; brief v2 §5, §6, §13a; Addendum B4; D34):
--- the 49 arithmetic, the 50th-arrival turn-away, the idle release, both score formulas and the admin
+-- Shared/Roles/Ladder, exhaustively (BUILD_PLAN §3.7, §4.4 #4; brief v2 §5, §6, §13a; Addendum B4; D34; D52):
+-- the 53 arithmetic, the 54th-arrival turn-away, the idle release, both score formulas and the admin
 -- formula, the rank gate, recruitment by seniority, the rodent-death and squirrel-kill rows, every
 -- other rule row, and invariant 20 (no other MaxPlayers/maxPlayers assignment in src/ or project files).
 local fs = require("@lune/fs")
@@ -57,19 +57,19 @@ local function resolve(event: { [string]: any }, ctx: Ladder.Ctx): { Ladder.Tran
 end
 
 return function(t)
-	t.test("the 49 arithmetic: 35 + 7 + 1 + 5 + 1 = maxPlayers; humans include tier 2", function()
-		t.eq(Ladder.total(), 49)
-		t.eq(Ladder.server.maxPlayers, 49)
-		t.eq(Ladder.server.liveServerSize, 50)
-		t.eq(Ladder.humanSlots.total, 35)
-		t.eq(Ladder.rungs.squirrel.playerSlots + Ladder.rungs.rodent.playerSlots + Ladder.humanSlots.total, 43) -- §13a "35 of the 43"
+	t.test("the 53 arithmetic (D52): 40 + 10 + 1 + 1 + 1 = maxPlayers; humans include tier 2", function()
+		t.eq(Ladder.total(), 53)
+		t.eq(Ladder.server.maxPlayers, 53)
+		t.eq(Ladder.server.liveServerSize, 53) -- the place's Max Players, raised to 53 by the owner at publish
+		t.eq(Ladder.humanSlots.total, 40)
+		t.eq(Ladder.rungs.squirrel.playerSlots + Ladder.rungs.rodent.playerSlots + Ladder.humanSlots.total, 51) -- §13a "35 of the 43" before D52
 		local c = ctxOf({ mk(1, "hospital"), mk(2, "hospital"), mk(3, "police") })
-		t.eq(Ladder.slots("human", c), 32)
+		t.eq(Ladder.slots("human", c), 37)
 		t.eq(Ladder.slots("hospital", c), 5)
 		t.eq(Ladder.slots("police", c), 5)
-		t.eq(Ladder.slots("squirrel", c), 7)
+		t.eq(Ladder.slots("squirrel", c), 10)
 		t.eq(Ladder.slots("rodent", c), 1)
-		t.eq(Ladder.slots("deer", c), 5)
+		t.eq(Ladder.slots("deer", c), 1)
 		t.eq(Ladder.slots("fox", c), 1)
 		t.fails(function()
 			Ladder.slots("dragon", c)
@@ -86,16 +86,16 @@ return function(t)
 		t.eq(Ladder.policeSlots(1e9), 8)
 	end)
 
-	t.test("admit: 49 admitted, the 50th (and later) turned away", function()
-		for n = 0, 48 do
+	t.test("admit: 53 admitted, the 54th (and later) turned away", function()
+		for n = 0, 52 do
 			t.truthy(Ladder.admits(n))
 			local ts = resolve({ kind = "admit", player = n + 1 }, ctxOf({}, { admitted = n }))
 			t.truthy(ts[1].admit)
 		end
-		local ts = resolve({ kind = "admit", player = 50 }, ctxOf({}, { admitted = 49 }))
+		local ts = resolve({ kind = "admit", player = 54 }, ctxOf({}, { admitted = 53 }))
 		t.eq(ts[1].kick, Ladder.FULL_MESSAGE)
 		t.falsy(ts[1].admit)
-		t.falsy(Ladder.admits(50))
+		t.falsy(Ladder.admits(53))
 	end)
 
 	t.test("join and leave rows", function()
@@ -372,6 +372,9 @@ return function(t)
 		local ts = resolve({ kind = "offer.sideExit", player = "h", to = "deer" }, ctxOf(list))
 		t.eq(ts[1].to, "deer")
 		t.truthy(ts[1].remember)
+		-- D52: one deer slot; a second deer is refused while it is held
+		ts = resolve({ kind = "offer.sideExit", player = "h", to = "deer" }, ctxOf({ human("h", 10), mk("d", "deer") }))
+		t.eq(ts[1].refused, "full")
 		table.insert(list, mk("f", "fox"))
 		ts = resolve({ kind = "offer.sideExit", player = "h", to = "fox" }, ctxOf(list))
 		t.eq(ts[1].refused, "full")
