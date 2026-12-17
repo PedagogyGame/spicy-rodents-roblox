@@ -72,7 +72,9 @@ function Backdrop.run(): { [string]: any }
 	check(has(sea, "Water") and has(sea, "Sand"), "no sea water over a sandy floor at (-60, 2000)")
 	check(has(shore, "Sand"), "no beach sand at the waterline")
 	check(has(band, "Grass"), "no grass in the band beyond the clamp")
-	check(math.abs(workspace.Terrain.WaterTransparency - 0.3) < 1e-3, "water look not set")
+	-- the server's day values (World/WaterLook.DAY, D54); each client blends toward the night look on its own
+	check(math.abs(workspace.Terrain.WaterTransparency - 0.45) < 1e-3, "water look not set")
+	check(math.abs(workspace.Terrain.WaterWaveSpeed - 9) < 1e-3, "water wave speed not the day's")
 
 	-- the baked model ------------------------------------------------------------------------------------
 	local root = workspace:FindFirstChild("Backdrop")

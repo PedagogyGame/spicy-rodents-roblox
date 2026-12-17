@@ -8,26 +8,33 @@
 --     cuts the ridge's end, and the sandy sea floor under Terrain water out to WATER_TO_Z (beyond the shallows
 --     the Persistent ocean plane of Workspace.Backdrop lies just under the water surface and carries on to the
 --     horizon).
--- Also sets the water look (worldgen_districts_art §14.2: WaterColor #315c61, reflectance 0.4, transparency 0.3,
--- wave size 0.1, wave speed 6) and the Rock colour. Called by Server/Boot/Game right after WorldTerrain.write.
--- Interface: write(terrain, opts?) -> { seconds, voxels, columns, rects }
+-- Also sets the water look: the day values of World/WaterLook (D54: colour #2f6667, transparency 0.45, reflectance
+-- 0.45, wave size 0.08, wave speed 9; each client blends toward the night look by the clock hour, Client/World/
+-- WaterView) and the Rock colour. D54 wet sand: the beach's sand within WET_SAND of the sea's surface (from just
+-- under the water to a little above it) is painted Sandstone in the wet sand colour (WET_SAND_COLOR), a darker band
+-- at the waterline that shows through the shallows. Called by Server/Boot/Game right after WorldTerrain.write.
+-- Interface: write(terrain, opts?) -> { seconds, voxels, columns, rects }; WATER; ROCK_COLOR; WET_SAND;
+--   WET_SAND_COLOR; isWetSand(h) -> boolean (pure)
 -- No side effects on require.
 
 local Import = require("./Import")
 local TerrainBake = require("./TerrainBake")
 local Height = Import.shared("World/Height") :: typeof(require("../shared/World/Height"))
 local Backdrop = Import.shared("World/Backdrop") :: typeof(require("../shared/World/Backdrop"))
+local WaterLook = Import.shared("World/WaterLook") :: typeof(require("../shared/World/WaterLook"))
 
 local BackdropTerrain = {}
 
-BackdropTerrain.WATER = table.freeze({
-	color = "315c61",
-	reflectance = 0.4,
-	transparency = 0.3,
-	waveSize = 0.1,
-	waveSpeed = 6,
-})
+BackdropTerrain.WATER = WaterLook.DAY
 BackdropTerrain.ROCK_COLOR = "8c877c"
+-- the wet band of the beach: sand from `below` under the sea's surface to `above` over it (studs)
+BackdropTerrain.WET_SAND = table.freeze({ below = 2.5, above = 0.9 })
+BackdropTerrain.WET_SAND_COLOR = "a8976f" -- the dry sand is #d8c9a3 (WorldTerrain)
+
+function BackdropTerrain.isWetSand(h: number): boolean
+	local sea = Backdrop.SEA_Y
+	return h >= sea - BackdropTerrain.WET_SAND.below and h <= sea + BackdropTerrain.WET_SAND.above
+end
 
 function BackdropTerrain.write(terrain: Terrain, opts: { chunk: number? }?): { [string]: any }
 	local o: { chunk: number? } = opts or {}
@@ -42,6 +49,7 @@ function BackdropTerrain.write(terrain: Terrain, opts: { chunk: number? }?): { [
 		terrain.WaterWaveSize = w.waveSize
 		terrain.WaterWaveSpeed = w.waveSpeed
 		terrain:SetMaterialColor(Enum.Material.Rock, Color3.fromHex(BackdropTerrain.ROCK_COLOR))
+		terrain:SetMaterialColor(Enum.Material.Sandstone, Color3.fromHex(BackdropTerrain.WET_SAND_COLOR))
 	end)
 	local materials: { [string]: Enum.Material } = {
 		Sand = Enum.Material.Sand,
@@ -59,7 +67,11 @@ function BackdropTerrain.write(terrain: Terrain, opts: { chunk: number? }?): { [
 		if x ~= lx or z ~= lz then
 			heightAt(x, z)
 		end
-		return materials[Backdrop.materialFor(x, z, h, lland, lt, ld)] or Enum.Material.Grass
+		local m = Backdrop.materialFor(x, z, h, lland, lt, ld)
+		if m == "Sand" and BackdropTerrain.isWetSand(h) then
+			return Enum.Material.Sandstone
+		end
+		return materials[m] or Enum.Material.Grass
 	end
 	local sea = Backdrop.SEA_Y
 	local function waterTopAt(_x: number, _z: number): number?
