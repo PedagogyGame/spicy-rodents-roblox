@@ -124,7 +124,9 @@ return function(t)
 		-- list. Nothing else moved.
 		-- re-pinned 2026-11-18: the hollow log lot's greybox left the list (it no longer collides)
 		-- re-pinned 2026-11-30: the condominium's lines added (owner D45); without them the hash is as it was
-		t.eq(Bake.fnv(table.concat(lines, "\n")), "10d20f9d6f8dfe13", "massing moved: re-pin only on purpose")
+		-- re-pinned 2026-12-17 (owner D52 flicker): the stone bridge's dark voussoirs stand 0.3 proud of the light ones
+		-- (they were flush) and its spandrels 0.2 behind the arch faces; nothing else moved
+		t.eq(Bake.fnv(table.concat(lines, "\n")), "538505a0e45e4ef2", "massing moved: re-pin only on purpose")
 		-- re-pinned 2026-11-30: the condominium (owner D45) starts with its Floor too
 		t.eq(
 			Bake.fnv(table.concat(firsts, "\n")),
