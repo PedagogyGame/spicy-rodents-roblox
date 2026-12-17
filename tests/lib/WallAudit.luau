@@ -46,6 +46,7 @@ local TownAI = require("@server/AI/TownAI")
 local TrafficService = require("@server/Traffic/TrafficService")
 local InfectionService = require("@server/Infection/InfectionService")
 local CombatService = require("@server/Combat/CombatService")
+local Clock = require("@shared/Time/Clock")
 
 local WallAudit = {}
 
@@ -328,6 +329,11 @@ export type RunOpts = {
 	-- which feints every few seconds while it lingers at a scene
 	chase: boolean?, -- after each bite the two nearest officers chase the rodent (a new "respond" every 0.5 s, 40 s)
 	budgetMs: number?, -- the brain scheduler's think budget per frame (default BUDGET_MS; the game's is 4 ms of os.clock)
+	-- the townsfolk at home (owner D49): the homes' front doors (tests/lib/BakedDoors) and the clock hour the run starts
+	-- at (the game day's pace, Clock.secondsPerDay); a player watches every home's step as well, so everyone walks out
+	-- of their door and home and in through it
+	doors: any?,
+	startHour: number?,
 	soft: boolean?, -- also count steps through trees and props (report.soft) and shoulder clips (report.shoulder:
 	-- the centre line clear but a line SHOULDER to either side hits a wall)
 }
@@ -396,7 +402,14 @@ function WallAudit.run(town: Town, data: any, opts: RunOpts): Report
 	local report = newReport()
 	local dt = opts.dt or 0.2
 	local rng = Rng.new(opts.seed)
-	local world = TownAI.build({ data = data, seed = opts.seed, rail = opts.rail })
+	local world = TownAI.build({ data = data, seed = opts.seed, rail = opts.rail, doors = opts.doors })
+	if opts.doors then
+		local h0, perDay = opts.startHour or 7, Clock.secondsPerDay()
+		TownAI.setClock(world, function()
+			local h = h0 + world.now * 24 / perDay
+			return 9 + math.floor(h / 24), h % 24
+		end)
+	end
 	-- (the scheduler's think budget is wall-clock time: under load other brains are put off and the same seed walks
 	-- differently; a fixed budget makes every run of a seed the same run)
 	local scheduler = world.scheduler :: any
@@ -494,8 +507,14 @@ function WallAudit.run(town: Town, data: any, opts: RunOpts): Report
 	report.shoulder = {}
 	report.shoulderExamples = {}
 	if opts.near then
+		local steps = {}
+		for _, h in world.homes do
+			table.insert(steps, { x = h.stepX, z = h.stepZ })
+		end
 		TownAI.setFocus(world, function()
-			return { { x = rodent.x, z = rodent.z } }
+			local out = table.clone(steps)
+			table.insert(out, { x = rodent.x, z = rodent.z })
+			return out
 		end)
 	end
 	local spots = dropSpots(town, data, world, rng)

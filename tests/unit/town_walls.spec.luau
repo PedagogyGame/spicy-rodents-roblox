@@ -19,6 +19,7 @@ local StaffRounds = require("@shared/Actors/StaffRounds")
 local Nav = require("@server/Actors/Nav")
 local Town = require("@shared/World/Town")
 local WallAudit = require("@tests/lib/WallAudit")
+local BakedDoors = require("@tests/lib/BakedDoors")
 
 -- the runs: seed, simulated minutes, whether a player is near (brains think at 10 Hz there; elsewhere at 1 Hz), and
 -- whether the duel runs round the rodent and the two nearest officers chase it after each bite (WallAudit's combat
@@ -28,6 +29,9 @@ local RUNS = {
 	{ seed = 2, minutes = 8, near = false },
 	-- (seed 4, not 3: since D45/D46 moved the town, seed 3's duels all stand and strike, walking no step)
 	{ seed = 4, minutes = 8, near = true, combat = true, chase = true },
+	-- (owner D49: the townsfolk at home, out through their front doors from 07:00 and home and in through them, a
+	-- player by every home's step: tests/lib/BakedDoors)
+	{ seed = 5, minutes = 6, near = true, living = true },
 }
 
 return function(t)
@@ -46,7 +50,7 @@ return function(t)
 		return town :: WallAudit.Town
 	end
 
-	t.test("the whole town AI for 24 simulated minutes: 0 steps through a wall", function()
+	t.test("the whole town AI for 30 simulated minutes: 0 steps through a wall", function()
 		local tw = baked()
 		local total = {
 			steps = 0,
@@ -66,6 +70,8 @@ return function(t)
 				near = run.near,
 				combat = run.combat,
 				chase = run.chase,
+				doors = if run.living then BakedDoors(data) else nil,
+				startHour = if run.living then 7 else nil,
 			})
 			t.eq(r.crossings, 0, `seed {run.seed}:\n{WallAudit.format(r)}`)
 			total.steps += r.steps
