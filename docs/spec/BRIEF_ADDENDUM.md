@@ -286,3 +286,4 @@ Decisions:
 Owner, verbatim: "can you stage a design for a few little streams that move through the map, coming out of the river that is there, and make all water better quality, if you find river glbs on my computer etc please use them"
 - Stage = a design for the owner to see before anything is built: proposed stream routes on the map, how they cross roads and paths, what they look like, and a water-quality plan for every kind of water (river, sea, ponds, pools, fountains, the sewer channels).
 - The owner's Mac still does not offer its folders to cloud sessions; no river GLBs found in the repo.
+- Owner, 2026-12-17: "Build all four" (streams A-D and the water upgrades from docs/design/d54_streams_and_water.md). Defaults stated to the owner and not objected to: squirrels wade in the shallow streams (the river keeps its back-to-the-bank rule); no option E; C ends at Sycamore Pond; darker, calmer water at night.
