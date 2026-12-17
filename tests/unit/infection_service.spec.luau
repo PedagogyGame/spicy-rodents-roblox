@@ -1160,8 +1160,8 @@ return function(t)
 			)
 			t.truthy(#cut >= 15, `only {#cut} people off the pavements (the test has no teeth)`)
 			t.truthy(
-				walkable >= #cut - 3 - alleyFar,
-				`only {walkable} of {#cut} have a way in (the three beyond the river may not, nor {alleyFar} of the alley's staff)`
+				walkable >= #cut - 4 - alleyFar,
+				`only {walkable} of {#cut} have a way in (the four shop workers furthest east, the galleria's three beyond the river among them, may not, nor {alleyFar} of the alley's staff)`
 			)
 			-- and when they collapse instead: the crew can walk from the nearest road to every person in
 			-- town, round the buildings, but for the few beyond the river (those are taken in out of
@@ -1458,7 +1458,9 @@ return function(t)
 			)
 			t.truthy(sawCrew, "the other call had a crew (or the test has no teeth)")
 			t.truthy(math.sqrt((medic.x - station[1]) ^ 2 + (medic.z - station[2]) ^ 2) < 6, "back at the bay")
-			t.truthy(h.runUntil(600, function(): boolean
+			-- (and the other patient home again: since the D50 amendment's townspeople that is one whose street is a
+			-- walk of some 1,400 studs from the hospital, at a stroll)
+			t.truthy(h.runUntil(900, function(): boolean
 				return next(h.svc:cases()) == nil and next(h.svc.leaving) == nil
 			end))
 			h.step(30)
@@ -2069,7 +2071,7 @@ return function(t)
 	end
 
 	t.test(
-		"everyone runs when bitten: all 43 people with no lane, indoors without leaving the building, outdoors on clear ground",
+		"everyone runs when bitten: all 50 people with no lane, indoors without leaving the building, outdoors on clear ground",
 		function()
 			local h = harness(71, nil, function(params: any)
 				params.immediateChance = 0
@@ -2116,7 +2118,8 @@ return function(t)
 					table.insert(ran, { a = a, x = x0, z = z0, len = len })
 				end
 			end
-			t.eq(n, 43, "shop workers, hospital staff, crews, police, the bowling alley's employees")
+			-- (7 + 16 + 4 + 17 + 6: the D50 amendment's counts)
+			t.eq(n, 50, "shop workers, hospital staff, crews, police, the bowling alley's employees")
 			t.truthy(indoorsN >= 25, `{indoorsN} of them work inside a building (they never ran before)`)
 			h.world.possessed[h.rodent] = nil
 			h.step(1.5)

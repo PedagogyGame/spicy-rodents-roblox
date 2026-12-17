@@ -17,7 +17,10 @@
 --                   house balls on the west aisle's shelves;
 --   front_desk      the snack bar and the lobby: the till, the grill, the fridge, the pass, and out to greet at the
 --                   lobby's welcome spot;
---   games_attendant the games room: the arch, the floor, polishing the cabinets at the front, racking at the back.
+--   games_attendant the games room: the arch, the floor, polishing the cabinets at the front, racking at the back;
+--   shop_assistant  the bowling ball shop and the gift shop (the D50 amendment's sixth): serves at the ball counter,
+--                   takes a ball off the wall, drills at the bench, then along the concourse to the gift shop's
+--                   counter and its souvenir shelves, and back (AlleyLayout.ROUTES ball_shop, concourse, gift_shop).
 -- A player may take over any of them like any other person (Server/Actors/Possession): the body is a town person.
 -- Interface: EMPLOYEES; MECHANIC_LANES; APPROACH_MOP; ACTS; employee(id) -> Employee; shift(place, employee) ->
 --   { WorldStop } (world studs, the loop in order); floorAt(place, x, z) -> y? (the floor under a world point inside
@@ -156,6 +159,34 @@ AlleyStaff.EMPLOYEES = table.freeze({
 			stop(132, 12),
 			stop(122, 2),
 			stop(122, -26),
+		},
+	},
+	{
+		-- (the D50 amendment's sixth: the two shops off the concourse had nobody behind their counters)
+		id = "shop_assistant",
+		title = "Pro shop and gift shop assistant",
+		rooms = { "ball_shop", "concourse", "gift_shop" },
+		stops = {
+			stop(-8, -53, 7, "serve", { 0, 1 }),
+			stop(-23, -58, 5, "fetch", { -1, 0 }),
+			stop(-20, -65, 8, "repair", { 0, -1 }),
+			stop(-23, -58),
+			stop(-8, -53),
+			stop(-13, -53),
+			stop(-13, -44),
+			stop(-12, -36),
+			stop(45, -36),
+			stop(45, -44),
+			stop(45, -55),
+			stop(46, -64, 7, "serve", { 0, 1 }),
+			stop(50, -58, 6, "polish", { 1, 0 }),
+			stop(46, -64),
+			stop(45, -55),
+			stop(45, -44),
+			stop(45, -36),
+			stop(-12, -36),
+			stop(-13, -44),
+			stop(-13, -53),
 		},
 	},
 } :: { Employee })

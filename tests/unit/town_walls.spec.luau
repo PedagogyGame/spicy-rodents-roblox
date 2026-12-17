@@ -27,8 +27,9 @@ local BakedDoors = require("@tests/lib/BakedDoors")
 local RUNS = {
 	{ seed = 1, minutes = 8, near = true },
 	{ seed = 2, minutes = 8, near = false },
-	-- (seed 4, not 3: since D45/D46 moved the town, seed 3's duels all stand and strike, walking no step)
-	{ seed = 4, minutes = 8, near = true, combat = true, chase = true },
+	-- (seed 4, not 3: since D45/D46 moved the town, seed 3's duels all stand and strike, walking no step; seed 7, not 4:
+	-- with the D50 amendment's 10% more people seed 4's duels walk a single step, seeds 5-7 walk 35-50)
+	{ seed = 7, minutes = 8, near = true, combat = true, chase = true },
 	-- (owner D49: the townsfolk at home, out through their front doors from 07:00 and home and in through them, a
 	-- player by every home's step: tests/lib/BakedDoors)
 	{ seed = 5, minutes = 6, near = true, living = true },

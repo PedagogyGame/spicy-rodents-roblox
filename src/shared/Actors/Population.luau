@@ -247,7 +247,9 @@ function Population.validate(config: Config): (boolean, { string })
 	return #errors == 0, errors
 end
 
--- Standing/floor columns of BUILD_PLAN §1.5 (FRB column), hard cap 90 (S19 target).
+-- The rev-3 table of BUILD_PLAN §1.5 (FRB column), hard cap 90 (S19 target): the supply-order specs' worked example
+-- (tests/unit/actors_population). Not what the game runs: that is data/population.json through fromData (since the
+-- Addendum D50 amendment 82 standing in the FRB, hard cap 92; tests/unit/population_d50).
 function Population.plan(): Config
 	return {
 		posts = {

@@ -371,6 +371,13 @@ return function(t)
 		TownAI.setFocus(world, function()
 			return { { x = sq.x, z = sq.z } }
 		end)
+		-- (its first think a few frames from now and as a near brain, wherever the scheduler's stagger put it among the
+		-- town's brains: a brain registered with nobody about thinks first as a far one, puts its crossing off for a while
+		-- and, as the town's shared dice fall, may have run off this tree by then)
+		local entry = world.scheduler.byId[sq.id]
+		entry.nextDue = world.now + 0.05
+		entry.tier = "near"
+		sq.tier = "near"
 		return world, sq, brain, site
 	end
 	local function onRoad(site: any, x: number, z: number): boolean
