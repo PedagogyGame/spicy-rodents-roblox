@@ -16,7 +16,8 @@
 -- Render/MedicalView (red eyes, a patient out of sight); AnimationDriver sits a patient down.
 -- Inside a storm drain World/SewerAmbience gives the look, the lamps and the key hints, and rewords the
 -- controls' refusals (every PossessionClient toast passes through its filter); World/SewerArt draws the
--- owner's modules near the body.
+-- owner's modules near the body. Above ground World/TownAmbience plays the neighbourhood and nature ambience by the
+-- clock hour and the place (owner D50), silent while SewerAmbience has the body in a drain.
 -- The sky lift (Client/Rides/SkyLiftView: the six cabins drawn from the shared clock) and the Lookout's telescope
 -- (Client/Rides/Telescope, entered on the server's "telescope" event) start after the minigames.
 -- The S2 test place runs its own S2Client and this script steps aside there.
@@ -57,6 +58,7 @@ local Sky = require("./World/Sky")
 local Spinners = require("./World/Spinners")
 local CameraRig = require("./Camera/CameraRig")
 local SewerAmbience = require("./World/SewerAmbience")
+local TownAmbience = require("./World/TownAmbience")
 local LoungeMusic = require("./World/LoungeMusic")
 local SeatGetUp = require("./World/SeatGetUp")
 local BranchNookClient = require("./World/BranchNookClient")
@@ -269,6 +271,19 @@ if okSewer then
 	sewer = sewerOrErr
 else
 	warn(`Client: SewerAmbience failed: {sewerOrErr}`)
+end
+-- above ground: the neighbourhood and nature ambience (World/TownAmbience, owner D50): silent in a drain (the
+-- handle above says when the body is in one), in a minigame and in the paintball arena, muffled indoors
+local okTown, townErr = pcall(TownAmbience.start, {
+	current = client.current,
+	underground = if sewer
+		then function(): boolean
+			return (sewer :: SewerAmbience.Handle).space() ~= nil
+		end
+		else nil,
+})
+if not okTown then
+	warn(`Client: TownAmbience failed: {townErr}`)
 end
 -- inside a storm drain: the owner's modules near the body, the parts lining hidden here only (World/SewerArt)
 local okArt, artErr = pcall(SewerArt.start, { current = client.current })
