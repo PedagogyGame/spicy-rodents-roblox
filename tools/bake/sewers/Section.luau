@@ -43,6 +43,7 @@ Section.PALETTE = {
 	iron = { { 50, 52, 54 }, "Metal" },
 	teal = { { 62, 106, 104 }, "Metal" },
 	backing = { { 38, 34, 32 }, "Slate" },
+	silt = { { 54, 56, 44 }, "Ground" }, -- the channel's bed under the water (D54: a dark silt bed)
 }
 
 local function paint(kind: string): ({ number }, string)
@@ -63,7 +64,8 @@ local function floor(kit: Kit.Kit, parent: any, frame: any, z0: number, z1: numb
 		local w = section.walkway[1]
 		kit:box(parent, "Walkway", frame, w, inner, -below, 0, z0, z1, c, m)
 		kit:box(parent, "Walkway", frame, -inner, -w, -below, 0, z0, z1, c, m)
-		kit:box(parent, "ChannelBed", frame, -w, w, -below - 0.1, -0.7, z0, z1, c, m)
+		local sc, sm = paint("silt")
+		kit:box(parent, "ChannelBed", frame, -w, w, -below - 0.1, -0.7, z0, z1, sc, sm)
 		Water.channel(kit, parent, frame, z0, z1, section)
 	else
 		kit:box(parent, "Floor", frame, -inner, inner, -below, 0, z0, z1, c, m)
@@ -228,8 +230,8 @@ function Section.room(kit: Kit.Kit, parent: any, frame: any, out: number, sectio
 		box("Walkway", w, inner, -w, R, -below, 0, "concrete")
 		box("Walkway", -R, -w, w, inner, -below, 0, "concrete")
 		box("Walkway", -inner, -w, inner, R, -below, 0, "concrete")
-		box("ChannelBed", -R, w, -w, w, -below - 0.1, -0.7, "concrete")
-		box("ChannelBed", -w, w, w, R, -below - 0.1, -0.7, "concrete")
+		box("ChannelBed", -R, w, -w, w, -below - 0.1, -0.7, "silt")
+		box("ChannelBed", -w, w, w, R, -below - 0.1, -0.7, "silt")
 		local h = w - 0.02
 		Water.patch(kit, parent, frame, -h, h, -R, h, section)
 		local x0, x1 = if out > 0 then h else -R, if out > 0 then R else -h

@@ -12,9 +12,12 @@
 --   CycleLane   BikeLane.build: the lane, its barrier, its symbols, Quay Street's track
 --   <Zone kind> folders of things: Trees, Lamps, Benches, Bins, Planters, FlowerBeds, BikeRacks, Cafe, Cars,
 --               Signs, Gardens, Hedges, Park (gazebo, playground, picnic tables)
+--   Water       (D54) the galleria's coin fountain, the river's wet bands, the foam at the bridge piers and the flow
+--               flecks: tools/bake/newtown/Water
 -- Interface: build(roblox) -> (Folder, report { parts, budget, counts, dropped }); BUDGET
 
 local BikeLane = require("./BikeLane")
+local Water = require("./Water")
 local Kit = require("../alley/Kit")
 local Plan = require("./Plan")
 
@@ -545,6 +548,10 @@ function Build.build(roblox: any): (any, { [string]: any })
 	-- the cycle lane
 	local lane = BikeLane.build(roblox, root)
 	parts += lane:GetAttribute("Parts")
+
+	-- the water touches (D54)
+	local _, waterParts = Water.build(roblox, root)
+	parts += waterParts
 
 	root:SetAttribute("Parts", parts)
 	root:SetAttribute("PartBudget", Build.BUDGET)

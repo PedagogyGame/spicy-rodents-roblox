@@ -216,7 +216,11 @@ return function(t)
 		end
 		local bad = {}
 		for _, p in all do
-			if not (p:IsDescendantOf(root.Ground) or p:IsDescendantOf(root.CycleLane)) then
+			-- (the water touches meet the town on purpose: the fountain's water is the town's box, the wet bands sit
+			-- into the river walls, the foam round the piers' cutwaters; tests/unit/water_spots.spec holds them)
+			if
+				not (p:IsDescendantOf(root.Ground) or p:IsDescendantOf(root.CycleLane) or p:IsDescendantOf(root.Water))
+			then
 				local a = aabb(p)
 				for _, s in solid do
 					local b = s[1]
