@@ -348,6 +348,8 @@ return function(t)
 			["Rides/SkyLiftService.luau"] = 13,
 			-- (D48: the balloon ride holds its riders the sky lift's way, server-placed on the same thread)
 			["Rides/BalloonService.luau"] = 4,
+			-- (D52: the trolley holds its riders the balloon's way, server-placed on the same thread)
+			["Rides/TramService.luau"] = 4,
 			-- (D48: the balloon art swap re-points a balloon or tree Model's PrimaryPart; never a body)
 			["Assets/BalloonArt.luau"] = 2,
 			["Wildlife/YardHazards.luau"] = 4,
