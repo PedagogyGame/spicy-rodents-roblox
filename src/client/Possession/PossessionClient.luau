@@ -36,6 +36,10 @@
 -- The hot air balloon (owner D48; Server/Rides/BalloonService, Client/Rides/BalloonView) is a ride the same way:
 -- DeviceGranted { device = "ride", kind = "balloon", balloon (= cabin), seat, to, toName }: the camera rides the
 -- place's EyeSocket in the local basket (V: the whole balloon), the HUD counts down (BalloonView.hudFor).
+-- The trolley (owner D52; Server/Rides/TramService, Client/Rides/TramView) too: DeviceGranted { device = "ride", kind =
+-- "trolley", cabin, seat }: the camera rides the place's eye on the trolley as drawn here (V: the whole car), the HUD
+-- names the stop it stands at or the next one, and E (the stop's prompt) or the jump key (TramView.leave) gets off at a
+-- stop; the server says when that is not now.
 
 local Import = require("../Import")
 local PossessionState =
@@ -53,6 +57,7 @@ local MotorLink = require("../Controllers/MotorLink")
 local MotorHealth = require("../Controllers/MotorHealth")
 local SkyLiftView = require("../Rides/SkyLiftView")
 local BalloonView = require("../Rides/BalloonView")
+local TramView = require("../Rides/TramView")
 local Telescope = require("../Rides/Telescope")
 local RideHint = require("../UI/RideHint")
 
@@ -151,6 +156,9 @@ end
 function PossessionClient.rideWords(to: string?, kind: string?): string
 	if kind == "balloon" then
 		return `You are in the balloon: it sets you down at {to or "the next station"}`
+	end
+	if kind == "trolley" then
+		return "You are on the trolley: E or Space at a stop to get off"
 	end
 	return if to == "base"
 		then "You are on the sky lift: you get off at the bottom"
@@ -291,7 +299,10 @@ function PossessionClient.start(opts: Opts): Client
 	-- the ride's HUD: where the cabin is going and the seconds to the platform (Client/Rides/SkyLiftView)
 	local function rideHud()
 		local d = device
-		if hud and d and d.kind == "balloon" then
+		if hud and d and d.kind == "trolley" then
+			local title, hint = TramView.hudFor()
+			hud.set(title, hint)
+		elseif hud and d and d.kind == "balloon" then
 			local t = BalloonView.clock()
 			if t then
 				local title, hint = BalloonView.hudFor(d.cabin or 1, t, d.toIndex)
@@ -324,7 +335,10 @@ function PossessionClient.start(opts: Opts): Client
 		decision = CameraPolicy.modeFor(ctx)
 		local d = device
 		if d and riding then
-			local view = if d.kind == "balloon" then BalloonView else SkyLiftView
+			local view = if d.kind == "balloon"
+				then BalloonView
+				elseif d.kind == "trolley" then TramView
+				else SkyLiftView
 			local target = PossessionClient.rideTarget(decision.mode, d.cabin or 1, d.seat or 1, view) :: Model?
 			d.model = target
 			if target then
@@ -486,7 +500,13 @@ function PossessionClient.start(opts: Opts): Client
 				end
 				fpToggle = true
 				applyCamera()
-				toast(if balloon then BalloonView.BOARD_LINE else SkyLiftView.BOARD_LINE, 4)
+				toast(
+					if balloon
+						then BalloonView.BOARD_LINE
+						elseif info.kind == "trolley" then TramView.BOARD_LINE
+						else SkyLiftView.BOARD_LINE,
+					4
+				)
 				if rideConn then
 					rideConn:Disconnect()
 				end
@@ -599,6 +619,15 @@ function PossessionClient.start(opts: Opts): Client
 		local onFoot = payloadNow ~= nil and payloadNow.species == "human"
 		if Telescope.active() and (name == "E" or name == "Q" or name == "ButtonY" or name == "ButtonB") then
 			return -- the telescope's own keys (Client/Rides/Telescope steps back)
+		end
+		if
+			(name == "Space" or name == "ButtonA")
+			and device
+			and device.device == "ride"
+			and device.kind == "trolley"
+		then
+			TramView.leave() -- (off at a stop; the server says when it is not one)
+			return
 		end
 		if (name == "E" or name == "ButtonY") and device and device.device == "ride" then
 			if not player:GetAttribute("PromptVisible") then

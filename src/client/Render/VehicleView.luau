@@ -3,7 +3,7 @@
 -- Ghost AI vehicles from the pose stream (BUILD_PLAN §1.4, §1.6 VehiclePoses, D9; W1 #9 hand-off):
 -- ReplicatedStorage.Net.VehiclePoses (an UnreliableRemoteEvent carrying 13-byte records) goes through
 -- Traffic/PoseStream's receiver (decode, the server's stamp placed on the local clock, the Traffic/Ghost
--- snapshot buffer), and every RenderStepped Ghost.render places the placeholder cars
+-- snapshot buffer), and every frame (a render step at BIND_PRIORITY) Ghost.render places the placeholder cars
 -- (Traffic/VehiclePuppet at the true logical box, seated on World/RoadSurface) Ghost.DELAY behind the newest snapshot with one
 -- BulkMoveTo. All the arithmetic between a packet and a CFrame lives in those two shared modules, which
 -- the headless replay (tools/sim) runs as well; this file only wires them to the engine. The kinds come once from the PlayNet folder's
@@ -27,6 +27,10 @@ local Data = Import.shared("Data") :: typeof(require("../../shared/Data"))
 local TownView = require("./TownView")
 
 local VehicleView = {}
+
+VehicleView.BIND = "VehicleView"
+-- the ghosts are moved in the render step before the trolley's riders (Rides/TramView, Camera - 2) and the camera
+VehicleView.BIND_PRIORITY = 197 -- Enum.RenderPriority.Camera.Value (200) - 3
 
 local folderRef: Folder? = nil
 
@@ -100,20 +104,20 @@ function VehicleView.start(opts: { cars: any? }?): () -> ()
 		return body
 	end
 	local warned = false
-	table.insert(
-		conns,
-		RunService.RenderStepped:Connect(function(dt: number)
-			local good, err = pcall(function()
-				local at = receiver:at(workspace:GetServerTimeNow(), dt)
-				Ghost.render(receiver.buffer, at, folder, kinds, ground, models, cars, bodyBox())
-			end)
-			if not good and not warned then
-				warned = true
-				warn(`VehicleView: render failed: {err}`)
-			end
+	-- (a render step of its own, before the trolley's riders are put on their seats, Client/Rides/TramView, and before
+	-- the camera that may ride in it: Camera - 1)
+	RunService:BindToRenderStep(VehicleView.BIND, VehicleView.BIND_PRIORITY, function(dt: number)
+		local good, err = pcall(function()
+			local at = receiver:at(workspace:GetServerTimeNow(), dt)
+			Ghost.render(receiver.buffer, at, folder, kinds, ground, models, cars, bodyBox())
 		end)
-	)
+		if not good and not warned then
+			warned = true
+			warn(`VehicleView: render failed: {err}`)
+		end
+	end)
 	return function()
+		RunService:UnbindFromRenderStep(VehicleView.BIND)
 		for _, c in conns do
 			c:Disconnect()
 		end
