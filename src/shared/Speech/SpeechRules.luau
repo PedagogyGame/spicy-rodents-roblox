@@ -21,7 +21,8 @@
 -- for it (opts.need lines: an opener asks room for its answer). Built with `clock`, every request is timed on it, not
 -- on the caller's `now` (the services keep different clocks).
 -- The server replicates a line as two attributes on the body, Say then SayAt (server time); the
--- client (Client/UI/SpeechBubbles) reads Say when SayAt changes and shows it for `remaining` seconds.
+-- client (Client/UI/SpeechBubbles) reads Say when SayAt changes and shows it for `remaining` seconds, and
+-- Client/World/TownVoices speaks it aloud (Speech/Voices, owner D51).
 -- Interface: ATTR { Say, SayAt }; CHANCE; OWNER_SHARE; defaults() -> Params (from Config/Tunables);
 --   new(params?, town?) -> State (town: { area: AreaPace.Params?, clock: (() -> number)? });
 --   request(state, now, actorId, situation, rand, opts?) -> string?;
