@@ -512,16 +512,16 @@
       "id": "west_meadow",
       "name": "Westfield Meadow",
       "site": "lawn",
-      "where": "the open meadow west of the Estates and south of the Westside houses; clear of the parcels and the hill road",
-      "floorY": -1.2,
+      "where": "the open meadow east of the sky lift's approach path, below the hill trail; clear of the lift's towers and lanes, the trail and the parcels",
+      "floorY": -0.3,
       "gophers": 2,
       "pieces": [
         {
           "id": "y",
           "module": "YJunction",
           "at": [
-            -830,
-            -1110
+            -700,
+            -1100
           ],
           "yaw": 90
         },
@@ -545,7 +545,7 @@
         },
         {
           "id": "north_r1",
-          "module": "Ramp45",
+          "module": "Ramp30",
           "on": [
             "y",
             2
@@ -554,9 +554,18 @@
         },
         {
           "id": "north_r2",
-          "module": "Ramp45",
+          "module": "Ramp35",
           "on": [
             "north_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "north_r3",
+          "module": "Ramp35",
+          "on": [
+            "north_r2",
             1
           ],
           "socket": 2
@@ -565,7 +574,7 @@
           "id": "north",
           "module": "MeadowMound",
           "on": [
-            "north_r2",
+            "north_r3",
             1
           ],
           "socket": 1,
@@ -582,7 +591,7 @@
         },
         {
           "id": "south_r1",
-          "module": "Ramp45",
+          "module": "Ramp40",
           "on": [
             "c1",
             1
@@ -606,7 +615,7 @@
             1
           ],
           "socket": 1,
-          "name": "the mound by the hill"
+          "name": "the mound below the trail"
         }
       ]
     }
