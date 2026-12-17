@@ -19,6 +19,8 @@
 -- owner's modules near the body. Above ground World/TownAmbience plays the neighbourhood and nature ambience by the
 -- clock hour and the place (owner D50), silent while SewerAmbience has the body in a drain; World/TownVoices speaks
 -- each townsperson's line aloud from their body (owner D51, Roblox's text-to-speech).
+-- In a gopher burrow (D53) World/BurrowAmbience gives the warm look, the glows and the soft echo, World/BurrowArt
+-- draws the owner's mounds and pieces, and World/GopherView draws the gophers from the server's legs.
 -- The sky lift (Client/Rides/SkyLiftView: the six cabins drawn from the shared clock) and the Lookout's telescope
 -- (Client/Rides/Telescope, entered on the server's "telescope" event) start after the minigames.
 -- The S2 test place runs its own S2Client and this script steps aside there.
@@ -66,6 +68,9 @@ local SeatGetUp = require("./World/SeatGetUp")
 local BranchNookClient = require("./World/BranchNookClient")
 local BranchNookView = require("./World/BranchNookView")
 local SewerArt = require("./World/SewerArt")
+local BurrowArt = require("./World/BurrowArt")
+local BurrowAmbience = require("./World/BurrowAmbience")
+local GopherView = require("./World/GopherView")
 local FarTown = require("./Render/FarTown")
 local SkyLiftView = require("./Rides/SkyLiftView")
 local BalloonView = require("./Rides/BalloonView")
@@ -274,13 +279,22 @@ if okSewer then
 else
 	warn(`Client: SewerAmbience failed: {sewerOrErr}`)
 end
--- above ground: the neighbourhood and nature ambience (World/TownAmbience, owner D50): silent in a drain (the
--- handle above says when the body is in one), in a minigame and in the paintball arena, muffled indoors
+-- inside a gopher burrow: the warm grade, the glows, the soft echo, the earth overhead (World/BurrowAmbience, D53)
+local burrow: BurrowAmbience.Handle? = nil
+local okBurrow, burrowOrErr = pcall(BurrowAmbience.start, { current = client.current, toast = menu.toast })
+if okBurrow then
+	burrow = burrowOrErr
+else
+	warn(`Client: BurrowAmbience failed: {burrowOrErr}`)
+end
+-- above ground: the neighbourhood and nature ambience (World/TownAmbience, owner D50): silent in a drain or a burrow
+-- (the handles above say when the body is in one), in a minigame and in the paintball arena, muffled indoors
 local okTown, townErr = pcall(TownAmbience.start, {
 	current = client.current,
-	underground = if sewer
+	underground = if sewer or burrow
 		then function(): boolean
-			return (sewer :: SewerAmbience.Handle).space() ~= nil
+			return (sewer ~= nil and (sewer :: SewerAmbience.Handle).space() ~= nil)
+				or (burrow ~= nil and (burrow :: BurrowAmbience.Handle).space() ~= nil)
 		end
 		else nil,
 })
@@ -297,6 +311,16 @@ end
 local okArt, artErr = pcall(SewerArt.start, { current = client.current })
 if not okArt then
 	warn(`Client: SewerArt failed: {artErr}`)
+end
+-- the gopher burrows: the owner's mounds on the lawns and his tunnels and rooms near the body (World/BurrowArt), and
+-- the gophers themselves, drawn from the server's legs (World/GopherView; D53)
+local okBArt, bArtErr = pcall(BurrowArt.start, { current = client.current })
+if not okBArt then
+	warn(`Client: BurrowArt failed: {bArtErr}`)
+end
+local okGV, gvErr = pcall(GopherView.start, {})
+if not okGV then
+	warn(`Client: GopherView failed: {gvErr}`)
 end
 -- inside THE GILDED ACORN: the jazz, here only (World/LoungeMusic; silent until the library ids are filled in)
 local okJazz, jazzErr = pcall(LoungeMusic.start, { current = client.current })
