@@ -49,7 +49,7 @@ function Lamps.build(
 		{ visual = true, transparency = 1, shadow = false, attrs = { Space = pipe.space } }
 	)
 	for i, a in list do
-		local cool = pipe.section == "dry" and i % 2 == 0
+		local cool = (a.section or pipe.section) == "dry" and i % 2 == 0
 		local at = kit:attach(holder, "Lamp", CF.new(a.x, a.y, a.z))
 		at:SetAttribute("Space", pipe.space)
 		at:SetAttribute("Kind", "lamp")

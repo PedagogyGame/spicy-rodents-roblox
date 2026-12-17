@@ -1,8 +1,8 @@
 --!strict
 -- tools/bake/sewers/Water: the water in the storm drains (mild: clear grey-green, a trickle; brief v2 decision 24).
 -- Static parts: the client lane (S3) scrolls nothing on them yet. Never collides, never queried.
--- Interface: channel(kit, parent, frame, z0, z1, section); sump(kit, parent, frame, half, top); fall(kit, parent,
---   frame, x, y0, y1, z, width); Water.COLOUR
+-- Interface: channel(kit, parent, frame, z0, z1, section); patch(kit, parent, frame, x0, x1, z0, z1, section);
+--   sump(kit, parent, frame, half, top); fall(kit, parent, frame, x, y0, y1, z, width); Water.COLOUR
 
 local Kit = require("./Kit")
 
@@ -20,6 +20,24 @@ function Water.channel(kit: Kit.Kit, parent: any, frame: any, z0: number, z1: nu
 	local top = section.water
 	local half = section.walkway[1] - 0.02
 	return kit:box(parent, "Water", frame, -half, half, top - 0.1, top, z0, z1, Water.COLOUR, Water.MATERIAL, OPTS)
+end
+
+-- a patch of the channel's water (frame-local x0..x1, z0..z1: a bend room's corner)
+function Water.patch(
+	kit: Kit.Kit,
+	parent: any,
+	frame: any,
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number,
+	section: any
+): any?
+	if section.water == nil then
+		return nil
+	end
+	local top = section.water
+	return kit:box(parent, "Water", frame, x0, x1, top - 0.1, top, z0, z1, Water.COLOUR, Water.MATERIAL, OPTS)
 end
 
 -- the still water in the junction's sump, under its grate

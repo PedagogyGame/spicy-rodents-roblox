@@ -40,6 +40,13 @@ Mouth.APRONS = {
 	-- the lawn, wholly: 4 studs clear of the alley's forecourt carve (tools/bake/attractions: down to 14.9 from z -340.2)
 	["P3.S"] = { 1303.2, 1308.8, -336.2, -331.2 },
 	["P3.N"] = { 1347.2, 1352.8, 32.39, 39.47 }, -- along the verge only: the boulevard and the kerb bound it
+	-- the old town network's lawn grates (D50): the whole column's frame, APRON round it
+	["P4.PARK"] = true,
+	["P4.PLAY"] = true,
+	["P4.STREAM"] = true,
+	["P4.LAWN"] = true,
+	["P4.GARDEN"] = true,
+	["P4.CORNER"] = true,
 }
 Mouth.OVERHANG = 0.3 -- studs past a carve column's edge where a quay's cover frame lies on the paving slab
 Mouth.THICK = 0.3

@@ -136,11 +136,11 @@
         { "id": "P4.J3", "name": "the gardens chamber", "centre": [445, 427.5], "at": [443.4, 427.5], "walkway": -10.6, "note": "under the x = 445 / z = 427.5 crossing: the trunk back, the stub on, the gardens drain and the stop-sign drain" }
       ],
       "routes": [
-        { "id": 9331, "name": "storm drain 4, the culvert from the treehouse chamber to the old town chamber", "from": "P4.J1", "to": "P4.J2", "side": "left", "section": "dry", "via": [[-432, 427.5, -10.6], [-332, 427.5, -7.0], [-260, 427.5, -3.0], [-170, 427.5, -3.0], [-66, 427.5, -6.8], [-18, 427.5, -10.6]] },
-        { "id": 9332, "name": "storm drain 4, the culvert from the old town chamber to the gardens chamber", "from": "P4.J2", "to": "P4.J3", "side": "left", "section": "dry", "via": [[18, 427.5, -10.6], [120, 427.5, -10.6], [200, 427.5, -12.6], [310, 427.5, -12.6], [390, 427.5, -10.6]] },
-        { "id": 9333, "name": "storm drain 4, the park drain by the bench", "from": "P4.J1", "to": "P4.PARK", "side": "left", "wTo": 1.0, "via": [[-448.4, 445.5, -10.6], [-448.4, 560, -3.0], [-448.4, 640, 1.0]] },
+        { "id": 9331, "name": "storm drain 4, the culvert from the treehouse chamber to the old town chamber", "from": "P4.J1", "to": "P4.J2", "side": "left", "section": "dry", "via": [[-432, 427.5, -10.6], [-324, 427.5, -7.0], [-264, 427.5, -3.0], [-168, 427.5, -3.0], [-72, 427.5, -6.8], [-24, 427.5, -10.6]] },
+        { "id": 9332, "name": "storm drain 4, the culvert from the old town chamber to the gardens chamber", "from": "P4.J2", "to": "P4.J3", "side": "left", "section": "dry", "via": [[18, 427.5, -10.6], [126, 427.5, -10.6], [198, 427.5, -12.6], [306, 427.5, -12.6], [390, 427.5, -10.6]] },
+        { "id": 9333, "name": "storm drain 4, the park drain by the bench", "from": "P4.J1", "to": "P4.PARK", "side": "left", "wTo": 1.0, "via": [[-448.4, 445.5, -10.6], [-448.4, 565.5, -3.0], [-448.4, 649.5, 1.0]] },
         { "id": 9334, "name": "storm drain 4, the stream drain", "from": "P4.J1", "to": "P4.STREAM", "side": "right", "via": [[-448.4, 265, -10.6]] },
-        { "id": 9335, "name": "storm drain 4, the park drain by the playground", "from": "P4.J2", "to": "P4.PLAY", "side": "right", "wTo": 0.6, "via": [[-1.6, 445.5, -10.6], [-1.6, 560, -3.0], [-1.6, 650, 0.6]] },
+        { "id": 9335, "name": "storm drain 4, the park drain by the playground", "from": "P4.J2", "to": "P4.PLAY", "side": "right", "wTo": 0.6, "via": [[-1.6, 445.5, -10.6], [-1.6, 565.5, -3.0], [-1.6, 649.5, 0.6]] },
         { "id": 9336, "name": "storm drain 4, the trampoline drain", "from": "P4.J2", "to": "P4.LAWN", "side": "left", "via": [[-1.6, 300, -10.6]] },
         { "id": 9337, "name": "storm drain 4, the gardens drain", "from": "P4.J3", "to": "P4.GARDEN", "side": "right", "via": [[443.4, 660, -10.6]] },
         { "id": 9338, "name": "storm drain 4, the stop-sign drain", "from": "P4.J3", "to": "P4.CORNER", "side": "left", "via": [[443.4, 285, -10.6]] },

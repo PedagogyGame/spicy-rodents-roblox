@@ -176,6 +176,7 @@ export type Chamber = {
 	ports: { Port },
 	crossing: Vec3,
 	lid: Vec2,
+	network: boolean, -- a network junction (data `junctions`): drawn in parts, no lid on the street, no stand
 }
 export type Anchor = {
 	kind: string,
@@ -767,6 +768,7 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 				ports = ports,
 				crossing = { x = c.x, y = c.y, z = c.z },
 				lid = { x = r4(centre.x), z = r4(centre.z) },
+				network = false,
 			}
 			pipe.chamber = chamber.id
 			table.insert(pipe.chambers, chamber.id)
@@ -863,6 +865,7 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 				ports = ports,
 				crossing = { x = j.at[1], y = j.walkway, z = j.at[2] },
 				lid = { x = cx, z = cz },
+				network = true,
 			}
 			if pipe.chamber == nil then
 				pipe.chamber = chamber.id
@@ -1195,6 +1198,11 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 				assert(
 					math.abs(bend.ux * bend.vx + bend.uz * bend.vz) < 1e-3,
 					`SewerLayout: route {pass.route} bends sharply but not at a right angle at ({bend.x}, {bend.z})`
+				)
+				local before, after = pass.points[bend.index - 1], pass.points[bend.index + 1]
+				assert(
+					before.y == bend.y and after.y == bend.y,
+					`SewerLayout: route {pass.route} turns its right angle on a grade at ({bend.x}, {bend.z})`
 				)
 				local hw = section.outerHalf + margin
 				local n = math.ceil(2 * hw / C.sampleStep)

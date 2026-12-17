@@ -18,6 +18,13 @@
 --        notes: at least a stud of Part backing round an interior, so no outdoor light leaks in): side walls, floor
 --        slab and (roof = true) Section.roof
 --   roof(kit, parent, frame, z0, z1, section)            the backing's slab over the vault, a stud thick
+--   room(kit, parent, frame, out, section)   a right-angle bend's square room (SewerLayout.bends), its frame on the
+--        axis' corner at walkway height along the way in: the floor (the brick channel turning the corner between
+--        its walkways), the two walls the passage does not go through and the 0.32 pier of the inner corner, a flat
+--        roof as a shaft's box has, the headers where the two arched runs meet it, its backing; `out` is +1 when the
+--        way out is the frame's +X (a left turn), -1 a right turn
+--   cap(kit, parent, frame, section)         a dead end's bricked-up wall across the passage at the frame's z = 0
+--        (the frame along the run), its backing behind
 -- Colours and materials: Section.PALETTE.
 
 local Kit = require("./Kit")
@@ -191,6 +198,76 @@ function Section.roof(kit: Kit.Kit, parent: any, frame: any, z0: number, z1: num
 	local c, m = paint("backing")
 	local outer = section.outerHalf
 	kit:box(parent, "Backing", frame, -outer, outer, section.crown, Section.TOP, z0, z1, c, m)
+end
+
+function Section.room(kit: Kit.Kit, parent: any, frame: any, out: number, section: any)
+	local R, inner, below = section.outerHalf, section.innerHalf, section.below
+	local CF = kit.roblox.CFrame
+	-- (u along the way in, v along the way out) -> the frame's (x, z)
+	local function box(
+		name: string,
+		u0: number,
+		u1: number,
+		v0: number,
+		v1: number,
+		y0: number,
+		y1: number,
+		kind: string
+	)
+		local x0, x1 = out * v0, out * v1
+		if x0 > x1 then
+			x0, x1 = x1, x0
+		end
+		local c, m = paint(kind)
+		kit:box(parent, name, frame, x0, x1, y0, y1, u0, u1, c, m)
+	end
+	local wallKind = if section.kind == "dry" then "dry" else "brick"
+	if section.water ~= nil then
+		local w = section.walkway[1]
+		box("Walkway", -R, inner, -inner, -w, -below, 0, "concrete")
+		box("Walkway", w, inner, -w, R, -below, 0, "concrete")
+		box("Walkway", -R, -w, w, inner, -below, 0, "concrete")
+		box("Walkway", -inner, -w, inner, R, -below, 0, "concrete")
+		box("ChannelBed", -R, w, -w, w, -below - 0.1, -0.7, "concrete")
+		box("ChannelBed", -w, w, w, R, -below - 0.1, -0.7, "concrete")
+		local h = w - 0.02
+		Water.patch(kit, parent, frame, -h, h, -R, h, section)
+		local x0, x1 = if out > 0 then h else -R, if out > 0 then R else -h
+		Water.patch(kit, parent, frame, x0, x1, -h, h, section)
+	else
+		box("Floor", -R, inner, -inner, inner, -below, 0, "concrete")
+		box("Floor", -inner, inner, inner, R, -below, 0, "concrete")
+	end
+	local top = Section.ROOF + 0.25
+	box("Wall", inner, R, -R, R, -below, top, wallKind)
+	box("Wall", -R, inner, -R, -inner, -below, top, wallKind)
+	box("Wall", -R, -inner, inner, R, -below, top, wallKind)
+	box("Roof", -R, R, -R, R, Section.ROOF, Section.TOP, wallKind)
+	-- the headers: on the way in's run just before the room, on the way out's just after it
+	Section.header(kit, parent, frame, -R - 0.3, -R, section)
+	local outFrame = frame
+		* CF.fromMatrix(
+			kit.roblox.Vector3.new(0, 0, 0),
+			kit.roblox.Vector3.new(0, 0, -out),
+			kit.roblox.Vector3.new(0, 1, 0),
+			kit.roblox.Vector3.new(out, 0, 0)
+		)
+	Section.header(kit, parent, outFrame, R, R + 0.3, section)
+	-- the backing round the two walls, under the floor and behind the inner corner
+	local bottom = -below - 1.0
+	box("Backing", R, R + 1, -R - 1, R, bottom, Section.TOP, "backing")
+	box("Backing", -R, R, -R - 1, -R, bottom, Section.TOP, "backing")
+	box("Backing", -R, R, -R, R, bottom, -below - 0.1, "backing")
+	box("Backing", -R - 1, -R, R, R + 1, bottom, Section.TOP, "backing")
+end
+
+function Section.cap(kit: Kit.Kit, parent: any, frame: any, section: any)
+	local c, m = wallPaint(section)
+	local outer = section.outerHalf
+	local bottom = -section.below - 1.0
+	kit:box(parent, "EndWall", frame, -outer, outer, -section.below, Section.TOP, 0, 0.32, c, m)
+	local bc, bm = paint("backing")
+	kit:box(parent, "Backing", frame, -outer - 1, outer + 1, bottom, Section.TOP, 0.32, 1.32, bc, bm)
 end
 
 return Section
