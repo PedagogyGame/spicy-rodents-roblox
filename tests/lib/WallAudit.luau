@@ -5,7 +5,8 @@
 -- the engine stops one at a wall, so every leg must already go round.
 --   load(files?) -> Town         the solids of the baked town: build/Town.rbxm, the bowling alley and the TV
 --                                 station (build/Attractions.rbxm) and the built expansions (the corner store, Bowl
---                                 Lane, the lounge, the Neighbourhood Shop, the sky lift and the Lookout); a file not
+--                                 Lane, the lounge, the Neighbourhood Shop, the sky lift and the Lookout; D54: the
+--                                 streams' end walls, headwalls and crossings); a file not
 --                                 baked is listed in `missing`
 --   wall(part) -> boolean         a colliding part that is a wall to a walker: not a tree (its trunk and limbs), not
 --                                 a small prop (a post, a hydrant: under PROP across both ways)
@@ -58,6 +59,7 @@ WallAudit.FILES = {
 	"build/Expansion_LoungeClassic.rbxm",
 	"build/Expansion_NeighbourhoodShop.rbxm",
 	"build/Expansion_F4.rbxm",
+	"build/Expansion_Streams.rbxm", -- (D54: the river's end walls, the culverts' headwalls, the crossings)
 }
 WallAudit.HEIGHTS = { 2.0, 3.8 } -- studs over the feet (a townsperson is 5.2 tall, the hip 2.5)
 WallAudit.PROP = 3 -- studs: no wider than this both ways is a prop (a telephone pole, a post, a sign), not a wall
