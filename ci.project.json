@@ -89,7 +89,8 @@
         "F4": { "$path": { "optional": "build/Expansion_F4.rbxm" } },
         "NeighbourhoodShop": { "$path": { "optional": "build/Expansion_NeighbourhoodShop.rbxm" } },
         "LoungeClassic": { "$path": { "optional": "build/Expansion_LoungeClassic.rbxm" } },
-        "Balloon": { "$path": { "optional": "build/Expansion_Balloon.rbxm" } }
+        "Balloon": { "$path": { "optional": "build/Expansion_Balloon.rbxm" } },
+        "NewTown": { "$path": { "optional": "build/Expansion_NewTown.rbxm" } }
       }
     },
 
