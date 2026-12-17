@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "spicy-rodents/burrows",
+  "title": "The gopher burrows (data/burrows.json; BRIEF_ADDENDUM D53). STUDS, world space, y up. Compiled through Shared/World/BurrowLayout.build (its header is the interface) with the owner's pieces from data/art/burrow_modules.json.",
+  "type": "object",
+  "required": ["src", "units", "scale", "routeIds", "networks"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "src": { "type": "string" },
+    "units": { "const": "studs" },
+    "scale": { "type": "number", "exclusiveMinimum": 0, "description": "studs a metre of the owner's kit (the export's; data/art/burrow_modules.json says the same)" },
+    "routeIds": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } },
+    "note": { "type": "string" },
+    "networks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "site", "floorY", "gophers", "pieces"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "name": { "type": "string" },
+          "site": { "enum": ["lawn", "park", "roots", "pebbles", "dunes"] },
+          "where": { "type": "string", "description": "what is around it, and what it keeps clear of" },
+          "floorY": { "type": "number", "description": "the level the deep pieces (and the first piece) lie on" },
+          "gophers": { "type": "integer", "minimum": 2, "maximum": 4 },
+          "pieces": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["id", "module"],
+              "additionalProperties": false,
+              "description": "The first piece stands at `at` [x, z] on floorY (plus dy), turned `yaw` degrees; every later one joins its socket `socket` (1-based, default 1) to socket on[2] of the piece on[1], facing it.",
+              "properties": {
+                "id": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+                "module": { "enum": ["Straight", "Curve", "YJunction", "RootWiggle", "CozyNest", "Pantry", "Hangout", "MeadowMound", "RootsideEntrance", "PebbleGardenEntrance", "SandDuneExit", "Ramp30", "Ramp35", "Ramp40", "Ramp45"] },
+                "at": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+                "yaw": { "type": "number" },
+                "dy": { "type": "number" },
+                "on": { "type": "array", "minItems": 2, "maxItems": 2, "items": [{ "type": "string" }, { "type": "integer", "minimum": 1 }] },
+                "socket": { "type": "integer", "minimum": 1 },
+                "name": { "type": "string", "description": "an entrance's name (the words on screen)" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

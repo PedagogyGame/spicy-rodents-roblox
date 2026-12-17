@@ -100,6 +100,7 @@
 local Import = require("../Import")
 local Data = Import.shared("Data") :: typeof(require("../../shared/Data"))
 local Height = Import.shared("World/Height") :: typeof(require("../../shared/World/Height"))
+local BurrowLayout = Import.shared("World/BurrowLayout") :: typeof(require("../../shared/World/BurrowLayout"))
 local LightingPreset = Import.shared("World/LightingPreset") :: typeof(require("../../shared/World/LightingPreset"))
 local PlayRules = Import.shared("Combat/PlayRules") :: typeof(require("../../shared/Combat/PlayRules"))
 local CombatRules = Import.shared("Combat/CombatRules") :: typeof(require("../../shared/Combat/CombatRules"))
@@ -127,6 +128,8 @@ local AttractionService = require("../Attractions/AttractionService")
 local InfectionService = require("../Infection/InfectionService")
 local CombatService = require("../Combat/CombatService")
 local SewerService = require("../World/SewerService")
+local BurrowService = require("../World/BurrowService")
+local GopherService = require("../Wildlife/GopherService")
 local HollowService = require("../Foraging/HollowService")
 local BranchStash = require("../Foraging/BranchStash")
 local IdleService = require("../Players/IdleService")
@@ -850,6 +853,37 @@ function Game.start(opts: Opts?): any
 		sewers = nil
 		warn(`[SpicyRodents] the storm drains did not start (the pipes run, nobody loses the rodent there): {errW}`)
 	end
+	-- the gopher burrows (World/BurrowService, D53): the humps and the carve (after the terrain write above), cover;
+	-- and their gophers (Wildlife/GopherService): computer-only, drawn by the clients (Client/World/GopherView)
+	local burrows: any = nil
+	local gophers: any = nil
+	local burrowsBaked = workspace:FindFirstChild("Burrows") ~= nil
+	if BurrowLayout.default() ~= nil then
+		if not burrowsBaked then
+			warn(
+				"[SpicyRodents] Workspace.Burrows missing (run lune run tools/bake/burrows.luau and rebuild): no burrows"
+					.. " carved, but their routes are still in the data: do not publish this place"
+			)
+		end
+		local okB, errB = pcall(function()
+			burrows = BurrowService.start({
+				world = world,
+				carve = o.terrain ~= false and burrowsBaked,
+				cover = burrowsBaked,
+			})
+		end)
+		if not okB then
+			burrows = nil
+			warn(`[SpicyRodents] the burrows did not start (their runs still work): {errB}`)
+		end
+		local okG, errG = pcall(function()
+			gophers = GopherService.start({ world = world, heartbeat = o.heartbeat ~= false })
+		end)
+		if not okG then
+			gophers = nil
+			warn(`[SpicyRodents] the gophers did not start: {errG}`)
+		end
+	end
 	-- the hollow trees and the fallen log (Foraging/HollowService): their insides built (World/HollowShell), the cover,
 	-- the nut meter and the claim shown on each tree; a failure leaves the routes running and nobody hidden in them
 	-- where the server holds a player's squirrel (the validator's invariants D and E: never the root its client moves,
@@ -1046,6 +1080,29 @@ function Game.start(opts: Opts?): any
 				warn(`[SpicyRodents] sewer module {module} did not load (its drains stay in plain parts): {why}`)
 			end
 			print(`[SpicyRodents] sewer modules loaded: {table.concat(loaded, ", ")}`)
+		end)
+	end
+	-- the owner's burrow pieces and gopher rig, once each (Client/World/BurrowArt, Client/World/GopherView); one that
+	-- does not load leaves its burrows in the bake's plain parts and the gophers as stand-ins
+	if burrowsBaked then
+		local store = ReplicatedStorage:FindFirstChild("BurrowArt")
+		if store == nil then
+			local f = Instance.new("Folder")
+			f.Name = "BurrowArt"
+			f.Parent = ReplicatedStorage
+			store = f
+		end
+		task.spawn(function()
+			local okA, loaded, failed =
+				pcall(BurrowService.loadArt, workspace:FindFirstChild("Burrows") :: Instance, store)
+			if not okA then
+				warn(`[SpicyRodents] the burrow pieces did not load (the burrows stay in plain parts): {loaded}`)
+				return
+			end
+			for module, why in failed do
+				warn(`[SpicyRodents] burrow piece {module} did not load: {why}`)
+			end
+			print(`[SpicyRodents] burrow pieces loaded: {table.concat(loaded, ", ")}`)
 		end)
 	end
 
@@ -3286,6 +3343,12 @@ function Game.start(opts: Opts?): any
 			end
 			if sewers then
 				sewers:stop()
+			end
+			if gophers then
+				gophers:stop()
+			end
+			if burrows then
+				burrows:stop()
 			end
 			if hollows then
 				hollows:stop()

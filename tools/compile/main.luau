@@ -27,6 +27,7 @@ local Sewers = require("./lib/Sewers")
 local HollowTrees = require("./lib/HollowTrees")
 local TreeShapes = require("./lib/TreeShapes")
 local LampPosts = require("./lib/LampPosts")
+local Burrows = require("./lib/Burrows")
 local BranchNooks = require("./lib/BranchNooks")
 local SharedTreeShapes = require("../../src/shared/World/TreeShapes")
 local SharedData = require("../../src/shared/Data")
@@ -566,6 +567,27 @@ local function compile(o: Opts, outDir: string, writeReport: boolean)
 	})
 	if lampPostsModule then
 		table.insert(w1.modules, lampPostsModule)
+	end
+	-- data/burrows.json: the D53 gopher burrows (Shared/World/BurrowLayout) and their enclosed runs
+	local burrowOtherIds = table.clone(lampOtherIds)
+	for _, r in (if lampPostsModule then lampPostsModule.value.routes else {}) :: { any } do
+		burrowOtherIds[r.id] = true
+	end
+	local burrowsModule = Burrows.compile({
+		repo = repo,
+		routeIds = routeIds,
+		otherIds = burrowOtherIds,
+		terrainExtensions = terrainExtensions,
+		invariant = invariant,
+		compare = compare,
+		schemaError = function(path: string, errs: { Schema.Error })
+			errorsTotal += #errs
+			filesValidated += 1
+			stdio.ewrite("compile: schema errors in " .. path .. "\n" .. Schema.formatErrors(path, errs) .. "\n")
+		end,
+	})
+	if burrowsModule then
+		table.insert(w1.modules, burrowsModule)
 	end
 	-- the D34 branch nooks, stashes, hangouts and spurs (Shared/World/BranchNooks) on every climbable tree, over every
 	-- route and canopy fork compiled so far: the harvest's and each module's `routes` / `forks` (keep this the last step
