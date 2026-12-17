@@ -228,3 +228,13 @@ Decisions:
 - Everything tied to the day scales by 1014/720 (anything stated per in-game day/hour, or as a fraction of a day). Real-time game rules the owner set in real minutes stay (balloon 5-min dwell, paintball match length, sky lift).
 - Server start: 80% in the morning (07:00-09:30 clock, golden morning into day), 20% uniformly at any hour.
 - GLB characters from the owner's Mac: blocked until the Mac offers a folder to cloud sessions; not part of this pass.
+
+## D50 (2026-12-17): bigger sewers, quieter sewer water, town and nature ambience
+
+Owner, verbatim: "spicy rodents sewers need work, they should be more extensive and should have much quieter water sound, above ground sound should have neighborhood sounds, and sutble ambient nature sounds"
+
+Decisions:
+- Sewers: extend the D8 storm-drain system (data/sewers.json, SewerLayout, SewerService, SewerAmbience) into a larger connected network under more of the town, more street mouths, junction chambers; same look and contract. Mind the town's 27,000-part limit: new sewer geometry goes in its own streamed bake/folder if the town bake has no room.
+- Sewer water much quieter: trickle/river loops cut hard (about -12 dB, i.e. a quarter of the current volume or less); drips stay occasional.
+- Above ground (client/Audio.luau is still a stub): a subtle ambience layer by place and clock hour. Neighbourhood: distant lawn mower, dog far off, kids playing, a door, wind chimes, far traffic hum, by day; quieter evening. Nature: birdsong by day (dawn chorus strongest), wind in leaves, crickets and frogs at dusk and night, gulls and waves near the waterfront. Subtle: low volumes, randomised one-shots with long gaps, silent underground and indoors (muffled), no new uploads: Roblox licensed library sounds only.
+- Pay question (raise job pay for the 17-minute day) is still unanswered; untouched.
