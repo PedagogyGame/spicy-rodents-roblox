@@ -25,6 +25,7 @@ local MinigameSounds = require("@client/Minigames/MinigameSounds")
 local NutMeter = require("@client/UI/NutMeter")
 local AirTrick = require("@shared/Movement/AirTrick")
 local Beacons = require("@client/Render/Beacons")
+local Ambience = require("@shared/Audio/Ambience")
 
 local UPLOAD_PLAN = 12 -- uploads planned at most (40 a month working, at least 50 kept for the owner's other games)
 
@@ -71,6 +72,7 @@ return function(t)
 			["Client/UI/NutMeter PICK_SOUND"] = { ["Nuts.Pick"] = NutMeter.PICK_SOUND.id },
 			["Shared/Movement/AirTrick SOUNDS"] = AirTrick.SOUNDS,
 			["Client/Render/Beacons SOUNDS"] = Beacons.SOUNDS,
+			["Shared/Audio/Ambience CUES (the town and nature ambience)"] = Ambience.idTable(),
 		}
 	end
 
