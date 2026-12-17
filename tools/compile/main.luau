@@ -24,6 +24,7 @@ local BalloonArt = require("./lib/BalloonArt")
 local ShopArt = require("./lib/ShopArt")
 local Expansion = require("./lib/Expansion")
 local Sewers = require("./lib/Sewers")
+local StreamsCompile = require("./lib/Streams")
 local HollowTrees = require("./lib/HollowTrees")
 local TreeShapes = require("./lib/TreeShapes")
 local LampPosts = require("./lib/LampPosts")
@@ -438,6 +439,29 @@ local function compile(o: Opts, outDir: string, writeReport: boolean)
 		end,
 		warnings = warnings,
 	})
+	-- data/streams.json: the little streams off the river (D54), carried on the terrain extensions so that
+	-- World/Height.configure(TerrainExtensions) carves them wherever the ground is configured (every later step too)
+	for _, m in w1.modules do
+		if m.name == "TerrainExtensions" then
+			local streams = StreamsCompile.compile({
+				repo = repo,
+				terrainExtensions = m.value,
+				invariant = invariant,
+				compare = compare,
+				schemaError = function(path: string, errs: { Schema.Error })
+					errorsTotal += #errs
+					filesValidated += 1
+					stdio.ewrite(
+						"compile: schema errors in " .. path .. "\n" .. Schema.formatErrors(path, errs) .. "\n"
+					)
+				end,
+			})
+			if streams then
+				m.value.streams = streams
+				table.insert(m.header, "streams: STUDS, world space (data/streams.json; Shared/World/Streams).")
+			end
+		end
+	end
 	-- data/attractions.json: buildings baked on their own (Workspace.Attractions) and their routes
 	local attractionsModule = Attractions.compile({
 		repo = repo,

@@ -262,7 +262,12 @@ function Backdrop.sample(x: number, z: number): (number, number, number, number)
 	local d, px, pz = Backdrop.outside(x, z)
 	local m, prof, t = coast(x, z)
 	if m >= 1 then
-		return prof, prof, t, d -- open water: the profile alone (most of the north strip)
+		-- open water: the profile alone (most of the north strip), with a stream's mouth cut into it (D54)
+		if d <= 0 then
+			local h = Height.streamCut(x, z, prof)
+			return h, prof, t, d
+		end
+		return prof, prof, t, d
 	end
 	local land: number
 	if d <= 0 then
@@ -277,7 +282,12 @@ function Backdrop.sample(x: number, z: number): (number, number, number, number)
 			land = math.max(e + (mh + 2 - e) * s, mh + 1)
 		end
 	end
-	return land + (prof - land) * m, land, t, d
+	local h = land + (prof - land) * m
+	if d <= 0 and m > 0 then
+		-- (the coast blends the land toward the beach's profile: a stream's bed and banks are cut again after it, D54)
+		h = Height.streamCut(x, z, h)
+	end
+	return h, land, t, d
 end
 
 function Backdrop.groundAt(x: number, z: number): number
