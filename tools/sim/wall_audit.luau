@@ -1,5 +1,5 @@
 --!strict
--- tools/sim/wall_audit: the long run of tests/lib/WallAudit (tests/unit/town_walls.spec runs 24 simulated minutes of
+-- tools/sim/wall_audit: the long run of tests/lib/WallAudit (tests/unit/town_walls.spec runs 30 simulated minutes of
 -- it in CI): the whole town AI on the baked town, with a player biting, police calls and bodies left anywhere, every
 -- step of every computer-run body tested against the town's walls; then the yard dogs by day and at night. Prints
 -- each run's report (each crossing with the brain and the leg that moved the body, its last steps, and the order's

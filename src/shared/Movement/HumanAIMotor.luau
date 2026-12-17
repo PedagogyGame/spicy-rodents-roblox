@@ -11,12 +11,13 @@
 --   * a step aside on a lane (round a post, back onto the lane's line) is walked as a shallow diagonal (laneSide: no
 --     steeper than LANE_SLOPE, eased in and out, the pace along the ground unchanged), where the v5.4 lane lock slid
 --     the body sideways at up to 8 x the offset a second while it faced straight on;
---   * the body faces where it is going (the diagonal included), so the torso leads.
+--   * the body faces where it is going (the diagonal included), so the torso leads;
+--   * a walk that means to stop at its end (intent.arrive) slows into it over its last ARRIVE studs.
 --   The path between the points of a walk is unchanged (straight legs: World/WalkWay keeps them off the walls).
 --   Wildlife keep the v5.4 steps.
 -- Interface: step(actor, dt, ctx), railPose(route, s) -> x, y, z, serialize(actor), deserialize(actor, snap);
 --   easeTurn(yaw, rate, desired, cap, dt) -> yaw, rate (pure); laneSide(side, err, pace, dt) -> studs/s (pure);
---   TURN_GAIN, TURN_ACCEL, LANE_GAIN, LANE_SLOPE, LANE_ACCEL
+--   TURN_GAIN, TURN_ACCEL, LANE_GAIN, LANE_SLOPE, LANE_ACCEL, ARRIVE, ARRIVE_MIN
 -- Pure; studs; yaw is the HTML yaw (0 faces +Z). No side effects on require.
 
 -- Structural types (the server's Brains/Common.Actor and Ctx satisfy them).
@@ -34,6 +35,7 @@ export type Intent = {
 	s: number,
 	dir: number,
 	railEnd: boolean,
+	arrive: boolean?,
 }
 export type Actor = {
 	x: number,
@@ -122,6 +124,10 @@ HumanAIMotor.TURN_ACCEL = 10 -- 1/s: the yaw rate changes by at most this x the 
 HumanAIMotor.LANE_GAIN = 3 -- 1/s: the last of a step aside dies away at this rate
 HumanAIMotor.LANE_SLOPE = 0.4 -- a step aside is walked no steeper than this to the lane (about 22 degrees)
 HumanAIMotor.LANE_ACCEL = 2 -- 1/s: the sideways pace changes by at most this x the walking pace a second
+-- a walk that means to stop at its end (intent.arrive, owner D49 "gentle start/stop"): within ARRIVE studs of it the
+-- pace aimed for falls in proportion, to no less than ARRIVE_MIN of it, and to nothing once there
+HumanAIMotor.ARRIVE = 2.5
+HumanAIMotor.ARRIVE_MIN = 0.3
 
 -- easeTurn(yaw, rate, desired, cap, dt): one frame of a person's turn toward `desired`, `rate` the yaw rate it has
 -- now (rad/s, signed): at most `cap`, never more than TURN_GAIN x the angle left (so it arrives without passing),
@@ -219,7 +225,15 @@ function HumanAIMotor.step(actor: Actor, dt: number, ctx: Ctx)
 	elseif mode == "walk" then
 		local dx, dz = intent.tx - actor.x, intent.tz - actor.z
 		local axis, coord = intent.laneAxis, intent.laneCoord
-		actor.speed = damp(actor.speed, intent.speed, intent.damp, dt)
+		local want = intent.speed
+		if intent.arrive and person(actor) then
+			local left = if coord and axis == "x"
+				then math.abs(dx)
+				elseif coord and axis == "z" then math.abs(dz)
+				else math.sqrt(dx * dx + dz * dz)
+			want = if left < 0.05 then 0 else want * math.clamp(left / HumanAIMotor.ARRIVE, HumanAIMotor.ARRIVE_MIN, 1)
+		end
+		actor.speed = damp(actor.speed, want, intent.damp, dt)
 		if person(actor) and coord and (axis == "x" or axis == "z") then
 			-- along a lane: straight along its line, any step aside (round a post, back onto the line) a shallow
 			-- diagonal at the same pace over the ground; the body faces where it goes

@@ -7,7 +7,8 @@
 --     bands) in a local Model under Workspace.FarTown, shown while the lot itself is streamed out (as the
 --     Skyline's massing box was; that box is hidden here with LocalTransparencyModifier, so Render/TownView's
 --     own switch no longer shows it);
---   * at night (Lighting's StreetLamps, Render/TownLights' hysteresis) the lit window bands glow warm (Neon);
+--   * the lit window bands glow warm (Neon) while the building's lights are on: its own evening on the game clock
+--     (Shared/World/HouseLights, owner D49; dark while its resident is out), as Render/TownLights lights the rooms;
 --   * a warm dot of fixed size on screen (a BillboardGui) on every street-lamp head farther than DOT_NEAR from
 --     the camera, at night only: a lamp head is a stud and a half wide, two studs a pixel at 1,500 studs;
 --   * one soft crown per town tree (FarTown.crowns from Generated/TreeArt: a trunk and three balls), shown only farther than
@@ -27,6 +28,8 @@ local FarHills = Import.shared("World/FarHills") :: typeof(require("../../shared
 local Height = Import.shared("World/Height") :: typeof(require("../../shared/World/Height"))
 local SewerLayout = Import.shared("World/SewerLayout") :: typeof(require("../../shared/World/SewerLayout"))
 local TownLights = require("./TownLights")
+local ClientClock = require("./ClientClock")
+local HouseLights = Import.shared("World/HouseLights") :: typeof(require("../../shared/World/HouseLights"))
 
 local FarTown = {}
 
@@ -48,7 +51,14 @@ local function quiet(p: BasePart)
 	p.CastShadow = false
 end
 
-type Lot = { model: Model, bands: { { part: BasePart, lit: boolean, litColor: Color3 } }, shown: boolean }
+type Lot = {
+	model: Model,
+	bands: { { part: BasePart, lit: boolean, litColor: Color3 } },
+	shown: boolean,
+	glow: boolean, -- its lit bands glow now
+	kind: string?, -- the lot's type (Shared/World/HouseLights.ALWAYS)
+	plan: any?, -- HouseLights.DayPlan for the day last looked at
+}
 
 -- The underlay's height at (x, z) (World/FarHills: the backdrop bake's sheet), nil when it cannot be built here.
 local function underlay(): ((number, number) -> number?)?
@@ -128,7 +138,8 @@ function FarTown.start(): () -> ()
 			if rec == nil then
 				local m = Instance.new("Model")
 				m.Name = pc.lot
-				rec = { model = m, bands = {}, shown = false }
+				local lot = byId[pc.lot]
+				rec = { model = m, bands = {}, shown = false, glow = false, kind = if lot then lot.type else nil }
 				lotsOf[pc.lot] = rec
 			end
 			local part: BasePart = if pc.shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
@@ -292,14 +303,31 @@ function FarTown.start(): () -> ()
 				end
 				acc = 0
 				local level = game:GetService("Lighting"):GetAttribute("StreetLamps")
-				local nowNight = if type(level) == "number" then TownLights.next(night, level) else false
-				if nowNight ~= night then
-					night = nowNight
-					for _, rec in lotsOf do
+				night = if type(level) == "number" then TownLights.next(night, level) else false
+				-- each building's own evening (Shared/World/HouseLights, on the game clock; its resident out: dark), as
+				-- Render/TownLights lights its rooms near the camera; without the clock, the lamps' night
+				local gt = ClientClock.game()
+				local residents = game:GetService("ReplicatedStorage"):FindFirstChild(HouseLights.RESIDENTS)
+				for id, rec in lotsOf do
+					local glow = night
+					if gt and type(level) == "number" then
+						local plan = rec.plan
+						if plan == nil or plan.day ~= gt.day then
+							plan = HouseLights.dayPlan(id, gt.day, rec.kind)
+							rec.plan = plan
+						end
+						glow = HouseLights.litAt(plan, nil, gt.hour)
+						local r = if residents then residents:GetAttribute(id) else nil
+						if glow and type(r) == "number" then
+							glow = HouseLights.withResident(glow, r, nil, gt.day + gt.dayFrac)
+						end
+					end
+					if glow ~= rec.glow then
+						rec.glow = glow
 						for _, b in rec.bands do
-							local glow = night and b.lit
-							b.part.Material = if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
-							b.part.Color = if glow then b.litColor else rgb(Plan.GLASS :: any)
+							local on = glow and b.lit
+							b.part.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+							b.part.Color = if on then b.litColor else rgb(Plan.GLASS :: any)
 						end
 					end
 				end

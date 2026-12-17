@@ -22,6 +22,7 @@ export type Intent = {
 	s: number, -- arc length along the route (studs)
 	dir: number, -- +1 / -1 along the route
 	railEnd: boolean, -- set by the motor when s hits an end; cleared by the brain
+	arrive: boolean?, -- walk: slow into the target and stop there (Movement/HumanAIMotor: a person's gentle stop)
 }
 
 export type Actor = {
@@ -43,6 +44,8 @@ export type Actor = {
 	rig: any?, -- engine body handle (Puppets)
 	infected: boolean?, -- carries the infection (Infection/InfectionService; squirrels: the "one of those" tell)
 	lift: number?, -- studs added to the drawn body's height (a hidden patient is sunk out of sight)
+	home: boolean?, -- a townsperson in their house, out of sight (Brains/Pedestrian, owner D49): no motor, not drawn
+	homeLot: string?, -- the lot they live in (AI/TownAI)
 	task: string?, -- what a member of staff is doing at a work stop (Brains/Staff; the body's Task attribute)
 	job: string?, -- a named employee's job (Shared/Attractions/AlleyStaff: "shoe_clerk", "mechanic", ...)
 	ride: number?, -- a street rider's slot (Shared/Vehicles/RidePuppet.rider: 1 the mime, 2-6 the kids, 7-8 the scooters)
@@ -84,6 +87,10 @@ export type Ctx = {
 	-- the server has them now, each tree's crossing by its trunk's route id, and how many squirrels are on their way
 	-- across (the town's cap). Without it no squirrel ever leaves its rails
 	road: Road?,
+	-- optional (AI/TownAI.setClock): the game clock's day and clock hour (Shared/Time/Clock), read once a second: the
+	-- townsfolk's days (Actors/Routine). Without them nobody keeps a day
+	day: number?,
+	hour: number?,
 }
 
 export type Road = {

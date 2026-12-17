@@ -38,12 +38,21 @@
 -- Never into a medical order, a gathering, a flight, a duel's or the overhead watch's order; a rider rides on.
 -- Interface (BUILD_PLAN §1.4): new(actor, params), think(dt, ctx), suspend() -> snapshot,
 -- resume(snapshot), onEvent(evt). Also Pedestrian.defaultLanes() (the v5.4 core lanes in studs).
+-- The townsfolk (owner D49, new's `life`, params.stroll): a home and a day of their own on the game clock (Actors/Routine
+-- by ctx.day and ctx.hour): at home out of sight under the house (state "home": actor.home, actor.lift); out through
+-- the front door to the step ("leave"), off to a lane of the neighbourhood with the fewest people on it (now and then
+-- one across town, only where nobody sees either end), a few goals along it at their own pace (a leg within
+-- PACE_JITTER of it, their own side of the pavement, a gentle start and stop), now and then a pause ("pause": a look
+-- round, a look at a shop window, a look at their phone) and a turn on the spot before a goal behind them ("turn");
+-- home again by the town's way to the step ("homing", at once when far off and nobody sees either end) and in through
+-- the doorway ("enter"). leaveHome(brain, ctx) has a person at home step out at once (a player takes the body).
 -- Pure; studs via Config/Units. Perception happens at the brain's own tick (5-10 Hz by LOD, D4).
 
 local Import = require("../../Import")
 local Units = Import.shared("Config/Units") :: typeof(require("../../../shared/Config/Units"))
 local Tunables = Import.shared("Config/Tunables") :: typeof(require("../../../shared/Config/Tunables"))
 local Species = Import.shared("Actors/Species") :: typeof(require("../../../shared/Actors/Species"))
+local Routine = Import.shared("Actors/Routine") :: typeof(require("../../../shared/Actors/Routine"))
 local Common = require("./Common")
 local Directive = require("./Directive")
 local Perception = require("../Perception")
@@ -56,7 +65,28 @@ export type Lane = {
 	inward: number?, -- beyond +/- this the next step is forced inward (studs)
 	-- the poles and tree trunks standing on the lane (World/WalkWay.dodges): { u along it, the step aside }
 	dodges: { { number } }?,
+	-- studs a stroller may walk off the line either side (AI/TownAI: clear of every wall; nil: none)
+	spread: number?,
 }
+
+-- A townsperson's home (owner D49, AI/TownAI): the lot, the routine's key (Actors/Routine), the spot in front of the
+-- street door where the way on foot ends (step), just inside the doorway where they vanish and appear (inside), where
+-- the body waits out of sight while they are in (hide: the lot's centre, sunk), and which way the door faces out.
+export type Home = {
+	lot: string,
+	key: string,
+	stepX: number,
+	stepZ: number,
+	insideX: number,
+	insideZ: number,
+	hideX: number,
+	hideZ: number,
+	outYaw: number,
+}
+
+-- One person's own ways (owner D49 "better walks"): their home (nil: they live on the street), how far off the lane's
+-- line they keep (-1 .. 1 of its spread), and how often they stop for a look round.
+export type Life = { home: Home?, offset: number, pauses: number }
 
 export type Params = {
 	lanes: { Lane },
@@ -65,6 +95,11 @@ export type Params = {
 	speedMax: number,
 	rng: () -> number,
 	cyclist: boolean?,
+	-- the townsfolk's walk (owner D49): any lane alike, a gentle start and stop, a pace that varies a little leg to
+	-- leg, a pause now and then, a turn on the spot before walking back, a hop to another lane every few goals
+	stroll: boolean?,
+	occupancy: { [Lane]: number }?, -- people on each lane now (strollers spread to the emptier ones)
+	hidden: number?, -- studs a body at home is drawn under its house (actor.lift)
 }
 
 type Brain = Common.Brain & {
@@ -90,6 +125,17 @@ type Brain = Common.Brain & {
 	pctx: Perception.Ctx,
 	leg: Common.Leg, -- the town's way back onto the lane (rejoin) or over to a gathering
 	laneTryAt: number, -- when a rejoin with no way to its lane may try another lane
+	life: Life?, -- a townsperson's own ways and home (owner D49)
+	legSpeed: number, -- this leg's pace (walkSpeed, varied a little)
+	pauseUntil: number, -- a pause ends then (0: still arriving at its spot)
+	pauseKind: string, -- "look" | "window" | "phone"
+	pauseYaw: number, -- the way they faced when they stopped (a look round turns about it; a window: faced)
+	turnYaw: number, -- a turn on the spot: toward this, then walk
+	turnUntil: number,
+	goals: number, -- goals reached on this lane (a hop to another after hopAt)
+	hopAt: number,
+	peekAt: number, -- (ctx.now) the next look for a watching player on a long walk home
+	booted: boolean, -- the routine has placed them once (home or out)
 }
 
 -- What Server/Combat/CombatService has the person do while they face the rodent (Combat/Duel's move): stand facing it,
@@ -122,6 +168,23 @@ local DODGE_BEFORE, DODGE_AFTER = 3, 3 -- studs before and after a post on the l
 -- seconds of walking before a post from which the step aside starts: the motor walks it as a shallow diagonal
 -- (Movement/HumanAIMotor.laneSide: 2.4 studs aside takes about 2 s at a stroll), never a slide sideways (owner D27)
 local DODGE_LEAD = 2.5
+-- the townsfolk's walk (owner D49, params.stroll)
+Pedestrian.DAMP_STROLL = 2.6 -- lambda: a stroller gets going and slows over about 0.4 s (a walker's 6.8 is a jolt)
+Pedestrian.PACE_JITTER = 0.08 -- a leg's pace: the person's own walkSpeed, this share either way
+Pedestrian.PAUSE = { 2.5, 9 } -- seconds a pause lasts
+Pedestrian.LOOK_EVERY = 2.2 -- seconds: a look round turns this often
+Pedestrian.LOOK_ANGLE = 0.65 -- radians either way
+Pedestrian.TURN_FIRST = 1.9 -- radians: a new goal further round than this is turned to on the spot first
+Pedestrian.HOP = { 3, 7 } -- goals on a lane before a stroller heads for another
+-- the share of hops (and outings) that go anywhere in town, not the neighbourhood: only ever out of every player's
+-- sight at both ends (a walk across town would take a good part of the game day, which is 17 minutes long)
+Pedestrian.HOP_FAR = 0.2
+Pedestrian.NEAR = 220 -- studs: a lane "in the neighbourhood" comes this near
+Pedestrian.SKIP = 60 -- studs: further than this from home when an outing ends, nobody seeing, they are home at once
+Pedestrian.PEEK = 2 -- seconds between those looks for a watching player (ctx.seen)
+Pedestrian.HIDDEN = -40 -- studs: a body at home is drawn this far under its house (Infection/InfectionService.SINK)
+Pedestrian.DOOR_SPEED = 0.7 -- of the leg's pace: through the doorway
+Pedestrian.PHONE = "phone" -- actor.task during a pause to look at their phone
 
 -- The v5.4 sidewalk lanes (humans_actors §4.2 table), in studs. 4 core lanes first.
 function Pedestrian.defaultLanes(): { Lane }
@@ -159,6 +222,65 @@ local function along(self: Brain): number
 	return if self.lane.axis == "x" then self.actor.x else self.actor.z
 end
 
+-- self.lane = lane, keeping the strollers' count of people on each lane
+local function setLane(self: Brain, lane: Lane)
+	local occ = self.params.occupancy
+	if occ and lane ~= self.lane then
+		occ[self.lane] = math.max(0, (occ[self.lane] or 1) - 1)
+		occ[lane] = (occ[lane] or 0) + 1
+	end
+	self.lane = lane
+end
+
+local function laneMid(lane: Lane): (number, number)
+	local u = (lane.min + lane.max) / 2
+	if lane.axis == "x" then
+		return u, lane.fixed
+	end
+	return lane.fixed, u
+end
+
+-- A stroller's next lane: of ten drawn at random, the one with the fewest people on it, the longer and (unless `far`)
+-- the nearer to (x, z) the better. Never the one they are on unless it is the only one.
+local function chooseLane(self: Brain, x: number, z: number, far: boolean): Lane
+	local lanes, rng = self.params.lanes, self.params.rng
+	local occ = self.params.occupancy or {}
+	local best, bestScore = self.lane, math.huge
+	local nearest, nearestD = self.lane, math.huge
+	local drawn = 0
+	for _ = 1, 40 do
+		local l = lanes[math.floor(rng() * #lanes) + 1]
+		if l ~= self.lane then
+			local lx = if l.axis == "x" then math.clamp(x, l.min, l.max) else l.fixed
+			local lz = if l.axis == "x" then l.fixed else math.clamp(z, l.min, l.max)
+			local d = Common.dist2d(x, z, lx, lz)
+			if d < nearestD then
+				nearest, nearestD = l, d
+			end
+			if far or d <= Pedestrian.NEAR then
+				local score = (occ[l] or 0) * 1.5 - math.min(l.max - l.min, 150) / 150 + rng() * 0.8
+				if not far then
+					score += d / Pedestrian.NEAR
+				end
+				if score < bestScore then
+					best, bestScore = l, score
+				end
+				drawn += 1
+				if drawn >= 10 then
+					break
+				end
+			end
+		end
+	end
+	return if bestScore < math.huge then best else nearest
+end
+
+-- nobody sees (x, z) (a ctx without players' sight never says so)
+local function unseen(ctx: Common.Ctx, x: number, z: number): boolean
+	local seen = ctx.seen
+	return seen ~= nil and not seen(x, z)
+end
+
 local function pickGoal(self: Brain)
 	local rng = self.params.rng
 	local lane = self.lane
@@ -181,15 +303,20 @@ local function pickGoal(self: Brain)
 		end
 	end
 	self.goal = math.clamp(u + dir * step, lane.min, lane.max)
+	local j = Pedestrian.PACE_JITTER
+	self.legSpeed = if self.params.stroll then self.walkSpeed * (1 - j + 2 * j * rng()) else self.walkSpeed
 end
 
-local function setWalkIntent(self: Brain, goalU: number, speed: number, damp: number)
+local function setWalkIntent(self: Brain, goalU: number, speed: number, damp: number, arrive: boolean?)
 	local intent = self.actor.intent
 	local lane = self.lane
 	intent.mode = "walk"
+	intent.arrive = arrive
 	-- a pole or a tree trunk on the lane ahead (or just passed): stepped round, the lane lock aside of it (from
-	-- DODGE_LEAD seconds ahead: the step aside is walked, and a far body thinks once a second)
-	local coord = lane.fixed
+	-- DODGE_LEAD seconds ahead: the step aside is walked, and a far body thinks once a second); a stroller keeps to
+	-- their own side of the line elsewhere (no two walk single file)
+	local life = self.life
+	local coord = lane.fixed + (if life and lane.spread then life.offset * lane.spread else 0)
 	local dodges = lane.dodges
 	if dodges then
 		local u = if lane.axis == "x" then self.actor.x else self.actor.z
@@ -242,7 +369,7 @@ local function adopt(self: Brain): number
 			best, bestD = lane, d
 		end
 	end
-	self.lane = best
+	setLane(self, best)
 	return bestD
 end
 
@@ -351,20 +478,260 @@ local function perceive(self: Brain, ctx: Common.Ctx): Common.Actor?
 	return best
 end
 
+-- In: the body is out of sight under its house (actor.home, actor.lift), standing, its way forgotten.
+local function hide(self: Brain, ctx: Common.Ctx)
+	local actor, home = self.actor, (self.life :: Life).home :: Home
+	actor.x, actor.z = home.hideX, home.hideZ
+	actor.y = ctx.groundAt(actor.x, actor.z) + actor.hip
+	actor.speed = 0
+	actor.home = true
+	actor.lift = self.params.hidden or Pedestrian.HIDDEN
+	Common.halt(actor)
+	Common.forget(self.leg)
+	self.state = "home"
+end
+
+-- Out: the body stands just inside the doorway facing out (state "leave": through the door to the step), or with
+-- `outside` on the step itself, on its way (a player takes the body, an order from the medical sequence)
+local function surface(self: Brain, ctx: Common.Ctx, outside: boolean?)
+	local actor, home = self.actor, (self.life :: Life).home :: Home
+	actor.home = nil
+	actor.lift = nil
+	if outside then
+		actor.x, actor.z = home.stepX, home.stepZ
+	else
+		actor.x, actor.z = home.insideX, home.insideZ
+	end
+	actor.y = ctx.groundAt(actor.x, actor.z) + actor.hip
+	actor.yaw = home.outYaw
+	actor.speed = 0
+	Common.halt(actor)
+	Common.forget(self.leg)
+	self.state = if outside then "walk" else "leave"
+end
+
+-- a straight walk to (x, z) (the doorway: a line the bake keeps open), slowing to a stop there
+local function doorWalk(self: Brain, x: number, z: number, speed: number)
+	local intent = self.actor.intent
+	intent.mode = "walk"
+	intent.tx, intent.tz = x, z
+	intent.laneAxis, intent.laneCoord = nil, nil
+	intent.speed = speed
+	intent.turnRate = WALK_TURN
+	intent.damp = Pedestrian.DAMP_STROLL
+	intent.arrive = true
+end
+
+-- off to a lane of their own: near home mostly, now and then anywhere in town; walked onto by the town's way
+local function setOff(self: Brain, ctx: Common.Ctx, x: number, z: number)
+	local rng = self.params.rng
+	self.goals = 0
+	self.hopAt = math.floor(Common.range(rng, Pedestrian.HOP[1], Pedestrian.HOP[2] + 1))
+	Common.forget(self.leg)
+	if rng() < Pedestrian.HOP_FAR and unseen(ctx, x, z) then
+		local lane = chooseLane(self, x, z, true)
+		local mx, mz = laneMid(lane)
+		if unseen(ctx, mx, mz) then
+			-- across town where nobody sees either end: there at once, partway along it
+			setLane(self, lane)
+			local actor = self.actor
+			local u = lane.min + (lane.max - lane.min) * rng()
+			if lane.axis == "x" then
+				actor.x, actor.z = u, lane.fixed
+			else
+				actor.x, actor.z = lane.fixed, u
+			end
+			actor.y = ctx.groundAt(actor.x, actor.z) + actor.hip
+			Common.halt(actor)
+			self.state = "walk"
+			pickGoal(self)
+			return
+		end
+	end
+	setLane(self, chooseLane(self, x, z, false))
+	self.state = "rejoin"
+	pickGoal(self)
+end
+
+-- the routine at the start (no player about yet): at home, or out on a lane of their own somewhere along it
+local function boot(self: Brain, ctx: Common.Ctx, out: boolean)
+	self.booted = true
+	if not out then
+		hide(self, ctx)
+		return
+	end
+	local home = (self.life :: Life).home :: Home
+	local rng = self.params.rng
+	setLane(self, chooseLane(self, home.stepX, home.stepZ, rng() < Pedestrian.HOP_FAR))
+	local lane, actor = self.lane, self.actor
+	local u = lane.min + (lane.max - lane.min) * rng()
+	if lane.axis == "x" then
+		actor.x, actor.z = u, lane.fixed
+	else
+		actor.x, actor.z = lane.fixed, u
+	end
+	actor.y = ctx.groundAt(actor.x, actor.z) + actor.hip
+	Common.halt(actor)
+	Common.forget(self.leg)
+	self.state = "walk"
+	pickGoal(self)
+end
+
+-- The walk home and in (states "homing": by the town's way to the step; "enter": through the doorway). Returns
+-- true when it set the intent.
+local function goHome(self: Brain, ctx: Common.Ctx): boolean
+	local actor, home = self.actor, (self.life :: Life).home :: Home
+	local intent = actor.intent
+	if self.state == "homing" then
+		local d = Common.dist2d(actor.x, actor.z, home.stepX, home.stepZ)
+		if d > Pedestrian.SKIP and ctx.now >= self.peekAt then
+			self.peekAt = ctx.now + Pedestrian.PEEK
+			if unseen(ctx, actor.x, actor.z) then
+				if unseen(ctx, home.stepX, home.stepZ) then
+					hide(self, ctx) -- (a long way off, nobody watching either end: home already)
+					return true
+				end
+				-- someone by their home: the rest of the way from a sidewalk of the neighbourhood nobody sees, nearer
+				local lane = chooseLane(self, home.stepX, home.stepZ, false)
+				local lx = if lane.axis == "x" then math.clamp(home.stepX, lane.min, lane.max) else lane.fixed
+				local lz = if lane.axis == "x" then lane.fixed else math.clamp(home.stepZ, lane.min, lane.max)
+				if Common.dist2d(lx, lz, home.stepX, home.stepZ) < d - Pedestrian.SKIP and unseen(ctx, lx, lz) then
+					setLane(self, lane)
+					actor.x, actor.z = lx, lz
+					actor.y = ctx.groundAt(lx, lz) + actor.hip
+					Common.halt(actor)
+					Common.forget(self.leg)
+					d = Common.dist2d(lx, lz, home.stepX, home.stepZ)
+				end
+			end
+		end
+		if d < 0.9 then
+			self.state = "enter"
+		else
+			local tx, tz = Common.toward(self.leg, actor, ctx, home.stepX, home.stepZ)
+			if tx == nil or tz == nil then
+				intent.mode = "stand"
+				if Common.stuck(self.leg, actor, ctx) then
+					hide(self, ctx) -- (no way home and nobody to see: home all the same)
+				end
+				return true
+			end
+			intent.mode = "walk"
+			intent.tx, intent.tz = tx, tz
+			intent.laneAxis, intent.laneCoord = nil, nil
+			intent.speed = self.legSpeed
+			intent.turnRate = WALK_TURN
+			intent.damp = Pedestrian.DAMP_STROLL
+			intent.arrive = tx == home.stepX and tz == home.stepZ
+			return true
+		end
+	end
+	-- through the door
+	if Common.dist2d(actor.x, actor.z, home.insideX, home.insideZ) < 0.5 then
+		hide(self, ctx)
+	else
+		doorWalk(self, home.insideX, home.insideZ, self.legSpeed * Pedestrian.DOOR_SPEED)
+	end
+	return true
+end
+
+-- A new goal; a stroller turns on the spot first to one behind them (state "turn": never walked backwards into).
+-- Returns true when they are turning.
+local function nextGoal(self: Brain, ctx: Common.Ctx, stroll: boolean): boolean
+	pickGoal(self)
+	if not stroll then
+		return false
+	end
+	local actor = self.actor
+	local du = self.goal - along(self)
+	local want = if self.lane.axis == "x"
+		then Common.yawOf(if du >= 0 then 1 else -1, 0)
+		else Common.yawOf(0, if du >= 0 then 1 else -1)
+	if math.abs(Common.angleDelta(actor.yaw, want)) <= Pedestrian.TURN_FIRST then
+		return false
+	end
+	self.state = "turn"
+	self.turnYaw = want
+	self.turnUntil = ctx.now + 2.5
+	local intent = actor.intent
+	intent.mode = "stand"
+	intent.speed = 0
+	intent.heading = if want == 0 then 1e-4 else want
+	return true
+end
+
+-- Where a pause at a shop window looks: across the lane at whatever stands beside it (the side a short line is not
+-- clear to: a front, a fence); nil when both sides are open (a look round instead).
+local function windowYaw(self: Brain, ctx: Common.Ctx): number?
+	local clear = ctx.clear
+	if clear == nil then
+		return nil
+	end
+	local actor = self.actor
+	for _, side in { 1, -1 } do
+		local dx, dz = if self.lane.axis == "x" then 0 else side, if self.lane.axis == "x" then side else 0
+		if not clear(actor.x, actor.z, actor.x + dx * 6, actor.z + dz * 6) then
+			return Common.yawOf(dx, dz)
+		end
+	end
+	return nil
+end
+
 local Methods = {}
 Methods.__index = Methods
 
 function Methods.think(self: Brain, dt: number, ctx: Common.Ctx)
 	local actor = self.actor
 	actor.alert = math.max(0, actor.alert - dt)
+	actor.intent.arrive = nil -- (only a walk that means to stop at its end slows into it)
+	if actor.task == Pedestrian.PHONE and self.state ~= "pause" then
+		actor.task = nil
+	end
 	local cyclist = self.params.cyclist == true
 
-	-- an order from the medical sequence overrides everything (Brains/Directive)
+	-- an order from the medical sequence overrides everything (Brains/Directive); one that finds them at home has them
+	-- step out of the front door first
+	if self.state == "home" and Directive.active(self.directive) then
+		surface(self, ctx, true)
+	end
 	if Directive.think(self.directive, actor, dt, ctx) then
 		return
 	end
 	if Directive.takeReleased(self.directive) then
 		reseat(self)
+	end
+
+	-- a townsperson's day (owner D49: Actors/Routine on the game clock, ctx.day and ctx.hour): at home out of sight,
+	-- out through the front door when an outing begins, home by the town's way and in through it when it ends
+	local life = self.life
+	local home = if life then life.home else nil
+	local out = true
+	if home and ctx.day ~= nil and ctx.hour ~= nil then
+		out = Routine.out(home.key, ctx.day, ctx.hour)
+		if not self.booted then
+			boot(self, ctx, out)
+		end
+		if self.state == "home" then
+			if not out then
+				actor.intent.mode = "stand"
+				return
+			end
+			surface(self, ctx)
+		end
+		if self.state == "leave" then
+			if Common.dist2d(actor.x, actor.z, home.stepX, home.stepZ) > 0.6 then
+				doorWalk(self, home.stepX, home.stepZ, self.legSpeed * Pedestrian.DOOR_SPEED)
+				return
+			end
+			setOff(self, ctx, actor.x, actor.z)
+		end
+		if self.state == "enter" or (self.state == "homing" and not out) then
+			if goHome(self, ctx) then
+				return
+			end
+		elseif self.state == "homing" then
+			reseat(self) -- (out again before they got in: back to the lane)
+		end
 	end
 
 	if self.state == "gather" then
@@ -481,7 +848,7 @@ function Methods.think(self: Brain, dt: number, ctx: Common.Ctx)
 						end
 					end
 					if #near > 0 then
-						self.lane = near[math.floor(self.params.rng() * #near) + 1]
+						setLane(self, near[math.floor(self.params.rng() * #near) + 1])
 					end
 				end
 				return
@@ -527,20 +894,110 @@ function Methods.think(self: Brain, dt: number, ctx: Common.Ctx)
 		end
 	end
 
+	-- the outing is over: home (not while hurrying on from under a squirrel)
+	if home and not out and ctx.now >= self.hurryUntil then
+		self.state = "homing"
+		Common.forget(self.leg)
+		goHome(self, ctx)
+		return
+	end
+
+	local stroll = self.params.stroll == true and not cyclist
+	if self.state == "pause" then
+		local intent = actor.intent
+		if self.pauseUntil == 0 then
+			-- slowing to a stop at the spot first
+			if math.abs(along(self) - self.goal) > 0.6 then
+				setWalkIntent(self, self.goal, self.legSpeed, Pedestrian.DAMP_STROLL, true)
+				return
+			end
+			self.pauseUntil = ctx.now + Common.range(self.params.rng, Pedestrian.PAUSE[1], Pedestrian.PAUSE[2])
+			self.pauseYaw = actor.yaw
+			if self.pauseKind == "window" then
+				local w = windowYaw(self, ctx)
+				if w then
+					self.pauseYaw = w
+				else
+					self.pauseKind = "look"
+				end
+			end
+		end
+		if ctx.now < self.pauseUntil then
+			intent.mode = "stand"
+			intent.speed = 0
+			-- (a look at their phone: the body's Task attribute, ActorsRuntime; the usual stand until there is a clip)
+			actor.task = if self.pauseKind == "phone" then Pedestrian.PHONE else nil
+			if self.pauseKind == "look" then
+				-- a look round: one way, the other, back
+				local k = math.floor((self.pauseUntil - ctx.now) / Pedestrian.LOOK_EVERY) % 3
+				intent.heading = self.pauseYaw
+					+ (if k == 1 then Pedestrian.LOOK_ANGLE elseif k == 2 then -Pedestrian.LOOK_ANGLE else 0)
+			else
+				intent.heading = self.pauseYaw
+			end
+			if intent.heading == 0 then
+				intent.heading = 1e-4 -- (0 is "leave the yaw alone" to the motor)
+			end
+			return
+		end
+		self.state = "walk"
+		if nextGoal(self, ctx, stroll) then
+			return
+		end
+	end
+	if self.state == "turn" then
+		if ctx.now < self.turnUntil and math.abs(Common.angleDelta(actor.yaw, self.turnYaw)) > 0.3 then
+			local intent = actor.intent
+			intent.mode = "stand"
+			intent.speed = 0
+			intent.heading = if self.turnYaw == 0 then 1e-4 else self.turnYaw
+			return
+		end
+		self.state = "walk"
+	end
+
 	-- walk: new goal when within 1.7 u (L7134)
 	if math.abs(along(self) - self.goal) < GOAL_REACH then
-		pickGoal(self)
+		if stroll then
+			self.goals += 1
+			if self.goals >= self.hopAt then
+				-- on to another lane: the neighbourhood's emptier ones, now and then anywhere
+				setOff(self, ctx, actor.x, actor.z)
+				return
+			end
+			local life2 = self.life
+			if life2 and self.params.rng() < life2.pauses then
+				self.state = "pause"
+				self.pauseUntil = 0
+				local roll = self.params.rng()
+				self.pauseKind = if roll < 0.45 then "look" elseif roll < 0.8 then "window" else "phone"
+				setWalkIntent(self, self.goal, self.legSpeed, Pedestrian.DAMP_STROLL, true)
+				return
+			end
+		end
+		if nextGoal(self, ctx, stroll) then
+			return
+		end
 	end
-	local speed = if ctx.now < self.hurryUntil then math.max(self.walkSpeed, HURRY_SPEED) else self.walkSpeed
-	setWalkIntent(self, self.goal, speed, DAMP_WALK)
+	if ctx.now < self.hurryUntil then
+		setWalkIntent(self, self.goal, math.max(self.walkSpeed, HURRY_SPEED), DAMP_WALK)
+	elseif stroll then
+		setWalkIntent(self, self.goal, self.legSpeed, Pedestrian.DAMP_STROLL)
+	else
+		setWalkIntent(self, self.goal, self.walkSpeed, DAMP_WALK)
+	end
 end
 
 function Methods.suspend(self: Brain): Common.Snapshot
+	if self.actor.task == Pedestrian.PHONE then
+		self.actor.task = nil
+	end
 	return {
 		laneIndex = table.find(self.params.lanes, self.lane) or 1,
 		goal = self.goal,
 		walkSpeed = self.walkSpeed,
-		state = if self.state == "duel" then "walk" else self.state,
+		-- (a duel, or a townsperson's own errand home, a pause or a turn: walking on when handed back)
+		state = if self.state == "flee" or self.state == "gather" or self.state == "rejoin" then self.state else "walk",
 		alert = self.actor.alert,
 		gatherX = self.gatherX,
 		gatherZ = self.gatherZ,
@@ -550,7 +1007,7 @@ function Methods.suspend(self: Brain): Common.Snapshot
 end
 
 function Methods.resume(self: Brain, snapshot: Common.Snapshot)
-	self.lane = self.params.lanes[snapshot.laneIndex] or self.lane
+	setLane(self, self.params.lanes[snapshot.laneIndex] or self.lane)
 	self.goal = snapshot.goal
 	self.walkSpeed = snapshot.walkSpeed
 	self.state = snapshot.state
@@ -570,6 +1027,14 @@ function Methods.resume(self: Brain, snapshot: Common.Snapshot)
 end
 
 function Methods.onEvent(self: Brain, evt: { [string]: any })
+	-- (at home, out of sight: nothing in the street reaches them; an order from the medical sequence has them come
+	-- out first, at their next think)
+	if self.state == "home" then
+		if evt.type == "medical" then
+			Directive.set(self.directive, evt)
+		end
+		return
+	end
 	if evt.type == "overhead" then
 		-- (never into a duel's order, a flight, a gathering, a rejoin or an order from the medical sequence)
 		-- (a hurry on reaches someone walking back to the lane, too: they hurry on once there)
@@ -590,6 +1055,9 @@ function Methods.onEvent(self: Brain, evt: { [string]: any })
 				reseat(self)
 			end
 			if evt.mode == "hurry" then
+				if self.state == "pause" or self.state == "turn" then
+					self.state = "walk" -- (no more standing about under it)
+				end
 				-- on along the lane, away from it, briskly
 				self.hurryUntil = evt.untilTime
 				self.hurryX, self.hurryZ = evt.x, evt.z
@@ -614,7 +1082,7 @@ function Methods.onEvent(self: Brain, evt: { [string]: any })
 		-- (a start, the least of the orders: it cuts into nothing but the walk and the walk back to the lane)
 		if
 			Directive.active(self.directive)
-			or (self.state ~= "walk" and self.state ~= "rejoin")
+			or (self.state ~= "walk" and self.state ~= "rejoin" and self.state ~= "pause" and self.state ~= "turn" and self.state ~= "homing")
 			or self.params.cyclist == true
 		then
 			return
@@ -675,15 +1143,11 @@ function Methods.onEvent(self: Brain, evt: { [string]: any })
 	end
 end
 
-function Pedestrian.new(actor: Common.Actor, params: Params): Common.Brain
+function Pedestrian.new(actor: Common.Actor, params: Params, life: Life?): Common.Brain
 	local rng = params.rng
-	-- 80 % one of the core lanes, 20 % any lane (L4885)
-	local laneIndex
-	if rng() < 0.8 then
-		laneIndex = math.floor(rng() * params.coreLanes) + 1
-	else
-		laneIndex = math.floor(rng() * #params.lanes) + 1
-	end
+	-- 80 % one of the core lanes, 20 % any lane (L4885); a stroller any lane alike (owner D49: spread over the town)
+	local core = not params.stroll and rng() < 0.8
+	local laneIndex = math.floor(rng() * (if core then params.coreLanes else #params.lanes)) + 1
 	local lane = params.lanes[math.clamp(laneIndex, 1, #params.lanes)]
 	local self = setmetatable({
 		kind = "Pedestrian",
@@ -708,17 +1172,42 @@ function Pedestrian.new(actor: Common.Actor, params: Params): Common.Brain
 		pctx = { time = 0, hotHere = false, concealment = Perception.defaultConcealment() },
 		leg = Common.newLeg(),
 		laneTryAt = 0,
+		life = life,
+		legSpeed = 0,
+		pauseUntil = 0,
+		pauseKind = "look",
+		pauseYaw = 0,
+		turnYaw = 0,
+		turnUntil = 0,
+		goals = 0,
+		hopAt = if params.stroll then math.floor(Common.range(rng, Pedestrian.HOP[1], Pedestrian.HOP[2] + 1)) else 0,
+		peekAt = 0,
+		booted = false,
 	}, Methods)
-	-- start on the lane
+	local occ = params.occupancy
+	if occ then
+		occ[lane] = (occ[lane] or 0) + 1
+	end
+	-- start on the lane (a stroller anywhere along it: not all bunched at its ends)
+	local u = if params.stroll then lane.min + (lane.max - lane.min) * rng() else nil
 	if lane.axis == "x" then
 		actor.z = lane.fixed
-		actor.x = math.clamp(actor.x, lane.min, lane.max)
+		actor.x = u or math.clamp(actor.x, lane.min, lane.max)
 	else
 		actor.x = lane.fixed
-		actor.z = math.clamp(actor.z, lane.min, lane.max)
+		actor.z = u or math.clamp(actor.z, lane.min, lane.max)
 	end
 	pickGoal(self :: any)
 	return (self :: any) :: Common.Brain
+end
+
+-- leaveHome(brain, ctx): a townsperson at home (actor.home) is out on their front step now, standing, on their way
+-- (a player is taking the body: AI/TownAI.suspend). Nothing for anyone else.
+function Pedestrian.leaveHome(brain: Common.Brain, ctx: Common.Ctx)
+	local self = brain :: any
+	if self.kind == "Pedestrian" and self.state == "home" and self.life and self.life.home then
+		surface(self, ctx, true)
+	end
 end
 
 return Pedestrian

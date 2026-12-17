@@ -102,53 +102,65 @@ return function(t)
 		end
 		t.eq(seen, 3)
 	end)
-	t.test("staggered (owner 1.1): each building light has its own moment; a fifth come on before the lamps", function()
-		local n, early, delays = 400, 0, {}
-		local least, most = math.huge, 0
-		for i = 1, n do
-			local on, off, e = TownLights.stagger("core_house_" .. (i % 20), i * 3.7, 4 + (i % 3) * 9, -i * 2.1)
-			t.truthy(on >= 0 and on <= TownLights.HOUSE_ON + TownLights.ROOM_ON, "on within the spread")
-			t.truthy(off >= 0 and off <= TownLights.OFF_SPREAD, "off within the spread")
-			least, most = math.min(least, on), math.max(most, on)
-			delays[math.floor(on / 10)] = true
-			if e then
-				early += 1
-				t.truthy(e >= TownLights.EARLY_LO and e < TownLights.ON, "an early bird lights under the lamps' level")
-			end
-			-- the same light, the same moment (every client agrees)
-			local on2, off2, e2 = TownLights.stagger("core_house_" .. (i % 20), i * 3.7, 4 + (i % 3) * 9, -i * 2.1)
-			t.truthy(on == on2 and off == off2 and e == e2, "stable")
-		end
-		t.truthy(most - least > 40, `varied: {least} .. {most} s after the lamps`)
-		local buckets = 0
-		for _ in delays do
-			buckets += 1
-		end
-		t.truthy(buckets >= 6, "spread across the evening, not bunched")
-		t.truthy(early > n * 0.1 and early < n * 0.32, `about a fifth early: {early} of {n}`)
-		-- two lights of one house differ, and so do two houses
-		local a = TownLights.stagger("core_house_1", 1, 4, 1)
-		local b = TownLights.stagger("core_house_1", 9, 4, 1)
-		local c = TownLights.stagger("core_house_2", 1, 4, 1)
-		t.truthy(a ~= b and a ~= c)
-	end)
-
 	t.test(
-		"want: on at its own delay after the lamps, kept through the night, off at its own delay after day",
+		"states: a fixture is dim at night with its room's lights off, lit as baked by day; fades end exactly",
 		function()
-			local e: any = { delayOn = 20, delayOff = 10, early = nil, on = false }
-			t.falsy(TownLights.want(e, true, 5, 0.5), "night, not yet its moment")
-			t.truthy(TownLights.want(e, true, 20, 0.5), "its moment")
-			e.on = true
-			t.truthy(TownLights.want(e, true, 0, 1), "once on, on through the night")
-			t.truthy(TownLights.want(e, false, 5, 0.2), "morning: still on a while")
-			t.falsy(TownLights.want(e, false, 10, 0.2), "then dark")
-			e.on = false
-			t.falsy(TownLights.want(e, false, 100, 0.3), "day: dark, whatever the dusk level, unless an early bird")
-			local bird: any = { delayOn = 50, delayOff = 5, early = 0.2, on = false }
-			t.truthy(TownLights.want(bird, false, 1000, 0.25), "an early bird lights at dusk, before the lamps")
-			t.falsy(TownLights.want(bird, false, 1000, 0.15), "not before its own level")
-			t.truthy(TownLights.want(bird, true, 0, 0.4), "and is on when the lamps come on")
+			t.eq(TownLights.want(true, false, "window"), TownLights.LIT)
+			t.eq(TownLights.want(false, true, "window"), TownLights.BAKED)
+			t.eq(TownLights.want(false, true, "fixture"), TownLights.DARK)
+			t.eq(TownLights.want(false, false, "fixture"), TownLights.BAKED)
+			local dim = TownLights.look(TownLights.DARK, "fixture")
+			t.eq(dim.neon, false)
+			t.truthy(dim.scale > 0.1 and dim.scale < 0.6, "dim, never black")
+			-- a fade: the window's glow rises from a dim warm and its glass comes back only after the fall
+			local tweens, later = {}, {}
+			local env = {
+				Enum = roblox.Enum,
+				Color3 = roblox.Color3,
+				tween = function(inst, props, secs)
+					table.insert(tweens, { inst = inst, props = props, secs = secs })
+				end,
+				after = function(secs, fn)
+					table.insert(later, fn)
+				end,
+			}
+			local part = roblox.Instance.new("Part")
+			part.Material = roblox.Enum.Material.Glass
+			local glass = part.Color
+			local e: any = {
+				part = part,
+				kind = "window",
+				material = part.Material,
+				color = glass,
+				brightness = 0,
+				group = "EN1",
+				state = 0,
+				ver = 0,
+			}
+			TownLights.apply(e, TownLights.LIT, env, true)
+			t.eq(part.Material, roblox.Enum.Material.Neon)
+			t.near(part.Color.R * 255, TownLights.WINDOW_DIM[1], 0.6)
+			t.eq(#tweens, 1)
+			t.near(tweens[1].props.Color.R * 255, TownLights.WINDOW[1], 0.6)
+			TownLights.apply(e, TownLights.BAKED, env, true)
+			t.eq(part.Material, roblox.Enum.Material.Neon, "still glowing while it fades")
+			t.eq(#later, 1)
+			later[1]()
+			t.eq(part.Material, roblox.Enum.Material.Glass)
+			t.eq(part.Color, glass)
+			-- switched back on before the fall ended: the late restore leaves it lit
+			TownLights.apply(e, TownLights.LIT, env, true)
+			TownLights.apply(e, TownLights.BAKED, env, true)
+			TownLights.apply(e, TownLights.LIT, env, true)
+			later[#later]()
+			t.eq(part.Material, roblox.Enum.Material.Neon)
 		end
 	)
+
+	t.test("groups: a window's storey from its name, its quarter about the lot's centre", function()
+		t.eq(TownLights.groupKey("WinF2_3", 4, -6), "EN2")
+		t.eq(TownLights.groupKey("WinB1_1", -4, 6), "WS1")
+		t.eq(TownLights.groupKey("Shade_living", -4, -6, 1), "WN1")
+		t.eq(TownLights.groupKey("Shade_living", 4, 6), "ES1")
+	end)
 end

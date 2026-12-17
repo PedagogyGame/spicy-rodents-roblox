@@ -40,7 +40,16 @@
 --   counts(world) -> { [species]: n }; actorsOf(world, predicate) -> { Actor }; setFocus(world, fn);
 --   drainEvents(world) -> { Event }; suspend(world, id); resume(world, id, x, y, z, yaw?); setReach(world, fn);
 --   setRoad(world, cars) -> n (the computer's squirrels cross the roads: Shared/Wildlife/RoadCrossing);
---   listen(world, fn) -> unlisten; addCover(world, cover) -> remove; covered(world, id) -> space?
+--   listen(world, fn) -> unlisten; addCover(world, cover) -> remove; covered(world, id) -> space?;
+--   setClock(world, fn) (the game clock: the townsfolk keep their days); CLOCK_EVERY, STEP, RAMP, INSIDE, HOME_TYPES,
+--   STROLL_TYPES, SPREAD
+-- THE TOWNSFOLK (owner D49: "more scattered ... stay in their houses more ... their walks to be improved"): each
+-- townsperson lives in a home of their own (opts.doors: one a person, the districts in turn) and keeps a day of their
+-- own on the game clock (Actors/Routine: out an hour or a few at a time, mostly by day): at home they are out of
+-- sight under their house (no motor, not drawn: Brains/Pedestrian, actor.home), out they come through their front
+-- door, stroll the sidewalks and the town's open places (STROLL_TYPES) a lane at a time, spreading to the emptier
+-- ones, and walk home by the town's way and in through the door. The steps up to a door are walked as a ramp
+-- (ctx.groundAt, RAMP).
 -- Pure; studs. Nothing runs until stepFrame is called (rule 4).
 
 local Import = require("../Import")
@@ -62,6 +71,9 @@ local WalkWay = Import.shared("World/WalkWay") :: typeof(require("../../shared/W
 local LookoutHill = Import.shared("Rides/LookoutHill") :: typeof(require("../../shared/Rides/LookoutHill"))
 local Colliders = Import.shared("World/Colliders") :: typeof(require("../../shared/World/Colliders"))
 local RoadCrossing = Import.shared("Wildlife/RoadCrossing") :: typeof(require("../../shared/Wildlife/RoadCrossing"))
+local FootPath = Import.shared("World/FootPath") :: typeof(require("../../shared/World/FootPath"))
+local PlayerHomes = Import.shared("World/PlayerHomes") :: typeof(require("../../shared/World/PlayerHomes"))
+local HomeDoors = require("./HomeDoors")
 local Common = require("../Actors/Brains/Common")
 local BrainScheduler = require("../Actors/BrainScheduler")
 local Perception = require("../Actors/Perception")
@@ -86,6 +98,10 @@ export type Opts = {
 	riders: number?,
 	budgetMs: number?,
 	rail: any?, -- a prebuilt RailWorld (tests share one)
+	-- the homes' front doors (AI/HomeDoors: the server reads them off Workspace.Town.Lots, the specs off the bake):
+	-- each townsperson lives in one and keeps to a day of their own (owner D49) once a clock is set (setClock).
+	-- Without them the townsfolk live on the street, out all day, on the sidewalks as before D49
+	doors: { [string]: HomeDoors.Door }?,
 }
 
 export type FrameMetrics = { brainMs: number, motorMs: number, gridMs: number, totalMs: number, ticked: number }
@@ -126,6 +142,9 @@ export type World = {
 	way: any, -- World/WalkWay.Way: the town's way on foot (every walk that is not a lane or a round goes by it)
 	-- the server's rays for a squirrel's re-seat on release (setReach; nil: not asked)
 	reach: ((x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) -> boolean)?,
+	clock: (() -> (number, number))?, -- the game clock's day and clock hour (setClock; nil: no day, nobody home)
+	clockAt: number, -- world.now when ctx.day and ctx.hour were last read
+	homes: { Pedestrian.Home }, -- the townsfolk's homes, one a person (owner D49)
 }
 
 local TownAI = {}
@@ -136,6 +155,34 @@ TownAI.WAY_NODES = 1000 -- cells a brain's way search may open (World/FootPath):
 -- its own ground, Brains/Common.stuck), nor one with a building between at EYE over its ground
 TownAI.SEEN = 250
 TownAI.EYE = 5
+-- the townsfolk's homes and walks (owner D49)
+TownAI.CLOCK_EVERY = 1 -- seconds: how often the game clock is read for the brains (ctx.day, ctx.hour)
+TownAI.STEP = { 6, 7.5, 9 } -- studs in front of a home's doorway: the step, where the way on foot to the door ends
+-- (the first of these that is open ground the sidewalks reach); from there to the door is a straight walk
+TownAI.RAMP = 3 -- studs: the steps up to a door whose sill stands above the ground, walked as a ramp this long
+TownAI.INSIDE = 1.3 -- studs inside the doorway: where a person going in vanishes, and one coming out appears
+TownAI.HOME_TYPES = table.freeze({ house = true, guesthouse = true, shelter_house = true, estate_mansion = true }) :: {
+	[string]: boolean,
+}
+-- the open places the strollers take as well as the sidewalks (owner D49: "more scattered", the parks, the squares,
+-- the docks, the estates' grounds): straight walks through them, cut where anything stands, never over water
+TownAI.STROLL_TYPES = table.freeze({
+	park = true,
+	plaza = true,
+	lawn = true,
+	garden = true,
+	playground = true,
+	sports_field = true,
+	gazebo = true,
+	fountain = true,
+	dock = true,
+	tennis_court = true,
+	estate_parcel = true,
+	pergola_summer_kitchen = true,
+}) :: { [string]: boolean }
+TownAI.STROLL_MIN = 24 -- studs: a shorter walk through an open place is not taken
+TownAI.STROLL_SPAN = 220 -- studs either side of a place's centre at most
+TownAI.SPREAD = { 1.2, 0.6 } -- studs off a lane's line a stroller may keep, where that line is clear of every wall
 
 local st = Units.st
 -- v5.4 landmarks (HTML units), as in the S5 scenario: AI squirrel hides, deer and fox origins
@@ -204,6 +251,87 @@ local function shopSites(data: any, way: any): { { number } }
 	return out
 end
 
+local function laneMid(lane: any): (number, number)
+	local u = (lane.min + lane.max) / 2
+	if lane.axis == "x" then
+		return u, lane.fixed
+	end
+	return lane.fixed, u
+end
+
+-- the walks through the town's open places (STROLL_TYPES) that a body on the sidewalks can reach (their middles in an
+-- area of the way on foot that a sidewalk is in), cut where anything stands, never over water
+local function strollLanes(data: any, way: any, lanes: { any }): { any }
+	local areas: { [number]: boolean } = {}
+	for _, l in lanes do
+		local mx, mz = laneMid(l)
+		local a = FootPath.areaAt(way.foot, mx, mz)
+		if a then
+			areas[a] = true
+		end
+	end
+	local out = {}
+	for _, lot in data:lots() do
+		local fp = lot.footprint
+		if not TownAI.STROLL_TYPES[lot.type] or type(fp) ~= "table" or type(fp.w) ~= "number" then
+			continue
+		end
+		-- (a lot facing along x has its width along z)
+		local turned = lot.facing == "+X" or lot.facing == "-X"
+		local spanX = if turned then fp.d else fp.w
+		local spanZ = if turned then fp.w else fp.d
+		for _, axis in { "x", "z" } do
+			local long = if axis == "x" then spanX else spanZ
+			local wide = if axis == "x" then spanZ else spanX
+			local half = math.min(long / 2 - 3, TownAI.STROLL_SPAN)
+			if half * 2 < TownAI.STROLL_MIN then
+				continue
+			end
+			local rows: { number } = if wide > 120 then { -0.3, 0, 0.3 } else { 0 }
+			for _, r in rows do
+				local c = if axis == "x" then lot.x else lot.z
+				local fixed = (if axis == "x" then lot.z else lot.x) + r * wide
+				local lane = { axis = axis, fixed = fixed, min = c - half, max = c + half }
+				for _, piece in WalkWay.splitLane(way, lane :: any) do
+					if piece.max - piece.min < TownAI.STROLL_MIN then
+						continue
+					end
+					local x0, z0 = if axis == "x" then piece.min else fixed, if axis == "x" then fixed else piece.min
+					local x1, z1 = if axis == "x" then piece.max else fixed, if axis == "x" then fixed else piece.max
+					local mx, mz = laneMid(piece)
+					local a = FootPath.areaAt(way.foot, mx, mz)
+					if a and areas[a] and not FootPath.wetLine(way.foot, x0, z0, x1, z1) then
+						table.insert(out, piece)
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- studs a stroller may keep off a lane's line: the most of SPREAD with both lines that far either side clear of every
+-- wall (World/WalkWay.clear), else 0
+local function spreadOf(way: any, lane: any): number
+	for _, s in TownAI.SPREAD do
+		local ok = true
+		for _, side in { -s, s } do
+			local c = lane.fixed + side
+			local a, b = lane.min + 0.5, lane.max - 0.5
+			local x0, z0 = if lane.axis == "x" then a else c, if lane.axis == "x" then c else a
+			local x1, z1 = if lane.axis == "x" then b else c, if lane.axis == "x" then c else b
+			if not WalkWay.clear(way, x0, z0, x1, z1) then
+				ok = false
+				break
+			end
+		end
+		if ok then
+			return s
+		end
+	end
+	return 0
+end
+
 -- emit: queue an event (the newest MAX_EVENTS are kept) and tell every listener now.
 function TownAI.emit(world: World, ev: Event)
 	local events = world.events
@@ -269,6 +397,28 @@ function TownAI.build(opts: Opts): World
 	local venues = StaffRounds.venues(data:module("Expansion"))
 	-- the bowling alley (generated/Attractions): its floor inside its walls, and its employees (AlleyStaff)
 	local alley = AlleyStaff.placeOf(data)
+	-- the steps up to the townsfolk's front doors (a sill above the ground in front): walked up as a ramp from STEP out
+	-- to the sill, and the sill's height just inside (filled in below, once the homes are known)
+	local ramps: { [number]: { any } } = {}
+	local RAMP_CELL = 32
+	local function rampAt(x: number, z: number, y: number): number
+		local list = ramps[math.floor(x / RAMP_CELL) * 65536 + math.floor(z / RAMP_CELL)]
+		if list == nil then
+			return y
+		end
+		for _, r in list do
+			local dx, dz = x - r.x, z - r.z
+			local out = dx * r.nx + dz * r.nz
+			local across = math.abs(dx * r.nz - dz * r.nx)
+			if across <= r.half and out >= -2 and out <= TownAI.RAMP then
+				local h = r.sill - math.max(out, 0) / TownAI.RAMP * (r.sill - r.base)
+				if h > y then
+					y = h
+				end
+			end
+		end
+		return y
+	end
 	local ctx: Common.Ctx = {
 		now = 0,
 		rng = rng,
@@ -277,7 +427,7 @@ function TownAI.build(opts: Opts): World
 			if inside then
 				return inside
 			end
-			local y = ground.groundAt(x, z, Height.at(x, z) + 1)
+			local y = rampAt(x, z, ground.groundAt(x, z, Height.at(x, z) + 1))
 			-- the river bridge's ramps and deck (World/WalkWay walks people over it): its height, wherever it stands
 			local deck = Height.riverDeckAt(x, z)
 			if deck and deck > y then
@@ -329,6 +479,9 @@ function TownAI.build(opts: Opts): World
 		covers = {},
 		covered = {},
 		way = way,
+		clock = nil,
+		clockAt = -math.huge,
+		homes = {},
 	}
 	-- can a player see (x, z)? One within SEEN, with no building or fence between at eye height
 	ctx.seen = function(x: number, z: number): boolean
@@ -391,12 +544,28 @@ function TownAI.build(opts: Opts): World
 		end
 		return a.max - a.min > b.max - b.min
 	end)
+	-- with homes (opts.doors) the townsfolk stroll the sidewalks and the town's open places (owner D49), each a little off
+	-- the line where it is clear of every wall (so they do not walk single file); without, the sidewalks as before
+	local living = opts.doors ~= nil
+	local walkLanes = table.clone(lanes)
+	if living then
+		for _, l in strollLanes(data, way, lanes) do
+			l.dodges = WalkWay.dodges(posts, l)
+			table.insert(walkLanes, l)
+		end
+		for _, l in walkLanes do
+			l.spread = spreadOf(way, l)
+		end
+	end
 	local pedParams: Pedestrian.Params = {
-		lanes = lanes,
+		lanes = walkLanes,
 		coreLanes = math.min(4, #lanes),
 		speedMin = st(0.8),
 		speedMax = st(1.6),
 		rng = rng,
+		stroll = living,
+		occupancy = if living then {} else nil,
+		hidden = Pedestrian.HIDDEN,
 	}
 	local riderParams: Pedestrian.Params = {
 		lanes = lanes,
@@ -414,6 +583,109 @@ function TownAI.build(opts: Opts): World
 		end
 		return lane.fixed, u
 	end
+
+	-- the townsfolk's homes (owner D49): every home lot with a front door the bake built (opts.doors), whose step is
+	-- open ground the sidewalks reach, but the players' four (World/PlayerHomes); handed out a district at a time in
+	-- turn, so the townsfolk live all over the town
+	local homes: { Pedestrian.Home } = world.homes
+	local doors = opts.doors
+	if doors then
+		local players: { [string]: boolean } = {}
+		for _, h in PlayerHomes.HOMES do
+			players[h.lot] = true
+		end
+		local areas: { [number]: boolean } = {}
+		for _, l in lanes do
+			local mx, mz = laneMid(l)
+			local a = FootPath.areaAt(way.foot, mx, mz)
+			if a then
+				areas[a] = true
+			end
+		end
+		local byDistrict: { [string]: { any } } = {}
+		local districts: { string } = {}
+		for _, lot in data:lots() do
+			local d = doors[lot.id]
+			if d and TownAI.HOME_TYPES[lot.type] and not players[lot.id] then
+				local sx, sz, ok = 0, 0, false
+				for _, out in TownAI.STEP do
+					sx, sz = HomeDoors.spot(d, out)
+					local area = FootPath.areaAt(way.foot, sx, sz)
+					if
+						area
+						and areas[area]
+						and WalkWay.solidAt(way, sx, sz) == nil
+						and WalkWay.roomAt(way, sx, sz) == nil
+					then
+						ok = true
+						break
+					end
+				end
+				if ok then
+					local key = lot.district or "?"
+					if byDistrict[key] == nil then
+						byDistrict[key] = {}
+						table.insert(districts, key)
+					end
+					table.insert(byDistrict[key], { lot = lot, door = d, sx = sx, sz = sz })
+				end
+			end
+		end
+		table.sort(districts)
+		for _, key in districts do
+			table.sort(byDistrict[key], function(a, b)
+				return a.lot.id < b.lot.id
+			end)
+		end
+		local more = true
+		local k = 0
+		while more do
+			more = false
+			k += 1
+			for _, key in districts do
+				local h = byDistrict[key][k]
+				if h then
+					more = true
+					local d = h.door
+					local ix, iz = HomeDoors.spot(d, -TownAI.INSIDE)
+					table.insert(homes, {
+						lot = h.lot.id,
+						key = "townsperson/" .. h.lot.id,
+						stepX = h.sx,
+						stepZ = h.sz,
+						insideX = ix,
+						insideZ = iz,
+						hideX = h.lot.x,
+						hideZ = h.lot.z,
+						outYaw = Common.yawOf(d.nx, d.nz),
+					})
+					-- the steps up to the door, where its sill stands above the ground in front
+					local bx, bz = HomeDoors.spot(d, TownAI.RAMP)
+					local base = ground.groundAt(bx, bz, Height.at(bx, bz) + 1)
+					if d.sill > base + 0.2 then
+						local r = {
+							x = d.x,
+							z = d.z,
+							nx = d.nx,
+							nz = d.nz,
+							half = d.width / 2 + 0.8,
+							sill = d.sill,
+							base = base,
+						}
+						local reach = TownAI.RAMP + d.width
+						for cx = math.floor((d.x - reach) / RAMP_CELL), math.floor((d.x + reach) / RAMP_CELL) do
+							for cz = math.floor((d.z - reach) / RAMP_CELL), math.floor((d.z + reach) / RAMP_CELL) do
+								local c = cx * 65536 + cz
+								ramps[c] = ramps[c] or {}
+								table.insert(ramps[c], r)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	local townsfolk = 0
 
 	local hipH = Species.def("human").hipHeight
 	local hx, hz = lotPos(data, "hospital_main", { -356, 353 })
@@ -556,9 +828,26 @@ function TownAI.build(opts: Opts): World
 					Staff.new(actor, { stationX = shop[1], stationZ = shop[2], index = k, circuit = circuit })
 				)
 			else
+				-- a townsperson: their own home (while there are homes), their own side of the pavement, their own pauses
+				townsfolk += 1
+				local home = homes[townsfolk]
 				local x, z = laneSpot(idx)
 				actor = add("human", id, "Pedestrian", hipH, x, z)
-				register(actor, Pedestrian.new(actor, pedParams))
+				actor.homeLot = if home then home.lot else nil
+				register(
+					actor,
+					Pedestrian.new(
+						actor,
+						pedParams,
+						if living
+							then {
+								home = home,
+								offset = rng() * 2 - 1,
+								pauses = 0.2 + 0.25 * rng(),
+							}
+							else nil
+					)
+				)
 			end
 			actor.post = id
 		end
@@ -679,6 +968,16 @@ function TownAI.setRoad(world: World, cars: () -> { any }): number
 	return n
 end
 
+-- setClock(world, fn): the game clock from now on (`fn()` -> the day and the clock hour: Shared/Time/Clock game().day
+-- and .hour), read every CLOCK_EVERY seconds into ctx.day and ctx.hour. With it the townsfolk keep their days (owner
+-- D49: Actors/Routine, at home much of the time); without it (the specs' worlds) they are out all day.
+function TownAI.setClock(world: World, fn: () -> (number, number))
+	world.clock = fn
+	world.clockAt = world.now
+	local ctx = world.ctx :: any
+	ctx.day, ctx.hour = fn()
+end
+
 function TownAI.setFocus(world: World, fn: () -> { BrainScheduler.Focus })
 	world.scheduler:setFocus(fn)
 end
@@ -721,11 +1020,18 @@ function TownAI.stepFrame(world: World, dt: number): FrameMetrics
 	world.now += dt
 	local ctx = world.ctx
 	ctx.now = world.now
+	local clock = world.clock
+	if clock and world.now - world.clockAt >= TownAI.CLOCK_EVERY then
+		world.clockAt = world.now
+		local c = ctx :: any
+		c.day, c.hour = clock()
+	end
 	local frame = world.scheduler:step(dt, world.now, ctx)
 	local t1 = os.clock()
 	local possessed = world.possessed
 	for _, actor in world.actors do
-		if not possessed[actor.id] then
+		-- (a townsperson at home, out of sight, stands still: no motor)
+		if not possessed[actor.id] and not actor.home then
 			HumanAIMotor.step(actor :: any, dt, ctx :: any)
 		end
 	end
@@ -750,6 +1056,10 @@ function TownAI.suspend(world: World, id: number): { [string]: any }
 	world.possessed[id] = true
 	world.scheduler:unregister(id)
 	local brain = world.brains[id]
+	-- (a townsperson at home steps out of their front door for the player first)
+	if world.actorsById[id].home then
+		Pedestrian.leaveHome(brain, world.ctx)
+	end
 	local snap = brain:suspend()
 	local motion = HumanAIMotor.serialize(world.actorsById[id] :: any)
 	motion.brain = snap
@@ -833,7 +1143,8 @@ function TownAI.liveness(world: World): Liveness
 		if actor.x ~= actor.x or actor.y ~= actor.y or actor.z ~= actor.z then
 			nan += 1
 		end
-		if actor.moved < 1 and not world.possessed[actor.id] then
+		-- (a townsperson at home stands still out of sight: not stuck)
+		if actor.moved < 1 and not world.possessed[actor.id] and not actor.home then
 			table.insert(stuck, actor.id)
 		end
 		if
