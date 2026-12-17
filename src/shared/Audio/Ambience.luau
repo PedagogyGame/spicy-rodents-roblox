@@ -53,7 +53,7 @@ Ambience.MUFFLE = table.freeze({ high = -20, mid = -8 }) -- dB on the ambience g
 Ambience.HIGH = table.freeze({ from = 40, to = 160, floor = 0.1 })
 Ambience.DUCK = 0.5 -- under a balloon's burner, while riding
 Ambience.MIN_SHOT = 0.06 -- a shot whose target is below this is not played (its timer waits)
-Ambience.MIN_GAP_TARGET = 0.3 -- gaps stretch as the target falls, up to 1 / this
+Ambience.MIN_GAP_TARGET = 0.1 -- gaps stretch as the target falls (1 / target), up to 1 / this
 
 export type Zone = {
 	houses: number,
@@ -114,7 +114,7 @@ local CUES: { [string]: Cue } = {
 	["town.mower"] = {
 		layer = "town", kind = "shot", near = "houses",
 		ids = { id(9117064122) }, titles = { "Neighborhood Dusk Distant Lawnmowers 1" }, lengths = { 58.0 },
-		volume = 0.08, window = { 18, 34 }, gap = { 150, 360 }, dist = { 90, 200 }, lift = 2,
+		volume = 0.08, window = { 18, 34 }, gap = { 120, 300 }, dist = { 90, 200 }, lift = 2,
 		hours = { { 8.8, 0 }, { 10, 1 }, { 16.5, 1 }, { 18.6, 0.35 }, { 19.5, 0 } },
 		zone = { houses = 1, green = 0.3 },
 		when = "among the houses, 10:00 to 16:30, fading out by 19:30",
@@ -122,7 +122,7 @@ local CUES: { [string]: Cue } = {
 	["town.dog"] = {
 		layer = "town", kind = "shot", near = "houses",
 		ids = { id(9112874053) }, titles = { "Small Town Ambience 1" }, lengths = { 36.0 },
-		volume = 0.06, window = { 10, 20 }, gap = { 120, 300 }, dist = { 80, 180 }, lift = 2,
+		volume = 0.06, window = { 10, 20 }, gap = { 90, 240 }, dist = { 80, 180 }, lift = 2,
 		hours = { { 6.5, 0 }, { 8, 1 }, { 19, 0.8 }, { 21, 0.3 }, { 22.5, 0 } },
 		zone = { houses = 1 },
 		when = "among the houses, 08:00 to 19:00, less into the evening, none after 22:30",
@@ -130,7 +130,7 @@ local CUES: { [string]: Cue } = {
 	["town.dogNight"] = {
 		layer = "town", kind = "shot", near = "houses",
 		ids = { id(9112834649) }, titles = { "Neighborhood Ambience 10" }, lengths = { 36.0 },
-		volume = 0.05, window = { 10, 18 }, gap = { 240, 540 }, dist = { 100, 220 }, lift = 2,
+		volume = 0.05, window = { 10, 18 }, gap = { 150, 360 }, dist = { 100, 220 }, lift = 2,
 		hours = { { 20.5, 0 }, { 21.5, 0.6 }, { 23, 0.4 }, { 1, 0.15 }, { 4.5, 0.1 }, { 5.5, 0 } },
 		zone = { houses = 1 },
 		when = "among the houses at night, rarely: most in the late evening",
@@ -138,7 +138,7 @@ local CUES: { [string]: Cue } = {
 	["town.kids"] = {
 		layer = "town", kind = "shot", near = "houses",
 		ids = { id(9114295857) }, titles = { "Elementary School Playground 1" }, lengths = { 34.8 },
-		volume = 0.06, window = { 10, 22 }, gap = { 150, 360 }, dist = { 100, 220 }, lift = 2,
+		volume = 0.06, window = { 10, 22 }, gap = { 120, 300 }, dist = { 100, 220 }, lift = 2,
 		hours = { { 8.5, 0 }, { 10, 1 }, { 17.5, 1 }, { 19.5, 0.3 }, { 20.25, 0 } },
 		zone = { houses = 0.8, green = 0.4 },
 		when = "among the houses and parks, 10:00 to 17:30, gone by 20:15",
@@ -148,7 +148,7 @@ local CUES: { [string]: Cue } = {
 		ids = { id(9113204104), id(9112958250) },
 		titles = { "Audi Car Door Movement Opening Closing 1", "1965 Jaguar E- Type Car Passenger Door 1" },
 		lengths = { 1.9, 2.9 },
-		volume = 0.07, gap = { 45, 140 }, dist = { 50, 140 }, lift = 2, pitch = { 0.94, 1.06 },
+		volume = 0.07, gap = { 40, 120 }, dist = { 50, 140 }, lift = 2, pitch = { 0.94, 1.06 },
 		hours = { { 5, 0 }, { 7, 0.8 }, { 9, 1 }, { 18, 1 }, { 21, 0.6 }, { 23, 0.2 }, { 0.5, 0.05 } },
 		zone = { houses = 0.6, road = 0.5 },
 		when = "by the roads and houses, 07:00 to 21:00, rare after 23:00",
@@ -157,7 +157,7 @@ local CUES: { [string]: Cue } = {
 		layer = "town", kind = "shot", near = "houses",
 		ids = { id(9118853543), id(9114136719) }, titles = { "Screen Door 2", "Door Hard Closes 4" },
 		lengths = { 2.1, 2.3 },
-		volume = 0.06, gap = { 60, 160 }, dist = { 45, 130 }, lift = 2, pitch = { 0.95, 1.05 },
+		volume = 0.06, gap = { 45, 120 }, dist = { 45, 130 }, lift = 2, pitch = { 0.95, 1.05 },
 		hours = { { 5.5, 0 }, { 7, 0.8 }, { 9, 1 }, { 19, 1 }, { 21.5, 0.4 }, { 23, 0.1 }, { 0.5, 0 } },
 		zone = { houses = 1 },
 		when = "among the houses, 07:00 to 21:30, rare after 23:00, none from 00:30 to 05:30",
@@ -165,8 +165,8 @@ local CUES: { [string]: Cue } = {
 	["town.chimes"] = {
 		layer = "town", kind = "shot", near = "houses",
 		ids = { id(9120750051), id(9120749663) }, titles = { "Wind Chimes 1", "Wind Chime 2" }, lengths = { 24.3, 14.8 },
-		volume = 0.05, window = { 6, 14 }, gap = { 70, 200 }, dist = { 35, 110 }, lift = 6,
-		hours = { { 0, 0.2 }, { 5, 0.2 }, { 8, 0.8 }, { 13, 1 }, { 20, 0.8 }, { 22.5, 0.3 } },
+		volume = 0.05, window = { 6, 14 }, gap = { 60, 160 }, dist = { 35, 110 }, lift = 6,
+		hours = { { 0, 0.15 }, { 5, 0.15 }, { 8, 0.8 }, { 13, 1 }, { 20, 0.8 }, { 22.5, 0.3 } },
 		zone = { houses = 1 },
 		when = "on porches among the houses, all day, softer late at night",
 	},
@@ -200,7 +200,7 @@ local CUES: { [string]: Cue } = {
 	["nature.gust"] = {
 		layer = "nature", kind = "shot", near = "green",
 		ids = { id(9114518779) }, titles = { "Foliage Rustle 3" }, lengths = { 11.6 },
-		volume = 0.05, gap = { 25, 70 }, dist = { 20, 70 }, lift = 10, pitch = { 0.95, 1.05 },
+		volume = 0.05, gap = { 20, 60 }, dist = { 20, 70 }, lift = 10, pitch = { 0.95, 1.05 },
 		hours = { { 0, 1 } },
 		zone = { green = 1 },
 		when = "a breeze through the leaves by parks and woods, any hour",
@@ -224,7 +224,7 @@ local CUES: { [string]: Cue } = {
 	["nature.owl"] = {
 		layer = "nature", kind = "shot", near = "green",
 		ids = { id(9112835631) }, titles = { "Night Ambience 1" }, lengths = { 36.0 },
-		volume = 0.05, window = { 10, 20 }, gap = { 180, 420 }, dist = { 60, 160 }, lift = 16,
+		volume = 0.05, window = { 10, 20 }, gap = { 120, 300 }, dist = { 60, 160 }, lift = 16,
 		hours = { { 21, 0 }, { 22, 1 }, { 4, 1 }, { 5, 0 } },
 		zone = { green = 1 },
 		when = "by parks and woods late at night, now and then",
@@ -233,7 +233,7 @@ local CUES: { [string]: Cue } = {
 		layer = "nature", kind = "shot", near = "water",
 		ids = { id(9118858279), id(9118858265), id(9118858259) },
 		titles = { "Seagull Squawks 1", "Seagull Squawks 2", "Seagull Squawks 3" }, lengths = { 6.0, 5.2, 3.5 },
-		volume = 0.06, gap = { 18, 60 }, dist = { 40, 150 }, lift = 20, pitch = { 0.95, 1.05 },
+		volume = 0.06, gap = { 15, 45 }, dist = { 40, 150 }, lift = 20, pitch = { 0.95, 1.05 },
 		hours = { { 5.5, 0 }, { 6.5, 1 }, { 18.5, 1 }, { 20, 0 } },
 		zone = { water = 1 },
 		when = "over the river and the beach, 06:30 to 18:30",

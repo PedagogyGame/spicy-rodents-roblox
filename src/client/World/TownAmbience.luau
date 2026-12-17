@@ -239,11 +239,12 @@ function TownAmbience.start(ctx: Context): Handle
 
 	-- each shot's first turn comes a while in (not everything at once on joining)
 	local timers: { [string]: number } = {}
+	local armed: { [string]: boolean } = {}
 	for _, name in Ambience.ORDER do
 		local c = Ambience.CUES[name]
 		if c.kind == "shot" then
 			local gap = c.gap or { 60, 120 }
-			timers[name] = gap[1] * rng.range(0.2, 1)
+			timers[name] = gap[1] * rng.range(0.05, 0.3)
 		end
 	end
 
@@ -363,7 +364,7 @@ function TownAmbience.start(ctx: Context): Handle
 		e.fading = false
 		counts[name] = (counts[name] or 0) + 1
 		table.insert(log, { cue = name, id = c.ids[which], x = x, y = y, z = z, volume = volume })
-		if #log > 64 then
+		if #log > 128 then
 			table.remove(log, 1)
 		end
 		return true
@@ -459,9 +460,10 @@ function TownAmbience.start(ctx: Context): Handle
 				local cx, cz = Ambience.centre(map, c.near, at.X, at.Z)
 				if cx and cz then
 					local goal = Vector3.new(cx, Height.at(cx, cz) + 4, cz)
-					local cur = (b.at :: Attachment).WorldPosition
-					local k = math.min(1, dt / Ambience.ZONE_EASE);
-					(b.at :: Attachment).WorldPosition = if cur.Magnitude < 1e-3 then goal else cur:Lerp(goal, k)
+					local k = math.min(1, dt / Ambience.ZONE_EASE)
+					local pos = if b.pos then (b.pos :: Vector3):Lerp(goal, k) else goal
+					b.pos = pos;
+					(b.at :: Attachment).WorldPosition = pos
 				end
 			end
 		end
@@ -487,7 +489,12 @@ function TownAmbience.start(ctx: Context): Handle
 					local c = Ambience.CUES[name]
 					local gap = c.gap or { 60, 120 }
 					local target = Ambience.target(c, hour, zone)
-					if at == nil or silentNow or target * gain < Ambience.MIN_SHOT then
+					if not armed[name] and at ~= nil and not silentNow then
+						-- the first turn after joining: a random point in a whole gap at this hour and place, so
+						-- a quiet hour starts as quiet as it goes on
+						armed[name] = true
+						left = Ambience.nextGap(c, target, rng.next()) * rng.next()
+					elseif at == nil or silentNow or target * gain < Ambience.MIN_SHOT then
 						left = gap[1] * rng.range(0.5, 1) -- nothing now: look again a while later
 					elseif shoot(name, at :: Vector3, target, gain) then
 						left = Ambience.nextGap(c, target, rng.next())
