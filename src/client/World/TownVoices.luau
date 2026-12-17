@@ -38,6 +38,11 @@ local SpeechRules = Import.shared("Speech/SpeechRules") :: typeof(require("../..
 local Voices = Import.shared("Speech/Voices") :: typeof(require("../../shared/Speech/Voices"))
 local Tunables = Import.shared("Config/Tunables") :: typeof(require("../../shared/Config/Tunables"))
 
+type Want = typeof(Voices.T.Want)
+type Line = typeof(Voices.T.Line)
+type Where = typeof(Voices.T.Where)
+type Slot = typeof(Voices.T.Slot)
+
 local TownVoices = {}
 
 TownVoices.GROUP = "TownVoices" -- the AudioInteractionGroup of the voices and their listener
@@ -332,7 +337,7 @@ function TownVoices.start(ctx: Context): Handle
 		stats.spoken += 1
 	end
 
-	local function begin(v: Voice, want: Voices.Want, line: Voices.Line, anchor: BasePart, arrived: number)
+	local function begin(v: Voice, want: Want, line: Line, anchor: BasePart, arrived: number)
 		local cached = v.key == want.key and v.tts.IsLoaded == true
 		if not cached and not Voices.open(gate, now) then
 			stats.dropped += 1 -- (no request left: whoever has this voice goes on speaking)
@@ -431,8 +436,8 @@ function TownVoices.start(ctx: Context): Handle
 		local driver = body:GetAttribute("DriverUserId")
 		return player ~= nil and type(driver) == "number" and driver ~= 0 and driver == player.UserId
 	end
-	local function where(body: Model, at: Vector3, from: Vector3, inGame: boolean, me: Vector3?): Voices.Where
-		local w: Voices.Where = { dist = (at - from).Magnitude, range = range, mine = mine(body), inGame = inGame }
+	local function where(body: Model, at: Vector3, from: Vector3, inGame: boolean, me: Vector3?): Where
+		local w: Where = { dist = (at - from).Magnitude, range = range, mine = mine(body), inGame = inGame }
 		if inGame and me then
 			local d = at - me
 			w.across = Vector3.new(d.X, 0, d.Z).Magnitude
@@ -500,8 +505,8 @@ function TownVoices.start(ctx: Context): Handle
 		if from == nil or gate.off then
 			return
 		end
-		local wants: { Voices.Want } = {}
-		local info: { { line: Voices.Line, anchor: BasePart, at: number } } = {}
+		local wants: { Want } = {}
+		local info: { { line: Line, anchor: BasePart, at: number } } = {}
 		local t = serverNow()
 		for body, p in lines do
 			if body.Parent == nil then
@@ -533,7 +538,7 @@ function TownVoices.start(ctx: Context): Handle
 		if #wants == 0 then
 			return
 		end
-		local slots: { Voices.Slot } = {}
+		local slots: { Slot } = {}
 		for i, v in voices do
 			slots[i] = { busy = v.busy, body = v.body, dist = v.dist, key = v.key, used = v.used }
 		end
@@ -562,7 +567,9 @@ function TownVoices.start(ctx: Context): Handle
 				if acc < TownVoices.TICK then
 					return
 				end
-				local ok, err = pcall(step, acc)
+				local ok, err = pcall(function()
+					step(acc)
+				end)
 				acc = 0
 				if not ok then
 					warn(`TownVoices: {err}`)

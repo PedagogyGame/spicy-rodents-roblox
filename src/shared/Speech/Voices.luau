@@ -31,7 +31,7 @@
 --   moodOf(situation?, text) -> mood; voice(id, variant?, situation?, text) -> Line; key(line) -> string;
 --   spoken(text) -> string; estimate(text, speed) -> seconds; attenuation(dist) -> volume (CURVE read the engine's way); fresh(now, sayAt) -> boolean;
 --   hearable(Where) -> boolean; assign(slots, wants, max?, margin?) -> { [want index]: slot index };
---   gate() -> Gate; open(gate, now) -> boolean; spend(gate, now); result(gate, now, ok)
+--   gate() -> Gate; open(gate, now) -> boolean; spend(gate, now); result(gate, now, ok); T (the types, as values)
 -- Pure: no engine, no clock of its own, no side effects on require.
 
 local Lines = require("./Lines")
@@ -163,6 +163,9 @@ export type Gate = {
 	off: boolean,
 	requests: number,
 }
+
+-- the types above as values, for modules that reach this one through Import.shared (typeof(Voices.T.Line))
+Voices.T = ({} :: any) :: { Person: Person, Line: Line, Slot: Slot, Want: Want, Where: Where, Gate: Gate }
 
 -- 32-bit multiply without losing bits to the double (each partial product stays under 2^53)
 local function mul32(a: number, b: number): number
