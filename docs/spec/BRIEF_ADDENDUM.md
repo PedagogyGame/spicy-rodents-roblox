@@ -252,3 +252,15 @@ D50 amendment (2026-12-17), owner verbatim: "there should be even more npcs in t
 Owner, verbatim: "why do the people not occaisionally say, oh no, its that squirrel, oh my, and what in the world, everybody run, watch out, look out, its that crazy squirrel, no, zombie squirrel, it's going to get us all! etc, one of eight approximate individuals??"
 - The lines exist as speech bubbles when a townsperson spots the Spicy Rodent or an infected squirrel (InfectionService.onSpotted, 70% of spotters, paced by SpeechRules). The owner's new lines are added to the spotting and fleeing pools. Open: whether the owner sees no bubbles at all, or wants them spoken aloud (voice needs uploads).
 - Amendment (2026-12-17), owner: "Want spoken voices" then "use api if possible". Roblox's runtime text-to-speech (AudioTextToSpeech + AudioEmitter + Wire, creator-docs add-text-to-speech) speaks every townsperson line aloud from the speaker's body: no uploads. Varied voices per person, the bubble still shows.
+
+## D52 (2026-12-17): fewer deer slots, more humans and squirrels, the new town across the bridge, a rideable tram, flicker, grass
+
+Owner, verbatim: "I want to change this game so that 3 of the deer playable characters, oh wait, all but 1 deer player characters are removed, and I want to add those characters to the human. I want to add 1 extra human character and 3 extra regular squirrel characters. Also, some of the areas are a little bit too empty, like around across the bridge in the new town. I'd like to have like a bike lane next to the bridge too, and have that little tram that's around town be something you can actually get into and maybe perhaps sit down on. Why not? Then I'm sending you a screenshot just over the character's head. There's some flicker on that building when you're walking over the bridge. Feel free to look all through my GLBs and zips for anything that's useful. Anything that makes the grass or yards more realistic."
+
+Decisions:
+- Player slots: deer 5 -> 1; the 4 freed slots go to humans (35 -> 39) plus 1 more human (40); squirrels 7 -> 10. Total 40 + 10 + 1 (rodent) + 1 (deer) + 1 (fox) = 53 = new maxPlayers. The place's Max Players on Roblox must be raised to 53 too (owner's go, at publish). Wild (AI) deer stay in the world.
+- The new town across the bridge gets more life: street furniture, trees, planters, parked bikes, small shops' fronts and yard detail where it is bare; a bike lane alongside the bridge. Mind each bake's part limit.
+- The trolley (TrafficService "trolley") becomes rideable: board at a stop, sit on a seat, ride, get off at a stop.
+- Fix the flicker on the building seen over the player's head when walking over the bridge (owner screenshot 3: stone-paved bridge deck looking toward the rowhouses and the red-and-white tower).
+- GLB/zip files on the owner's Mac: still not reachable from the cloud session; grass and yards are improved with what the repo can do.
+- Grass/yards: Terrain.Decoration stays off (owner 2026-11-09: blades too tall for squirrels). Improve with ground variation (worn paths, mown stripes, patchy edges, flower beds, garden borders) within the part limits.
