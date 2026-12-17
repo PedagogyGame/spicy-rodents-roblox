@@ -274,6 +274,9 @@ return function(t)
 			for _, m in folder:GetChildren() do
 				t.truthy(m:IsA("Model"), `{m.Name} is a model`)
 				t.eq(m.ModelStreamingMode, roblox.Enum.ModelStreamingMode.Atomic)
+				if string.sub(m.Name, 1, 6) == "Water_" and m:GetAttribute("Water") ~= nil then
+					continue -- the pools, the pond and the brook (D54): tests/unit/water_spots.spec holds them
+				end
 				t.truthy(string.sub(m.Name, 1, 5) == "Yard_" and m:GetAttribute("Yard") ~= nil, m.Name)
 				for _, p in m:GetDescendants() do
 					if not p:IsA("BasePart") then

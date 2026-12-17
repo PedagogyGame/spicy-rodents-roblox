@@ -11,12 +11,16 @@
 -- embankment walls with a light coping, and the stone bridge is a real five-arch bridge (§3.3: arches
 -- at x 802..898 u, inner radius 9.6 u springing at 3.5 u, cutwater piers, the deck at 15.8 u over x
 -- 790..910 u with ramps from 744 and to 956 u, and the two tower bases the bridge towers stand on).
+-- D54 (World/WaterSpots): a pool's plate is the pool's water, level over its own floor (the yards bake draws the
+-- tiles, walls and lane lines round it); the North Park pond and the old-town brook are terrain water in a dip now
+-- (WorldGen/WaterTerrain), so their plate is an invisible placeholder. No part is added.
 -- Interface: plan(ctx) for every plate lot (Plan dispatches by category). Pure.
 
 local Import = require("../Import")
 local Palette = require("../Palette")
 local Spec = require("../Spec")
 local Height = Import.shared("World/Height") :: typeof(require("../../shared/World/Height"))
+local WaterSpots = Import.shared("World/WaterSpots") :: typeof(require("../../shared/World/WaterSpots"))
 
 local Ground = {}
 
@@ -554,7 +558,23 @@ function Ground.plan(ctx: Ctx)
 	local x0, x1, z0, z1 = extents(ctx)
 	local lo, hi = relief(x0, x1, z0, z1)
 	local layer = LAYER[t] or 0.04
-	if WATER[t] then
+	if WaterSpots.isPool(t) then
+		-- the pool's water (D54): its plate stands level over the pool's floor, 0.1 under the walls each side
+		local p = WaterSpots.pool(ctx.lot)
+		local yaw, sx, sz = framed(ctx, p.w + 0.2, p.d + 0.2)
+		world(ctx, "Greybox", p.cx, p.water - THIN / 2, p.cz, sx, THIN, sz, {
+			yaw = yaw,
+			color = Palette.POOL_WATER,
+			material = "Glass",
+			transparency = Palette.POOL_TRANSPARENCY,
+			castShadow = false,
+		})
+		ctx.attributes.GroundStyle = "pool"
+		ctx.attributes.PoolWater = p.water
+	elseif WaterSpots.TERRAIN_LOTS[ctx.lot.id] then
+		-- terrain water in a dip (D54, WorldGen/WaterTerrain): the lot keeps an invisible placeholder
+		hidden(ctx, "terrainWater")
+	elseif WATER[t] then
 		-- water lies level at the lowest ground of its footprint (it never floats over a slope)
 		flat(ctx, lo + 0.22, color, material, transparency)
 		ctx.attributes.GroundStyle = "water"

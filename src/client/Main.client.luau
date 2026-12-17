@@ -1,14 +1,14 @@
 --!strict
 -- StarterPlayer.StarterPlayerScripts.Client.Main
 -- Client entry of the first playable build (owner directive 2026-11-09; BUILD_PLAN §1.3, §4.4 #5):
--- the day cycle (World/Sky), what spins (World/Spinners) and the loading screen first (UI/PlayMenu: server boot
--- progress, then the climbing routes prepared on this computer), then the AnimationDriver over every body (D3), the
--- traffic ghosts (Render/VehicleView), PossessionClient (controllers, cameras, devices, Reset routing) and the menu
--- (pick Spicy Rodent, Squirrel, Townsperson, Police or Doctor; PlayNet.Pick). F kicks
--- (PlayNet.Kick) when on foot as a person. Server messages (PlayNet.Event) become toasts and banners:
--- bites, kicks, RUN OVER, KICKED OUT, and "med": what a bitten player must do (go to the hospital); "doctor": a
--- doctor's call, the warning (a banner) and the demotion (owner D30, Server/Hospital/DoctorService); "idle": the idle
--- kick's notice a minute before (owner D38, Input/StillHere pings the server on input). Render/Beacons
+-- the day cycle (World/Sky), the water's look by the hour (World/WaterView, D54), what spins (World/Spinners) and the
+-- loading screen first (UI/PlayMenu: server boot progress, then the climbing routes prepared on this computer), then
+-- the AnimationDriver over every body (D3), the traffic ghosts (Render/VehicleView), PossessionClient (controllers,
+-- cameras, devices, Reset routing) and the menu (pick Spicy Rodent, Squirrel, Townsperson, Police or Doctor;
+-- PlayNet.Pick). F kicks (PlayNet.Kick) when on foot as a person. Server messages (PlayNet.Event) become toasts and
+-- banners: bites, kicks, RUN OVER, KICKED OUT, and "med": what a bitten player must do (go to the hospital);
+-- "doctor": a doctor's call, the warning (a banner) and the demotion (owner D30, Server/Hospital/DoctorService);
+-- "idle": the idle kick's notice a minute before (owner D38, Input/StillHere pings the server on input). Render/Beacons
 -- flashes the light bars of the emergency vehicles out on a call (and an ambulance out with a doctor), with the
 -- ambulance's horn and doors cues (D46).
 -- UI/WalletHud keeps the wallet's balance in the corner (and the pocket money and pass lines).
@@ -58,6 +58,7 @@ local TouchButtons = require("./UI/TouchButtons")
 local ClientWorld = require("./World/ClientWorld")
 local MinigameClient = require("./Minigames/MinigameClient")
 local Sky = require("./World/Sky")
+local WaterView = require("./World/WaterView")
 local Spinners = require("./World/Spinners")
 local CameraRig = require("./Camera/CameraRig")
 local SewerAmbience = require("./World/SewerAmbience")
@@ -104,6 +105,11 @@ end)
 local skyOk, skyErr = pcall(Sky.start)
 if not skyOk then
 	warn(`Client: the sky did not start: {skyErr}`)
+end
+-- the water's look by the clock hour, the far sea's night tint and the drifting flow and scum (World/WaterView, D54)
+local waterOk, waterErr = pcall(WaterView.start)
+if not waterOk then
+	warn(`Client: the water look did not start: {waterErr}`)
 end
 -- what spins on this computer only: the alley's rooftop fan (World/Spinners)
 Spinners.start()

@@ -31,11 +31,16 @@ for kind, n in report.props do
 	table.insert(kinds, `{n} {kind}`)
 end
 table.sort(kinds)
-local yards = 0
-for _ in report.models do
-	yards += 1
+local yards, waters, waterParts = 0, 0, 0
+for name, n in report.models do
+	if string.sub(name, 1, 6) == "Water_" then
+		waters += 1
+		waterParts += n
+	else
+		yards += 1
+	end
 end
-print(`yards: {yards} yards; {table.concat(kinds, ", ")}`)
+print(`yards: {yards} yards; {table.concat(kinds, ", ")}; {waters} waters (pools, pond, brook: {waterParts} parts)`)
 local bytes = roblox.serializeModel({ folder })
 local dir = string.match(out, "^(.*)/[^/]+$")
 if dir and not fs.isDir(dir) then

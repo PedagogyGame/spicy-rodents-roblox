@@ -7,7 +7,7 @@
 --      day clock (ClockEpoch/Base/Rate attributes) that every client turns into the day cycle (Client/World/Sky).
 --   2. Terrain: WorldGen/WorldTerrain (river, roads, hills, beach; Workspace.Town is baked into the place), then
 --      WorldGen/BackdropTerrain (the band beyond the world clamp, the coast and the near sea; Workspace.Backdrop
---      is baked into the place too).
+--      is baked into the place too), then WorldGen/WaterTerrain (the North Park pond and the old-town brook, D54).
 --   3. Data, TrafficService (25 AI vehicles on the lanes; the exact swept test), MovementService
 --      (log-only validator, rule 12 seams: onHandoff marks the actor teleported in the traffic sweep).
 --   4. Actors/ActorsRuntime: 102 bodies (people, squirrels, deer, the fox, the rodent), Possession,
@@ -498,6 +498,16 @@ function Game.start(opts: Opts?): any
 				end)
 				if not ok then
 					warn(`[SpicyRodents] backdrop terrain failed: {err}`)
+				end
+			end
+			-- the North Park pond and the old-town brook in their dips (WorldGen/WaterTerrain, D54)
+			local waterTerrain = worldGen and worldGen:FindFirstChild("WaterTerrain")
+			if waterTerrain and waterTerrain:IsA("ModuleScript") then
+				local ok, err = pcall(function()
+					(require :: any)(waterTerrain).write(workspace.Terrain)
+				end)
+				if not ok then
+					warn(`[SpicyRodents] pond and brook terrain failed: {err}`)
 				end
 			end
 			-- the editor-only grass skin (tools/bake/editor_ground) is replaced by the real terrain

@@ -218,6 +218,11 @@ local function blockPart(
 			sx, sz = r, r
 			sy = r
 			cy = seat + r / 2
+		elseif lot.type == "fountain" then
+			-- the coin fountain's basin water (D54): the box keeps its size and collision (World/Colliders' box, the
+			-- walkers' wall); the new town bake (tools/bake/newtown/Water) draws the basin wall, the tiers and the
+			-- spray round and in it (World/WaterSpots.fountain)
+			color, material, transparency = Palette.FOUNTAIN_WATER, "Glass", Palette.FOUNTAIN_TRANSPARENCY
 		elseif lot.type == "fence_run" then
 			material = "WoodPlanks"
 		elseif lot.type == "shelter" and string.sub((lot :: any).style or "", 1, 8) == "bark log" then

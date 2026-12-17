@@ -18,7 +18,9 @@
 --   Edge      the first field boundary just past the clamp on the land sides: a hedgerow with gaps and oaks
 --   Road      a distant road across the plains (Client/World/Sky runs impostor cars on it)
 --   Farms     farmsteads for scale
---   Ocean     tiles from the coast to 30 km past the town (the horizon from 300 st up), lighter with distance
+--   Ocean     tiles from the coast to 30 km past the town (the horizon from 300 st up), lighter with distance; the
+--             near colour and the reflectance are World/WaterLook.SHEET (D54: the terrain water's day colour, so the
+--             seam with the terrain sea stays out of sight; Client/World/WaterView darkens the near tiles at night)
 --   Coast     the pier north of Sycamore Park, the marina at the Willow River mouth (breakwaters, pontoons,
 --             moored boats, harbour lights), boats at sea, a lighthouse on a skerry
 --   Tower     the lattice radio tower on the measured sunset azimuth: red and steel sections, the flashing
@@ -37,6 +39,7 @@ local Height = require("../../src/shared/World/Height")
 local Backdrop = require("../../src/shared/World/Backdrop")
 local FarHills = require("../../src/shared/World/FarHills")
 local SewerLayout = require("../../src/shared/World/SewerLayout")
+local WaterLook = require("../../src/shared/World/WaterLook")
 
 local okExt, ext = pcall(require, "../../generated/TerrainExtensions")
 if okExt then
@@ -1180,7 +1183,8 @@ end
 ---------------------------------------------------------------------------------------------- ocean
 do
 	local ocean = model(root, "Ocean")
-	local NEAR_SEA, MID_SEA, FAR_SEA, HAZE_SEA = hex("2b5a66"), hex("36696f"), hex("5a8690"), hex("86a7b2")
+	-- D54: the near sea is the terrain water's day colour (World/WaterLook.SHEET; it was #2b5a66 against #315c61)
+	local NEAR_SEA, MID_SEA, FAR_SEA, HAZE_SEA = hex(WaterLook.SHEET.color), hex("36696f"), hex("5a8690"), hex("86a7b2")
 	local function col(x: number, z: number): RGB
 		local d = math.max(0, z - 1490)
 		if d < 6000 then
@@ -1194,7 +1198,8 @@ do
 	local O = FarHills.OCEAN
 	local X0, X1, Z1 = O.minX, O.maxX, O.maxZ
 	local bx0, bx1 = clamp.minX - Backdrop.BAND, clamp.maxX + Backdrop.BAND
-	local opts: PartOpts = { reflectance = 0.28 } -- near terrain water's WaterReflectance 0.4 over the same teal
+	-- near the terrain water's day reflectance (0.45) over the same teal (WaterLook.SHEET: 0.32, as 0.28 was to 0.40)
+	local opts: PartOpts = { reflectance = WaterLook.SHEET.reflectance }
 	tiles(ocean, "Sea", X0, X1, Backdrop.OCEAN_NEAR_Z, Z1, Backdrop.OCEAN_Y, 2, col, "SmoothPlastic", "ocean", opts)
 	-- the strips beside the band: from OCEAN_FAR_Z along the land mesh, from sideFromZ beyond it (the far
 	-- coast's bays; the plane lies under the land wherever the land stands above the sea)
