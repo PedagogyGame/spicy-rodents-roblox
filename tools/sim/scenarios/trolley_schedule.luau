@@ -1,6 +1,7 @@
 --!strict
 -- Scenario: the trolley alone for two rounds of its timetable (traffic.md §5.4: x = 283, 310, 465, 616,
--- 657, 616, 465, 310 and back, dwelling 2.3 s at the termini and 4.2 s at stations). Every arrival,
+-- 657, 616, 465, 310 and back, dwelling 2.3 s at the termini and
+-- AICarMotor.TROLLEY_DWELL (8 s since D52, v5.4's 4.2 s) at stations). Every arrival,
 -- every departure and every change of direction at a terminus, twice.
 -- Measured on the base tree (fixed since: it arrives when the profile has brought it in): every arrival
 -- ended in a jolt. The trolley brakes on a sqrt(2 a d) profile
@@ -13,7 +14,7 @@ local Replay = require("../lib/Replay")
 local scenario: Replay.Scenario = {
 	name = "trolley_schedule",
 	about = "the trolley alone for two rounds of its timetable: 16 arrivals and departures",
-	seconds = 220,
+	seconds = 270,
 	ci = 20,
 	entries = { Fleet.byClass("trolley")[1] },
 	expect = {

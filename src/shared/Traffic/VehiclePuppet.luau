@@ -17,6 +17,7 @@
 local Boxes = require("./Boxes")
 local PartBuilder = require("../Avatar/PartBuilder")
 local RidePuppet = require("../Vehicles/RidePuppet")
+local Tram = require("../Rides/Tram")
 
 -- box: { width, height, length } in place of the kind's Traffic/Boxes box (a player's vehicle, Vehicles/Placeholder:
 -- the VehicleKinds box, which is also its collider)
@@ -509,21 +510,34 @@ end
 
 local TROLLEY_CREAM, TROLLEY_GOLD, TROLLEY_ROOF = "#e9dfc4", "#d8b04a", "#4b4e52"
 
--- Trolley (CITY TROLLEY): a streetcar. A painted lower body with rounded ends, a cream window band with
--- one long strip of glass let through it and cream pillars across the strip, upright glass at both ends,
--- a grey roof with rounded edges and a raised monitor, the trolley pole trailing up to the top of the
--- box, one round headlamp, a lit destination board, a dark door on the kerb side (local +X).
+-- Trolley (CITY TROLLEY): a streetcar people ride (owner D52; Shared/Rides/Tram has the room's numbers and the seats).
+-- A painted lower body with rounded ends, a cream window band of open windows (no side glass: the riders see out)
+-- between cream pillars under a cream header, upright glass at both ends, a grey roof with rounded edges and a raised
+-- monitor, the trolley pole trailing up to the top of the box, one round headlamp, a lit destination board. Inside: a
+-- wooden floor, a ceiling, a bench of three places along each wall in front of and behind the middle door (an open
+-- doorway on the kerb side, local +X, with a dark step) and brass poles down the aisle. Every part that would cross
+-- the room is drawn once per side (the other kinds draw both flanks from one part through the body).
 local function trolleyParts(k: Kit, color: Rgb): number
 	local hw, hl, H = k.hw, k.hl, k.H
 	local cream, grey, glass, trim = hex(TROLLEY_CREAM), hex(TROLLEY_ROOF), hex(FIXED.glass), hex(FIXED.trim)
-	local bw, ends, R = hw - 0.3, hl - 0.25, 1.2
-	local sill, belt, top = 0.9, 4.4, H - 1.5
-	local z0, z1 = -ends + R, ends - R -- the straight flanks between the rounded ends
+	local I = Tram.INTERIOR
+	local bw, ends, R = hw - I.inset, hl - 0.25, 1.2
+	local sill, floor, belt, top = 0.9, I.floor, I.belt, H - 1.5
+	local inner = bw - I.wall -- the walls' inner faces
+	local z0, z1 = -ends + R, ends - R -- the straight flanks between the rounded ends: the passenger room
+	local d0, d1 = I.door[1], I.door[2]
+	local wood, brass, seatC = hex("#8a5a3a"), hex("#c9a54a"), hex("#6e3b2a")
 
-	add(k, "Body", bw, sill, belt, z0, z1, color)
+	-- lower body: the floor slab through the car, the walls up to the window sills (the kerb side's split by the
+	-- doorway), the rounded ends whole
+	add(k, "Body", bw, sill, floor - 0.1, z0, z1, color)
+	add(k, "Floor", inner, floor - 0.1, floor, z0, z1, wood).material = "WoodPlanks"
+	box(k, "WallL", -bw, -inner, floor - 0.1, belt, z0, z1, color)
+	box(k, "WallRF", inner, bw, floor - 0.1, belt, z0, d0, color)
+	box(k, "WallRB", inner, bw, floor - 0.1, belt, d1, z1, color)
+	box(k, "Door", inner - 0.1, bw + 0.09, sill + 0.2, floor - 0.1, d0, d1, hex("#2a2422"))
 	add(k, "Nose", bw - R, sill, belt, -ends, z0, color)
 	add(k, "Tail", bw - R, sill, belt, z1, ends, color)
-	add(k, "Cabin", bw, belt, top, z0, z1, cream)
 	add(k, "CabinF", bw - R, belt, top, -ends, z0, cream)
 	add(k, "CabinB", bw - R, belt, top, z1, ends, cream)
 	for _, c in
@@ -537,19 +551,40 @@ local function trolleyParts(k: Kit, color: Rgb): number
 		upright(k, `Corner{c.tag}`, c.sx * (bw - R), c.z, R, sill, top, color)
 	end
 
-	-- windows: one strip of glass through the car, four pillars across it; upright glass at the ends
+	-- the window band: open windows between four pillars a side, the header above them, the gold stripe below
 	local g0, g1 = z0 + 0.8, z1 - 0.8
-	add(k, "SideGlass", bw + 0.04, belt + 0.35, top - 0.55, g0, g1, glass).material = "Glass"
-	for i = 1, 4 do
-		local z = g0 + (g1 - g0) * i / 5
-		add(k, `Pillar{i}`, bw + 0.07, belt, top, z - 0.2, z + 0.2, cream)
+	for _, sx in { -1, 1 } do
+		local side = if sx < 0 then "L" else "R"
+		local x0, x1 = if sx < 0 then -bw - 0.07 else inner, if sx < 0 then -inner else bw + 0.07
+		for i = 1, 4 do
+			local z = g0 + (g1 - g0) * i / 5
+			box(k, `Pillar{side}{i}`, x0, x1, belt, top - I.headerDrop, z - 0.2, z + 0.2, cream)
+		end
+		box(k, `Header{side}`, x0, x1, top - I.headerDrop, top, z0, z1, cream)
+		local sx0, sx1 = if sx < 0 then -bw - 0.02 else bw - 0.01, if sx < 0 then -bw + 0.01 else bw + 0.02
+		box(k, `Stripe{side}`, sx0, sx1, belt - 0.55, belt - 0.25, z0, z1, hex(TROLLEY_GOLD))
+		local m0, m1 = if sx < 0 then -hw else bw, if sx < 0 then -bw else hw
+		box(k, `Mirror{side}`, m0, m1, belt + 0.6, belt + 1.3, z0 + 0.05, z0 + 0.35, trim)
 	end
+	add(k, "Ceiling", inner, top - 0.2, top, z0, z1, cream)
 	add(k, "Windscreen", bw - R - 0.15, belt + 0.35, top - 0.75, -ends - 0.05, -ends + 0.3, glass).material = "Glass"
 	add(k, "RearWindow", bw - R - 0.15, belt + 0.35, top - 0.75, ends - 0.3, ends + 0.05, glass).material = "Glass"
 	add(k, "Board", 1.7, top - 0.6, top - 0.1, -ends - 0.07, -ends + 0.1, hex("#f6e7a6")).material = "Neon"
-	box(k, "Door", bw - 0.1, bw + 0.09, sill + 0.3, top - 0.55, g0 + 0.25, g0 + 2.4, hex("#2a2422"))
-	add(k, "Stripe", bw + 0.02, belt - 0.55, belt - 0.25, z0, z1, hex(TROLLEY_GOLD))
-	add(k, "Mirrors", hw, belt + 0.6, belt + 1.3, z0 + 0.05, z0 + 0.35, trim)
+
+	-- the benches (a seat block and a back against the wall, each the length of three places) and the poles
+	for _, sx in { -1, 1 } do
+		local side = if sx < 0 then "L" else "R"
+		for i, b in I.benches do
+			local xa, xb = sx * inner, sx * (inner - I.benchDepth)
+			box(k, `Bench{side}{i}`, math.min(xa, xb), math.max(xa, xb), floor, I.seat, b[1], b[2], seatC)
+			local ba, bb = sx * inner, sx * (inner - 0.25)
+			box(k, `Back{side}{i}`, math.min(ba, bb), math.max(ba, bb), I.seat, I.seat + I.back, b[1], b[2], seatC)
+		end
+	end
+	for i, pole in I.poles do
+		local stanchion = upright(k, `Stanchion{i}`, pole[1], pole[2], 0.12, floor, top - 0.2, brass)
+		stanchion.material = "Metal"
+	end
 
 	-- roof: a grey lid with rounded edges, the monitor along it, the pole trailing up and back
 	add(k, "Roof", bw - 0.9, top, top + 0.4, -ends + 0.5, ends - 0.5, grey)
@@ -564,7 +599,37 @@ local function trolleyParts(k: Kit, color: Rgb): number
 		color = trim,
 	})
 
-	running(k, bw, bw + 0.1, 1.15, 0.9, 1.32, 0.5, -hl * 0.62, hl * 0.62)
+	-- running gear: the wheels and the hub axles under the floor, a dark arch disc on each flank (one per side:
+	-- an arch through the car would stand in the room)
+	local wheelR, archR = 1.15, 1.32
+	for _, a in { { tag = "F", z = -hl * 0.62 }, { tag = "B", z = hl * 0.62 } } do
+		for _, sx in { -1, 1 } do
+			put(k, {
+				name = `Arch{a.tag}{if sx < 0 then "L" else "R"}`,
+				size = { 0.33, archR * 2, archR * 2 },
+				pos = { sx * (bw - 0.135), k.bottom + archR, a.z },
+				color = hex(FIXED.arch),
+				shape = "Cylinder",
+			})
+		end
+		across(k, `Hubs{a.tag}`, bw + 0.05, 0.5, wheelR, a.z, hex(FIXED.chrome)).material = "Metal"
+	end
+	for _, w in
+		{
+			{ name = "WheelFL", sx = -1, z = -hl * 0.62 },
+			{ name = "WheelFR", sx = 1, z = -hl * 0.62 },
+			{ name = "WheelBL", sx = -1, z = hl * 0.62 },
+			{ name = "WheelBR", sx = 1, z = hl * 0.62 },
+		}
+	do
+		put(k, {
+			name = w.name,
+			size = { 0.9, wheelR * 2, wheelR * 2 },
+			pos = { w.sx * (bw + 0.1 - 0.45), k.bottom + wheelR, w.z },
+			color = hex(FIXED.tyre),
+			shape = "Cylinder",
+		})
+	end
 	add(k, "BumperF", bw - R * 0.6, sill - 0.15, sill + 0.55, -hl, -ends + 0.5, trim)
 	add(k, "BumperB", bw - R * 0.6, sill - 0.15, sill + 0.55, ends - 0.5, hl, trim)
 	along(k, "Headlights", 0, 2.7, 0.5, -ends - 0.1, -ends + 0.2, hex(FIXED.head)).material = "Neon"

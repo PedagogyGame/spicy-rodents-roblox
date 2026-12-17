@@ -115,7 +115,9 @@ return function(t)
 	t.test("every shaped kind: RigSpec.car names, at most 40 parts, and it fills its box", function()
 		for _, kind in SHAPED do
 			local spec = VehiclePuppet.spec(kind)
-			t.truthy(#spec.parts <= 40, `{kind}: {#spec.parts} parts`)
+			-- (the trolley carries people since D52: its passenger room, benches and poles are another thirty parts)
+			local cap = if kind == "trolley" then 72 else 40
+			t.truthy(#spec.parts <= cap, `{kind}: {#spec.parts} parts`)
 			t.truthy(#spec.parts >= 20, `{kind}: {#spec.parts} parts is a shaped vehicle, not ten blocks`)
 			local model = PartBuilder.instantiate(spec, lib)
 			local report = RigSpec.validate(model, "car")
@@ -377,16 +379,17 @@ return function(t)
 	t.test("the trolley: a streetcar with rounded ends, a cream window band, a monitor roof and its pole", function()
 		local p = byName(VehiclePuppet.spec("trolley"))
 		local box = Boxes.get("trolley")
-		-- painted below, cream above, one strip of glass through the car with four pillars across it
+		-- painted below, cream above: open windows (no side glass, D52) between four cream pillars a side
 		t.truthy(p.Body.color.r > p.Body.color.g * 2, "the lower body is the trolley red")
-		t.truthy(lum(p.Cabin.color) > 0.7, "the window band is cream")
-		t.truthy(p.Cabin.pos[2] > p.Body.pos[2])
-		t.eq(p.SideGlass.material, "Glass")
-		t.truthy(p.SideGlass.size[3] > box.length * 0.75 and p.SideGlass.size[1] > p.Cabin.size[1])
-		for i = 1, 4 do
-			local pillar = p[`Pillar{i}`]
-			t.truthy(pillar.size[1] > p.SideGlass.size[1], `Pillar{i} stands proud of the glass`)
-			t.truthy(math.abs(pillar.pos[3]) < p.SideGlass.size[3] / 2, `Pillar{i} crosses the glass`)
+		t.truthy(lum(p.HeaderL.color) > 0.7 and lum(p.HeaderR.color) > 0.7, "the window band is cream")
+		t.truthy(p.HeaderL.pos[2] > p.Body.pos[2])
+		t.eq(p.SideGlass, nil, "the side windows are open")
+		for _, side in { "L", "R" } do
+			for i = 1, 4 do
+				local pillar = p[`Pillar{side}{i}`]
+				t.truthy(pillar.size[1] < 1, `Pillar{side}{i} stands in its own flank, not across the room`)
+				t.truthy(math.abs(pillar.pos[1]) > box.width / 2 - 1, `Pillar{side}{i} is at the side`)
+			end
 		end
 		-- rounded ends: an upright cylinder at each corner, a stud or more in radius
 		for _, name in { "CornerFL", "CornerFR", "CornerBL", "CornerBR" } do
@@ -400,7 +403,10 @@ return function(t)
 		t.eq(p.Headlights.material, "Neon")
 		t.eq(p.Board.material, "Neon")
 		t.truthy(p.Board.pos[2] > p.Windscreen.pos[2] and p.Board.pos[3] < 0)
-		t.truthy(p.Door.pos[1] - p.Door.size[1] / 2 > 0 and p.Door.pos[3] < 0, "the door is at the front on local +X")
+		t.truthy(
+			p.Door.pos[1] - p.Door.size[1] / 2 > 0 and math.abs(p.Door.pos[3]) < 1,
+			"the door is in the middle, +X"
+		)
 		-- the roof: a lid with rounded edges, the monitor on it, the pole trailing up to the top of the box
 		t.truthy(p.Monitor.pos[2] > p.Roof.pos[2] and p.Monitor.size[1] < p.Roof.size[1])
 		t.truthy((p.Pole.pitch :: number) < 0, "the pole rises toward the tail")
