@@ -289,8 +289,10 @@ end
 -- the Spicy Rodent's walk (walkRound) before owner D21's change, measured on 26c47c8 with this very script; measured
 -- again after owner D27 (people's turns are eased in and out, Movement/HumanAIMotor.easeTurn: who faces where at a
 -- given moment moved by a few frames): the same five people run and report it and the same stages are reached; one
--- fearful line fewer is said (6 -> 5) and one more person squares up (3 -> 4)
-local SPICY = { fledIt = 5, spottedIt = 5, fear = 5, guards = 4, stages = 5 }
+-- fearful line fewer is said (6 -> 5) and one more person squares up (3 -> 4); and again after the D50 amendment's 10%
+-- more people in town (82 standing, from 72; who stands where on the lanes reshuffled): one more person runs from it,
+-- reports it and says a fearful line (5 -> 6), the duel and the overhead watch as they were
+local SPICY = { fledIt = 6, spottedIt = 6, fear = 6, guards = 4, stages = 5 }
 
 return function(t)
 	t.test("who is feared: the Spicy Rodent and the infected; an ordinary squirrel is not", function()

@@ -211,8 +211,8 @@ return function(t)
 		local c = TownAI.counts(world)
 		t.eq(
 			c.human,
-			72 + 6,
-			"72 standing (FRB) + the 6 novelty riders (the motorcyclists ride the traffic's motorcycles)"
+			82 + 6,
+			"82 standing (FRB, D50: 72 + 10% a post, rounded up) + the 6 novelty riders (the motorcyclists ride the traffic's motorcycles)"
 		)
 		t.eq(c.squirrel, 14 + 1, "14 squirrels + the rodent")
 		t.eq(c.deer, 6)

@@ -1,5 +1,6 @@
 --!strict
--- The bowling alley's employees (Shared/Attractions/AlleyStaff; BRIEF_ADDENDUM D5): five people, each with their own
+-- The bowling alley's employees (Shared/Attractions/AlleyStaff; BRIEF_ADDENDUM D5): six people (the sixth, the D50
+-- amendment's, keeps the ball shop and the gift shop), each with their own
 -- work on a loop, held to the alley's plan and to the building the bake makes:
 --   * every stop and every step of every leg is on the alley's floor, in that employee's own rooms, and never in a
 --     lane's ball path (from the foul line to the pit);
@@ -51,8 +52,8 @@ local function legs(e: AlleyStaff.Employee, fn: (X: number, D: number, leg: numb
 end
 
 return function(t)
-	t.test("five employees, each with their own work, every act a known one", function()
-		t.eq(#AlleyStaff.EMPLOYEES, 5)
+	t.test("six employees, each with their own work, every act a known one", function()
+		t.eq(#AlleyStaff.EMPLOYEES, 6)
 		local seen: { [string]: boolean } = {}
 		for _, e in AlleyStaff.EMPLOYEES do
 			t.truthy(not seen[e.id], e.id)
@@ -73,7 +74,7 @@ return function(t)
 			end
 			t.truthy(n >= 2, `{e.id} does {n} kinds of work`)
 		end
-		for _, id in { "shoe_clerk", "mechanic", "cleaner", "front_desk", "games_attendant" } do
+		for _, id in { "shoe_clerk", "mechanic", "cleaner", "front_desk", "games_attendant", "shop_assistant" } do
 			t.truthy(seen[id], id)
 		end
 		-- what the brief asks of each
@@ -90,6 +91,10 @@ return function(t)
 		t.truthy(does("cleaner", "mop"), "the cleaner mops")
 		t.truthy(does("front_desk", "cook") and does("front_desk", "greet"), "the snack bar and the front desk")
 		t.truthy(does("games_attendant", "polish") and does("games_attendant", "rack"), "the games room")
+		t.truthy(
+			does("shop_assistant", "serve") and does("shop_assistant", "repair"),
+			"the ball shop and the gift shop"
+		)
 	end)
 
 	t.test("in their own rooms, on the floor, never in a lane's ball path", function()

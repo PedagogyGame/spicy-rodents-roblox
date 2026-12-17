@@ -34,7 +34,8 @@ return function(t)
 
 	t.test("population: rev-4 sums (invariants 11 and 20) and the brief's floors", function()
 		local maxPlayers, humanSlots = 49, 35 -- BUILD_PLAN §3.7 Ladder values (the data must not state them)
-		local expect = { frb = { 72, 35, 31 }, w3c = { 84, 46, 38 } }
+		-- (FRB: 72 standing until the D50 amendment's 10% more, each post rounded up: 82)
+		local expect = { frb = { 82, 35, 31 }, w3c = { 84, 46, 38 } }
 		for _, phase in Population.phases do
 			local standing, floor, full = 0, 0, 0
 			for _, p in Population.posts do
@@ -48,6 +49,7 @@ return function(t)
 			t.truthy(standing >= humanSlots + floor, phase)
 			t.truthy(standing + Population.reserve[phase] >= maxPlayers + full, phase)
 			t.truthy(Population.hardCap[phase] - full >= maxPlayers, phase)
+			t.truthy(standing + Population.reserve[phase] <= Population.hardCap[phase], phase)
 		end
 		t.eq(Population.animals.deer.bodies, 6)
 		t.eq(Population.animals.squirrel.min, 10)
