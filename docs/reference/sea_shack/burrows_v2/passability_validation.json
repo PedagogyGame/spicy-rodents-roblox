@@ -1,0 +1,969 @@
+{
+  "file_count": 11,
+  "all_passed": true,
+  "connector_count": 17,
+  "approach_ray_count": 153,
+  "seam_tolerance_m": 0.01,
+  "floor_tolerance_m": 0.06,
+  "scope": "Actual GLB reimport and BVH rays through 0.5m-wide approach lanes at heights 0.30/0.65/1.00m, local walking floor and semiellipse seam measurements. Optional explicitly documented walking routes are also probed. These samples do not replace full game-engine capsule collision testing.",
+  "files": [
+    {
+      "file": "SeaShack_Gopher_Straight_01_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            0.006492000073194504,
+            -1.5,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              0.006492000073194504,
+              -1.100000023841858,
+              0.10000002384185791
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 7706
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674924850463867,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4417290687561035,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.192274034023285,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "position_blender": [
+            0.006492000073194504,
+            1.5,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              0.006492000073194504,
+              1.100000023841858,
+              0.10000002384185791
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 7744
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674924850463867,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4417291283607483,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.1922739744186401,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [
+        {
+          "route_index": 0,
+          "clear": true,
+          "obstructions": []
+        }
+      ],
+      "errors": [],
+      "notes": []
+    },
+    {
+      "file": "SeaShack_Gopher_Curve_02_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            0.450080007314682,
+            -1.5484110116958618,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              0.450080007314682,
+              -1.1484110355377197,
+              0.10000002384185791
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 9282
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674925446510315,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4417290687561035,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.192274034023285,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "position_blender": [
+            -1.5499199628829956,
+            0.4515889883041382,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -1.1499199867248535,
+              0.4515889883041382,
+              0.09999996423721313
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "distance_m": 0.6500000357627869,
+            "face": 8804
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674925446510315,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4417290091514587,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.192274034023285,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [
+        {
+          "route_index": 0,
+          "clear": true,
+          "obstructions": []
+        }
+      ],
+      "errors": [],
+      "notes": []
+    },
+    {
+      "file": "SeaShack_Gopher_YJunction_03_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            0.0,
+            -2.126033067703247,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              0.0,
+              -1.726033091545105,
+              0.10000002384185791
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 14250
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.567492425441742,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4417291283607483,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.1922739148139954,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "position_blender": [
+            -1.5,
+            1.3739670515060425,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -1.217157244682312,
+              1.0911242961883545,
+              0.10000008344650269
+            ],
+            "normal": [
+              -0.0,
+              0.0,
+              1.0
+            ],
+            "distance_m": 0.6499999165534973,
+            "face": 13710
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.4999999031424522,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674923658370972,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4413914680480957,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.1922739744186401,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "position_blender": [
+            1.5,
+            1.3739670515060425,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              1.217157244682312,
+              1.0911242961883545,
+              0.09999996423721313
+            ],
+            "normal": [
+              -0.0,
+              0.0,
+              1.0
+            ],
+            "distance_m": 0.6500000357627869,
+            "face": 14807
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.4999999031424522,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674923062324524,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4417292475700378,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.1922740936279297,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [
+        {
+          "route_index": 0,
+          "clear": true,
+          "obstructions": []
+        },
+        {
+          "route_index": 1,
+          "clear": true,
+          "obstructions": []
+        },
+        {
+          "route_index": 2,
+          "clear": true,
+          "obstructions": []
+        }
+      ],
+      "errors": [],
+      "notes": []
+    },
+    {
+      "file": "SeaShack_Gopher_RootWiggle_04_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            -0.0012169999536126852,
+            -1.75,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -0.0012169999536126852,
+              -1.350000023841858,
+              0.10000002384185791
+            ],
+            "normal": [
+              -0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 9675
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.4999999031424522,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674924850463867,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4417291283607483,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.192274034023285,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "position_blender": [
+            -0.0012169999536126852,
+            1.75,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -0.0012169999536126852,
+              1.350000023841858,
+              0.10000002384185791
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 9722
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674924850463867,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4417291283607483,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.192274034023285,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [
+        {
+          "route_index": 0,
+          "clear": true,
+          "obstructions": []
+        }
+      ],
+      "errors": [],
+      "notes": []
+    },
+    {
+      "file": "SeaShack_Gopher_CozyNest_05_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            -0.01346299983561039,
+            -2.3110649585723877,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -0.01346299983561039,
+              -1.9110649824142456,
+              0.10000002384185791
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 18618
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674924850463867,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.441729187965393,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.192274034023285,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [
+        {
+          "route_index": 0,
+          "clear": true,
+          "obstructions": []
+        }
+      ],
+      "errors": [],
+      "notes": []
+    },
+    {
+      "file": "SeaShack_Gopher_Pantry_06_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            0.003068000078201294,
+            -2.305269956588745,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              0.003068000078201294,
+              -1.905269980430603,
+              0.10000002384185791
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 19198
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.567492425441742,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.441729187965393,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.192274034023285,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [
+        {
+          "route_index": 0,
+          "clear": true,
+          "obstructions": []
+        }
+      ],
+      "errors": [],
+      "notes": []
+    },
+    {
+      "file": "SeaShack_Gopher_Hangout_07_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            -0.0015770000172778964,
+            -2.75,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -0.0015770000172778964,
+              -2.3499999046325684,
+              0.10000008344650269
+            ],
+            "normal": [
+              0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6499999165534973,
+            "face": 21580
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.4999999031424522,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5674924850463867,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.441729187965393,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.1922739744186401,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "position_blender": [
+            -0.0015770000172778964,
+            2.75,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -0.0015770000172778964,
+              2.3499999046325684,
+              0.10000002384185791
+            ],
+            "normal": [
+              -0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 21661
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.4999999031424522,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.567492425441742,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.441729187965393,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.192274034023285,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [
+        {
+          "route_index": 0,
+          "clear": true,
+          "obstructions": []
+        }
+      ],
+      "errors": [],
+      "notes": []
+    },
+    {
+      "file": "SeaShack_MeadowMound_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            -0.020958000794053078,
+            1.7862240076065063,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -0.020958000794053078,
+              1.3862240314483643,
+              0.09999996423721313
+            ],
+            "normal": [
+              -0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6500000357627869,
+            "face": 3304
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5660069584846497,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4419148564338684,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.1891940236091614,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [],
+      "errors": [],
+      "notes": [
+        "No explicit central walking route supplied; approach probes cover the first 0.5m at each connector only."
+      ]
+    },
+    {
+      "file": "SeaShack_RootsideEntrance_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            -0.020958000794053078,
+            1.7862240076065063,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -0.020958000794053078,
+              1.3862240314483643,
+              0.09999996423721313
+            ],
+            "normal": [
+              -0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6500000357627869,
+            "face": 3616
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5660069584846497,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4419148564338684,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.1891940236091614,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [],
+      "errors": [],
+      "notes": [
+        "No explicit central walking route supplied; approach probes cover the first 0.5m at each connector only."
+      ]
+    },
+    {
+      "file": "SeaShack_PebbleGardenEntrance_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            -0.015718000009655952,
+            1.7862240076065063,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -0.015718000009655952,
+              1.3862240314483643,
+              0.10000008344650269
+            ],
+            "normal": [
+              -0.0,
+              0.0,
+              0.9999999403953552
+            ],
+            "distance_m": 0.6499999165534973,
+            "face": 2682
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000000223517418,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5660068988800049,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4419147372245789,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.1891940236091614,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [],
+      "errors": [],
+      "notes": [
+        "No explicit central walking route supplied; approach probes cover the first 0.5m at each connector only."
+      ]
+    },
+    {
+      "file": "SeaShack_SandDuneExit_v2.glb",
+      "passed": true,
+      "connectors": [
+        {
+          "index": 0,
+          "position_blender": [
+            -0.022853000089526176,
+            1.8601640462875366,
+            0.10000000149011612
+          ],
+          "approach_clear": true,
+          "approach_obstructions": [],
+          "floor_probe_ok": true,
+          "floor_hit": {
+            "position": [
+              -0.022853000089526176,
+              1.4601640701293945,
+              0.10000002384185791
+            ],
+            "normal": [
+              -0.0,
+              0.0,
+              1.0
+            ],
+            "distance_m": 0.6499999761581421,
+            "face": 2021
+          },
+          "crown_height_ok": true,
+          "measured_crown_height_m": 1.5000001415610313,
+          "seam_width_samples": [
+            {
+              "height_above_floor_m": 0.3,
+              "measured_width_m": 1.5660070776939392,
+              "expected_semiellipse_width_m": 1.567673435381234,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 0.65,
+              "measured_width_m": 1.4419149160385132,
+              "expected_semiellipse_width_m": 1.441973955690216,
+              "within_tolerance": true
+            },
+            {
+              "height_above_floor_m": 1.0,
+              "measured_width_m": 1.1891940832138062,
+              "expected_semiellipse_width_m": 1.1925695879998879,
+              "within_tolerance": true
+            }
+          ]
+        }
+      ],
+      "walking_routes": [],
+      "errors": [],
+      "notes": [
+        "No explicit central walking route supplied; approach probes cover the first 0.5m at each connector only."
+      ]
+    }
+  ]
+}

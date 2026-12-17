@@ -1,0 +1,685 @@
+{
+  "blender_version": "4.3.2",
+  "units": "metres",
+  "models": [
+    {
+      "file": "SeaShack_Gopher_Straight_01_v2.glb",
+      "textured_material_count": 2,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -1.0968845,
+        -1.5,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        1.0968845,
+        1.5,
+        1.9772249
+      ],
+      "size_width_depth_height_m": [
+        2.193769,
+        3.0,
+        1.9772249
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_Gopher_Straight_01_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 8022,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        2.193769,
+        3.0,
+        1.977225
+      ],
+      "interior_preview_entrance_blender_m": [
+        0.006492,
+        -1.5,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front socket"
+    },
+    {
+      "file": "SeaShack_Gopher_Curve_02_v2.glb",
+      "textured_material_count": 2,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -1.5499206,
+        -1.548411,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        1.5499206,
+        1.548411,
+        1.967834
+      ],
+      "size_width_depth_height_m": [
+        3.0998411,
+        3.096822,
+        1.967834
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_Gopher_Curve_02_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 9468,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        3.099841,
+        3.096822,
+        1.967834
+      ],
+      "interior_preview_entrance_blender_m": [
+        0.45008,
+        -1.548411,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front socket"
+    },
+    {
+      "file": "SeaShack_Gopher_YJunction_03_v2.glb",
+      "textured_material_count": 2,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -2.2353911,
+        -2.1260328,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        2.2353911,
+        2.1260328,
+        1.976492
+      ],
+      "size_width_depth_height_m": [
+        4.4707823,
+        4.2520657,
+        1.976492
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_Gopher_YJunction_03_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 14936,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        4.470782,
+        4.252066,
+        1.976492
+      ],
+      "interior_preview_entrance_blender_m": [
+        0.0,
+        -2.1260331,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front socket"
+    },
+    {
+      "file": "SeaShack_Gopher_RootWiggle_04_v2.glb",
+      "textured_material_count": 3,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -1.2546901,
+        -1.75,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        1.2546901,
+        1.75,
+        1.997701
+      ],
+      "size_width_depth_height_m": [
+        2.5093801,
+        3.5,
+        1.997701
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_Gopher_RootWiggle_04_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 10126,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        2.50938,
+        3.5,
+        1.997701
+      ],
+      "interior_preview_entrance_blender_m": [
+        -0.001217,
+        -1.75,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front socket"
+    },
+    {
+      "file": "SeaShack_Gopher_CozyNest_05_v2.glb",
+      "textured_material_count": 4,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -2.2097089,
+        -2.311065,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        2.2097089,
+        2.311065,
+        2.1259229
+      ],
+      "size_width_depth_height_m": [
+        4.4194179,
+        4.6221299,
+        2.1259229
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_Gopher_CozyNest_05_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 19464,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        4.419418,
+        4.62213,
+        2.125923
+      ],
+      "interior_preview_entrance_blender_m": [
+        -0.013463,
+        -2.311065,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front socket",
+      "cutaway_preview": "previews/SeaShack_Gopher_CozyNest_05_v2_cutaway.png",
+      "cutaway_note": "Illustrative preview only: front upper shell removed from temporary mesh copies; GLB and imported source geometry unchanged."
+    },
+    {
+      "file": "SeaShack_Gopher_Pantry_06_v2.glb",
+      "textured_material_count": 4,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -2.336278,
+        -2.30527,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        2.336278,
+        2.30527,
+        2.0981381
+      ],
+      "size_width_depth_height_m": [
+        4.6725559,
+        4.6105399,
+        2.0981381
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_Gopher_Pantry_06_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 21418,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        4.672556,
+        4.61054,
+        2.098138
+      ],
+      "interior_preview_entrance_blender_m": [
+        0.003068,
+        -2.30527,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front socket",
+      "cutaway_preview": "previews/SeaShack_Gopher_Pantry_06_v2_cutaway.png",
+      "cutaway_note": "Illustrative preview only: front upper shell removed from temporary mesh copies; GLB and imported source geometry unchanged."
+    },
+    {
+      "file": "SeaShack_Gopher_Hangout_07_v2.glb",
+      "textured_material_count": 4,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -2.3809395,
+        -2.75,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        2.3809395,
+        2.75,
+        2.2042
+      ],
+      "size_width_depth_height_m": [
+        4.761879,
+        5.5,
+        2.2042
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_Gopher_Hangout_07_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 22528,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        4.761879,
+        5.5,
+        2.2042
+      ],
+      "interior_preview_entrance_blender_m": [
+        -0.001577,
+        -2.75,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front socket",
+      "cutaway_preview": "previews/SeaShack_Gopher_Hangout_07_v2_cutaway.png",
+      "cutaway_note": "Illustrative preview only: front upper shell removed from temporary mesh copies; GLB and imported source geometry unchanged."
+    },
+    {
+      "file": "SeaShack_MeadowMound_v2.glb",
+      "textured_material_count": 3,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -1.9105616,
+        -1.786224,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        1.9105616,
+        1.786224,
+        2.4715297
+      ],
+      "size_width_depth_height_m": [
+        3.8211231,
+        3.572448,
+        2.4715297
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_MeadowMound_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 3578,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        3.821123,
+        3.572448,
+        2.47153
+      ],
+      "interior_preview_entrance_blender_m": [
+        -0.020958,
+        -0.213776,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front entrance"
+    },
+    {
+      "file": "SeaShack_RootsideEntrance_v2.glb",
+      "textured_material_count": 4,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -1.9105616,
+        -1.786224,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        1.9105616,
+        1.786224,
+        2.3910043
+      ],
+      "size_width_depth_height_m": [
+        3.8211231,
+        3.572448,
+        2.3910043
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_RootsideEntrance_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 3890,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        3.821123,
+        3.572448,
+        2.391004
+      ],
+      "interior_preview_entrance_blender_m": [
+        -0.020958,
+        -0.213776,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front entrance"
+    },
+    {
+      "file": "SeaShack_PebbleGardenEntrance_v2.glb",
+      "textured_material_count": 4,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -1.9158015,
+        -1.786224,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        1.9158015,
+        1.786224,
+        2.4281075
+      ],
+      "size_width_depth_height_m": [
+        3.8316031,
+        3.572448,
+        2.4281075
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_PebbleGardenEntrance_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 3656,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        3.831603,
+        3.572448,
+        2.428108
+      ],
+      "interior_preview_entrance_blender_m": [
+        -0.015718,
+        -0.213776,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front entrance"
+    },
+    {
+      "file": "SeaShack_SandDuneExit_v2.glb",
+      "textured_material_count": 3,
+      "checks": {
+        "has_meshes": true,
+        "floor_at_zero": true,
+        "bounds_centered_xy": true,
+        "root_origins_at_bottom_center": true,
+        "positive_dimensions": true,
+        "no_cameras_or_lights": true,
+        "unit_scale": true,
+        "no_vertex_colors": true,
+        "has_image_materials": true,
+        "dimensions_match_manifest": true
+      },
+      "passed": true,
+      "bounds_min_blender_xyz_m": [
+        -2.0833251,
+        -1.8601644,
+        0.0
+      ],
+      "bounds_max_blender_xyz_m": [
+        2.0833251,
+        1.8601644,
+        2.3450136
+      ],
+      "size_width_depth_height_m": [
+        4.1666503,
+        3.7203288,
+        2.3450136
+      ],
+      "bottom_center_blender_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_origins_blender_xyz_m": {
+        "SeaShack_SandDuneExit_Body": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "mesh_count": 1,
+      "triangles": 2696,
+      "unexpected_camera_or_light_objects": [],
+      "front_axis": "Blender -Y; exported glTF +Z",
+      "front_review": "Front, three-quarter and entrance interior previews are provided for visual orientation review.",
+      "animations": [],
+      "expected_size_width_depth_height_m": [
+        4.16665,
+        3.720329,
+        2.345014
+      ],
+      "interior_preview_entrance_blender_m": [
+        -0.022853,
+        -0.139836,
+        0.1
+      ],
+      "interior_preview_entrance_source": "manifest front entrance"
+    }
+  ],
+  "all_passed": true,
+  "complete": true
+}

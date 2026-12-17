@@ -1,0 +1,1822 @@
+[
+  {
+    "name": "SeaShack_Gopher_Straight_01",
+    "id": "SS_TUN_01",
+    "category": "Tunnel",
+    "description": "A softly rounded hand-dug passage with warm soil walls and a level earthy walking track.",
+    "file": "SeaShack_Gopher_Straight_01_v2.glb",
+    "tier": 2,
+    "size_m": [
+      2.193769,
+      3.0,
+      1.977225
+    ],
+    "triangles": 8022,
+    "materials": 2,
+    "material_names": [
+      "Earth",
+      "Soil"
+    ],
+    "textures": [
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 475276,
+    "sockets": [
+      {
+        "position_blender": [
+          0.006492,
+          -1.5,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      },
+      {
+        "position_blender": [
+          0.006492,
+          1.5,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": null,
+    "walking_routes_blender": [
+      [
+        [
+          0.006492,
+          -1.5,
+          0.1
+        ],
+        [
+          0.006492,
+          1.5,
+          0.1
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "SeaShack_Gopher_Curve_02",
+    "id": "SS_TUN_02",
+    "category": "Tunnel",
+    "description": "A gentle rounded left turn, with a continuous hollow curved interior.",
+    "file": "SeaShack_Gopher_Curve_02_v2.glb",
+    "tier": 2,
+    "size_m": [
+      3.099841,
+      3.096822,
+      1.967834
+    ],
+    "triangles": 9468,
+    "materials": 2,
+    "material_names": [
+      "Earth",
+      "Soil"
+    ],
+    "textures": [
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 531984,
+    "sockets": [
+      {
+        "position_blender": [
+          0.45008,
+          -1.548411,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      },
+      {
+        "position_blender": [
+          -1.54992,
+          0.451589,
+          0.1
+        ],
+        "outward_blender": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": null,
+    "walking_routes_blender": [
+      [
+        [
+          0.45008,
+          -1.548411,
+          0.1
+        ],
+        [
+          0.45008,
+          -0.948411,
+          0.1
+        ],
+        [
+          0.446165,
+          -0.843789,
+          0.1
+        ],
+        [
+          0.434443,
+          -0.739752,
+          0.1
+        ],
+        [
+          0.414979,
+          -0.636882,
+          0.1
+        ],
+        [
+          0.387881,
+          -0.535754,
+          0.1
+        ],
+        [
+          0.353303,
+          -0.436934,
+          0.1
+        ],
+        [
+          0.311436,
+          -0.340974,
+          0.1
+        ],
+        [
+          0.262515,
+          -0.248411,
+          0.1
+        ],
+        [
+          0.206814,
+          -0.159763,
+          0.1
+        ],
+        [
+          0.144644,
+          -0.075525,
+          0.1
+        ],
+        [
+          0.076352,
+          0.003831,
+          0.1
+        ],
+        [
+          0.002321,
+          0.077862,
+          0.1
+        ],
+        [
+          -0.077035,
+          0.146153,
+          0.1
+        ],
+        [
+          -0.161272,
+          0.208323,
+          0.1
+        ],
+        [
+          -0.24992,
+          0.264025,
+          0.1
+        ],
+        [
+          -0.342483,
+          0.312945,
+          0.1
+        ],
+        [
+          -0.438443,
+          0.354812,
+          0.1
+        ],
+        [
+          -0.537263,
+          0.389391,
+          0.1
+        ],
+        [
+          -0.638391,
+          0.416488,
+          0.1
+        ],
+        [
+          -0.741261,
+          0.435952,
+          0.1
+        ],
+        [
+          -0.845298,
+          0.447674,
+          0.1
+        ],
+        [
+          -0.94992,
+          0.451589,
+          0.1
+        ],
+        [
+          -1.54992,
+          0.451589,
+          0.1
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "SeaShack_Gopher_YJunction_03",
+    "id": "SS_TUN_03",
+    "category": "Tunnel",
+    "description": "A natural three-way fork with a broad rounded meeting pocket and two branching passages.",
+    "file": "SeaShack_Gopher_YJunction_03_v2.glb",
+    "tier": 2,
+    "size_m": [
+      4.470782,
+      4.252066,
+      1.976492
+    ],
+    "triangles": 14936,
+    "materials": 2,
+    "material_names": [
+      "Earth",
+      "Soil"
+    ],
+    "textures": [
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 776476,
+    "sockets": [
+      {
+        "position_blender": [
+          0.0,
+          -2.126033,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      },
+      {
+        "position_blender": [
+          -1.5,
+          1.373967,
+          0.1
+        ],
+        "outward_blender": [
+          -0.7071067811865476,
+          0.7071067811865476,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      },
+      {
+        "position_blender": [
+          1.5,
+          1.373967,
+          0.1
+        ],
+        "outward_blender": [
+          0.7071067811865476,
+          0.7071067811865476,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": null,
+    "walking_routes_blender": [
+      [
+        [
+          0.0,
+          -2.126033,
+          0.1
+        ],
+        [
+          0.0,
+          -0.526033,
+          0.1
+        ],
+        [
+          -1.0,
+          0.873967,
+          0.1
+        ],
+        [
+          -1.5,
+          1.373967,
+          0.1
+        ]
+      ],
+      [
+        [
+          0.0,
+          -2.126033,
+          0.1
+        ],
+        [
+          0.0,
+          -0.526033,
+          0.1
+        ],
+        [
+          1.0,
+          0.873967,
+          0.1
+        ],
+        [
+          1.5,
+          1.373967,
+          0.1
+        ]
+      ],
+      [
+        [
+          -1.5,
+          1.373967,
+          0.1
+        ],
+        [
+          -1.0,
+          0.873967,
+          0.1
+        ],
+        [
+          0.0,
+          -0.526033,
+          0.1
+        ],
+        [
+          1.0,
+          0.873967,
+          0.1
+        ],
+        [
+          1.5,
+          1.373967,
+          0.1
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "SeaShack_Gopher_RootWiggle_04",
+    "id": "SS_TUN_04",
+    "category": "Tunnel",
+    "description": "A playful gently wandering tunnel intended for small root clusters along its edges.",
+    "file": "SeaShack_Gopher_RootWiggle_04_v2.glb",
+    "tier": 2,
+    "size_m": [
+      2.50938,
+      3.5,
+      1.997701
+    ],
+    "triangles": 10126,
+    "materials": 3,
+    "material_names": [
+      "Earth",
+      "Root",
+      "Soil"
+    ],
+    "textures": [
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Root_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Root_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Root_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 813812,
+    "sockets": [
+      {
+        "position_blender": [
+          -0.001217,
+          -1.75,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      },
+      {
+        "position_blender": [
+          -0.001217,
+          1.75,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": null,
+    "walking_routes_blender": [
+      [
+        [
+          -0.001217,
+          -1.75,
+          0.1
+        ],
+        [
+          -0.000347,
+          -1.62037,
+          0.1
+        ],
+        [
+          0.005466,
+          -1.490741,
+          0.1
+        ],
+        [
+          0.019837,
+          -1.361111,
+          0.1
+        ],
+        [
+          0.044021,
+          -1.231481,
+          0.1
+        ],
+        [
+          0.076417,
+          -1.101852,
+          0.1
+        ],
+        [
+          0.112715,
+          -0.972222,
+          0.1
+        ],
+        [
+          0.146673,
+          -0.842593,
+          0.1
+        ],
+        [
+          0.171367,
+          -0.712963,
+          0.1
+        ],
+        [
+          0.180648,
+          -0.583333,
+          0.1
+        ],
+        [
+          0.170497,
+          -0.453704,
+          0.1
+        ],
+        [
+          0.139989,
+          -0.324074,
+          0.1
+        ],
+        [
+          0.091661,
+          -0.194444,
+          0.1
+        ],
+        [
+          0.031179,
+          -0.064815,
+          0.1
+        ],
+        [
+          -0.033613,
+          0.064815,
+          0.1
+        ],
+        [
+          -0.094095,
+          0.194444,
+          0.1
+        ],
+        [
+          -0.142423,
+          0.324074,
+          0.1
+        ],
+        [
+          -0.172931,
+          0.453704,
+          0.1
+        ],
+        [
+          -0.183082,
+          0.583333,
+          0.1
+        ],
+        [
+          -0.173801,
+          0.712963,
+          0.1
+        ],
+        [
+          -0.149107,
+          0.842593,
+          0.1
+        ],
+        [
+          -0.115149,
+          0.972222,
+          0.1
+        ],
+        [
+          -0.078851,
+          1.101852,
+          0.1
+        ],
+        [
+          -0.046455,
+          1.231481,
+          0.1
+        ],
+        [
+          -0.022271,
+          1.361111,
+          0.1
+        ],
+        [
+          -0.0079,
+          1.490741,
+          0.1
+        ],
+        [
+          -0.002087,
+          1.62037,
+          0.1
+        ],
+        [
+          -0.001217,
+          1.75,
+          0.1
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "SeaShack_Gopher_CozyNest_05",
+    "id": "SS_HQ_01",
+    "category": "Headquarters",
+    "description": "A round sleeping chamber with a small matching entry neck, ready for a cozy leaf nest.",
+    "file": "SeaShack_Gopher_CozyNest_05_v2.glb",
+    "tier": 2,
+    "size_m": [
+      4.419418,
+      4.62213,
+      2.125923
+    ],
+    "triangles": 19464,
+    "materials": 4,
+    "material_names": [
+      "Earth",
+      "Leaf",
+      "Root",
+      "Soil"
+    ],
+    "textures": [
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Leaf_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Leaf_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Leaf_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Root_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Root_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Root_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 1263088,
+    "sockets": [
+      {
+        "position_blender": [
+          -0.013463,
+          -2.311065,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": null,
+    "walking_routes_blender": [
+      [
+        [
+          -0.013463,
+          -2.311065,
+          0.1
+        ],
+        [
+          -0.013463,
+          0.288935,
+          0.1
+        ],
+        [
+          -0.013463,
+          1.088935,
+          0.1
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "SeaShack_Gopher_Pantry_06",
+    "id": "SS_HQ_02",
+    "category": "Headquarters",
+    "description": "A generous rounded food-store burrow with broad side pockets for roots and seeds.",
+    "file": "SeaShack_Gopher_Pantry_06_v2.glb",
+    "tier": 2,
+    "size_m": [
+      4.672556,
+      4.61054,
+      2.098138
+    ],
+    "triangles": 21418,
+    "materials": 4,
+    "material_names": [
+      "Accent",
+      "Earth",
+      "Leaf",
+      "Soil"
+    ],
+    "textures": [
+      {
+        "name": "Accent_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Accent_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Accent_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Leaf_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Leaf_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Leaf_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 1149292,
+    "sockets": [
+      {
+        "position_blender": [
+          0.003068,
+          -2.30527,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": null,
+    "walking_routes_blender": [
+      [
+        [
+          0.003068,
+          -2.30527,
+          0.1
+        ],
+        [
+          0.003068,
+          0.29473,
+          0.1
+        ],
+        [
+          0.003068,
+          1.09473,
+          0.1
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "SeaShack_Gopher_Hangout_07",
+    "id": "SS_HQ_03",
+    "category": "Headquarters",
+    "description": "A friendly clover-shaped headquarters chamber with cozy side lobes and two open connecting necks.",
+    "file": "SeaShack_Gopher_Hangout_07_v2.glb",
+    "tier": 2,
+    "size_m": [
+      4.761879,
+      5.5,
+      2.2042
+    ],
+    "triangles": 22528,
+    "materials": 4,
+    "material_names": [
+      "Earth",
+      "Leaf",
+      "Root",
+      "Soil"
+    ],
+    "textures": [
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Leaf_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Leaf_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Leaf_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Root_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Root_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Root_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 1372980,
+    "sockets": [
+      {
+        "position_blender": [
+          -0.001577,
+          -2.75,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      },
+      {
+        "position_blender": [
+          -0.001577,
+          2.75,
+          0.1
+        ],
+        "outward_blender": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": null,
+    "walking_routes_blender": [
+      [
+        [
+          -0.001577,
+          -2.75,
+          0.1
+        ],
+        [
+          -0.001577,
+          0.0,
+          0.1
+        ],
+        [
+          -0.001577,
+          2.75,
+          0.1
+        ]
+      ]
+    ]
+  },
+  {
+    "name": "SeaShack_MeadowMound",
+    "id": "SSH_ENT_01",
+    "category": "Entrance",
+    "description": "A cute rounded earth mound with a clear burrow mouth, a small dirt approach and lush blade-grass tufts.",
+    "file": "SeaShack_MeadowMound_v2.glb",
+    "tier": 2,
+    "size_m": [
+      3.821123,
+      3.572448,
+      2.47153
+    ],
+    "triangles": 3578,
+    "materials": 3,
+    "material_names": [
+      "Earth",
+      "Grass",
+      "Soil"
+    ],
+    "textures": [
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Grass_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Grass_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Grass_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 540916,
+    "sockets": [
+      {
+        "position_blender": [
+          -0.020958,
+          1.786224,
+          0.1
+        ],
+        "outward_blender": [
+          0,
+          1,
+          0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": [
+      -0.020958,
+      -0.213776,
+      0.1
+    ],
+    "walking_routes_blender": []
+  },
+  {
+    "name": "SeaShack_RootsideEntrance",
+    "id": "SSH_ENT_02",
+    "category": "Entrance",
+    "description": "A cozy gopher doorway beneath branching, rounded roots, surrounded by warm dirt and little grass clumps.",
+    "file": "SeaShack_RootsideEntrance_v2.glb",
+    "tier": 2,
+    "size_m": [
+      3.821123,
+      3.572448,
+      2.391004
+    ],
+    "triangles": 3890,
+    "materials": 4,
+    "material_names": [
+      "Earth",
+      "Grass",
+      "Root",
+      "Soil"
+    ],
+    "textures": [
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Grass_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Grass_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Grass_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Root_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Root_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Root_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 802564,
+    "sockets": [
+      {
+        "position_blender": [
+          -0.020958,
+          1.786224,
+          0.1
+        ],
+        "outward_blender": [
+          0,
+          1,
+          0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": [
+      -0.020958,
+      -0.213776,
+      0.1
+    ],
+    "walking_routes_blender": []
+  },
+  {
+    "name": "SeaShack_PebbleGardenEntrance",
+    "id": "SSH_ENT_03",
+    "category": "Entrance",
+    "description": "A softly rounded burrow entrance with a tidy scatter of smooth pebbles, exposed dirt and fresh grass tufts.",
+    "file": "SeaShack_PebbleGardenEntrance_v2.glb",
+    "tier": 2,
+    "size_m": [
+      3.831603,
+      3.572448,
+      2.428108
+    ],
+    "triangles": 3656,
+    "materials": 4,
+    "material_names": [
+      "Earth",
+      "Grass",
+      "Soil",
+      "Stone"
+    ],
+    "textures": [
+      {
+        "name": "Earth_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Earth_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Earth_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Grass_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Grass_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Grass_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Soil_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Soil_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Soil_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Stone_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Stone_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Stone_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 621712,
+    "sockets": [
+      {
+        "position_blender": [
+          -0.015718,
+          1.786224,
+          0.1
+        ],
+        "outward_blender": [
+          0,
+          1,
+          0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": [
+      -0.015718,
+      -0.213776,
+      0.1
+    ],
+    "walking_routes_blender": []
+  },
+  {
+    "name": "SeaShack_SandDuneExit",
+    "id": "SSH_ENT_04",
+    "category": "Entrance",
+    "description": "A cute burrow emerging into pale beach sand, with a soft sandy mound, sparse slender beach grass and small smooth pebbles.",
+    "file": "SeaShack_SandDuneExit_v2.glb",
+    "tier": 2,
+    "size_m": [
+      4.16665,
+      3.720329,
+      2.345014
+    ],
+    "triangles": 2696,
+    "materials": 3,
+    "material_names": [
+      "Grass",
+      "Sand",
+      "Stone"
+    ],
+    "textures": [
+      {
+        "name": "Grass_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Grass_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Grass_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Sand_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Sand_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Sand_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      },
+      {
+        "name": "Stone_BaseColor",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "base color"
+        ]
+      },
+      {
+        "name": "Stone_ORM",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "occlusion / roughness; nonmetal"
+        ]
+      },
+      {
+        "name": "Stone_Normal",
+        "width": 512,
+        "height": 512,
+        "maps": [
+          "normal"
+        ]
+      }
+    ],
+    "bones": 0,
+    "animations": [],
+    "file_size_bytes": 447156,
+    "sockets": [
+      {
+        "position_blender": [
+          -0.022853,
+          1.860164,
+          0.1
+        ],
+        "outward_blender": [
+          0,
+          1,
+          0
+        ],
+        "width_m": 1.6,
+        "clear_height_m": 1.5
+      }
+    ],
+    "front_entrance": [
+      -0.022853,
+      -0.139836,
+      0.1
+    ],
+    "walking_routes_blender": []
+  }
+]

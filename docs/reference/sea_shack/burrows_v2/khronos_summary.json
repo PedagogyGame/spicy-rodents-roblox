@@ -1,0 +1,95 @@
+{
+  "validator": "Khronos glTF Validator",
+  "validator_version": "2.0.0-dev.3.10",
+  "all_error_free": true,
+  "files": [
+    {
+      "file": "SeaShack_Gopher_CozyNest_05_v2.glb",
+      "report": "01_SeaShack_Gopher_CozyNest_05_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_Gopher_Curve_02_v2.glb",
+      "report": "02_SeaShack_Gopher_Curve_02_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_Gopher_Hangout_07_v2.glb",
+      "report": "03_SeaShack_Gopher_Hangout_07_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_Gopher_Pantry_06_v2.glb",
+      "report": "04_SeaShack_Gopher_Pantry_06_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_Gopher_RootWiggle_04_v2.glb",
+      "report": "05_SeaShack_Gopher_RootWiggle_04_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_Gopher_Straight_01_v2.glb",
+      "report": "06_SeaShack_Gopher_Straight_01_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_Gopher_YJunction_03_v2.glb",
+      "report": "07_SeaShack_Gopher_YJunction_03_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_MeadowMound_v2.glb",
+      "report": "08_SeaShack_MeadowMound_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_PebbleGardenEntrance_v2.glb",
+      "report": "09_SeaShack_PebbleGardenEntrance_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_RootsideEntrance_v2.glb",
+      "report": "10_SeaShack_RootsideEntrance_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    },
+    {
+      "file": "SeaShack_SandDuneExit_v2.glb",
+      "report": "11_SeaShack_SandDuneExit_v2.khronos.json",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0
+    }
+  ]
+}

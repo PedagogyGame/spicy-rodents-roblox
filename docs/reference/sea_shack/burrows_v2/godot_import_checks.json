@@ -1,0 +1,85 @@
+{
+  "all_passed": true,
+  "count": 11,
+  "engine": "4.7.2-stable (official)",
+  "models": [
+    {
+      "file": "SeaShack_Gopher_CozyNest_05_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 4
+    },
+    {
+      "file": "SeaShack_Gopher_Curve_02_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 2
+    },
+    {
+      "file": "SeaShack_Gopher_Hangout_07_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 4
+    },
+    {
+      "file": "SeaShack_Gopher_Pantry_06_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 4
+    },
+    {
+      "file": "SeaShack_Gopher_RootWiggle_04_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 3
+    },
+    {
+      "file": "SeaShack_Gopher_Straight_01_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 2
+    },
+    {
+      "file": "SeaShack_Gopher_YJunction_03_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 2
+    },
+    {
+      "file": "SeaShack_MeadowMound_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 3
+    },
+    {
+      "file": "SeaShack_PebbleGardenEntrance_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 4
+    },
+    {
+      "file": "SeaShack_RootsideEntrance_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 4
+    },
+    {
+      "file": "SeaShack_SandDuneExit_v2.glb",
+      "import_error": 0,
+      "meshes": 1,
+      "passed": true,
+      "textured_materials": 3
+    }
+  ],
+  "test": "Headless Godot glTF import, mesh generation, embedded albedo and normal material loading, metallic zero"
+}
