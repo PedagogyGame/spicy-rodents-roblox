@@ -2,14 +2,17 @@
 -- ServerScriptService.Server.WorldGen.WorldTerrain (engine only: Lune cannot write voxels)
 -- Boot-time terrain (BUILD_PLAN §4.4 #7 "TerrainBake at boot", D6, D32): configures World/Height with
 -- Generated.TerrainExtensions, then writes the v5.4 rectangle (river water and mud bed, road
--- materials painted under axis roads) and the D32 patches (hill, ridge, back field, long beach) with
+-- materials painted under axis roads; D52: the lawns' and yards' ground from World/Yards: mown stripes, flower beds,
+-- worn paths, darker grass under the trees, uncut edges by fences and walks, soft patches town-wide) and the D32 patches (hill, ridge, back field, long beach) with
 -- TerrainBake. WorldBoot calls write(workspace.Terrain) once when Terrain's BakeHash attribute is
 -- stale (S6: about 1 s for the town and 1 s for the extensions in Luau Execution).
--- Interface: write(terrain, opts?) -> { town = Stats, extensions = Stats, seconds }
+-- Interface: write(terrain, opts? { chunk, town }) -> { town = Stats, extensions = Stats, seconds }; yards(town?) -> layout?
 
 local Import = require("./Import")
 local TerrainBake = require("./TerrainBake")
 local Height = Import.shared("World/Height") :: typeof(require("../shared/World/Height"))
+local Yards = Import.shared("World/Yards") :: typeof(require("../shared/World/Yards"))
+local Data = Import.shared("Data") :: typeof(require("../shared/Data"))
 
 local WorldTerrain = {}
 
@@ -26,6 +29,7 @@ local MATERIAL_COLORS: { [string]: string } = {
 	Mud = "6f6450",
 	Sand = "d8c9a3",
 	Ground = "8c7a5d",
+	LeafyGrass = Yards.COLOURS.LeafyGrass, -- D52: mown stripes, shade, uncut edges (World/Yards)
 }
 
 function WorldTerrain.colour(terrain: Terrain)
@@ -36,8 +40,21 @@ function WorldTerrain.colour(terrain: Terrain)
 	end
 end
 
-function WorldTerrain.write(terrain: Terrain, opts: { chunk: number? }?): { [string]: any }
-	local o: { chunk: number? } = opts or {}
+-- The yards' layout (World/Yards) from the town data and the town as baked (its houses' front doors); nil when it
+-- cannot be built (the plain grass of before is written then).
+function WorldTerrain.yards(town: Instance?): any?
+	local ok, layout = pcall(function()
+		return Yards.fromData(Data.default(), Import.generated("Roads"), town)
+	end)
+	if not ok then
+		warn(`[SpicyRodents] yards ground skipped: {layout}`)
+		return nil
+	end
+	return layout
+end
+
+function WorldTerrain.write(terrain: Terrain, opts: { chunk: number?, town: Instance? }?): { [string]: any }
+	local o: { chunk: number?, town: Instance? } = opts or {}
 	local t0 = os.clock()
 	WorldTerrain.colour(terrain)
 	Height.configure(Import.generated("TerrainExtensions"))
@@ -58,6 +75,13 @@ function WorldTerrain.write(terrain: Terrain, opts: { chunk: number? }?): { [str
 			end
 		end
 	end
+	local yards = WorldTerrain.yards(o.town or workspace:FindFirstChild("Town"))
+	local grass = Enum.Material.Grass
+	local byName: { [string]: Enum.Material } = {
+		LeafyGrass = Enum.Material.LeafyGrass,
+		Ground = Enum.Material.Ground,
+		Mud = Enum.Material.Mud,
+	}
 	local town = TerrainBake.write(terrain, {
 		rect = { minX = minX, maxX = maxX, minZ = minZ, maxZ = maxZ },
 		heightAt = Height.at,
@@ -65,7 +89,11 @@ function WorldTerrain.write(terrain: Terrain, opts: { chunk: number? }?): { [str
 			return if Height.insideRiverWater(x, z) then Height.WATER_Y else nil
 		end,
 		materialAt = function(x: number, z: number, _h: number): Enum.Material
-			return if Height.insideRiverWater(x, z) then Enum.Material.Mud else Enum.Material.Grass
+			if Height.insideRiverWater(x, z) then
+				return Enum.Material.Mud
+			end
+			local m = if yards then Yards.material(yards, x, z) else nil
+			return if m then byName[m] or grass else grass
 		end,
 		paint = paint,
 		chunk = o.chunk,
