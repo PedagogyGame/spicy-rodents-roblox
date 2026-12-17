@@ -316,65 +316,42 @@ end
 -- the culverts' headwalls where each stream goes under its road and comes out
 local function culverts(lib: Lib, folder: any, report: Report, L: Streams.Layout)
 	local C = Bake.COLOURS
-	for _, k in L.c.culverts do
-		local s: Streams.Stream? = nil
-		for _, st in L.c.streams do
-			if st.id == k.stream then
-				s = st
-			end
+	local models: { [string]: any } = {}
+	for _, mo in Streams.culvertMouths(L.c) do
+		local m = models[mo.culvert]
+		if m == nil then
+			m = model(lib, folder, `Culvert_{mo.culvert}`)
+			models[mo.culvert] = m
 		end
-		if s == nil then
-			continue
-		end
-		local m = model(lib, folder, `Culvert_{k.id}`)
 		local make = new(lib, report, m, "culvert")
-		-- where the stream crosses the rectangle's edge: a step into it and a step out of it
-		local inside = false
-		local mouths = 0
-		local d = 0
-		while d <= s.length do
-			local x, z, i = Streams.at(s.points, d)
-			local now = x >= k.x0 and x <= k.x1 and z >= k.z0 and z <= k.z1
-			if now ~= inside then
-				mouths += 1
-				local p, q = s.points[i], s.points[i + 1]
-				local dx, dz = q.x - p.x, q.z - p.z
-				local l = math.sqrt(dx * dx + dz * dz)
-				local ux, uz = dx / l, dz / l
-				-- (the face looks out of the culvert: downstream at the outlet, upstream at the inlet)
-				local fx, fz = if now then -ux else ux, if now then -uz else uz
-				local water = p.water
-				local bedY = water - s.depth - 0.4
-				local topY = math.max(ground(x + fx * 0.5, z + fz * 0.5), ground(x - fx * 2, z - fz * 2)) + 0.3
-				local span = 2 * p.half + 5
-				local cf = along(lib, x - fx * 0.6, (topY + bedY) / 2, z - fz * 0.6, fx, fz)
-				make(`Mouth{mouths}_Headwall`, { span, topY - bedY, 1.2 }, cf, C.stone, "Cobblestone", true)
-				-- (the pipe's mouth on the headwall's face, its top under the headwall's)
-				local pd = math.max(1.5, math.min(2 * p.half - 1.6, topY - bedY - 0.8))
-				make(
-					`Mouth{mouths}_Pipe`,
-					{ 0.3, pd, pd },
-					along(lib, x + fx * 0.05, bedY + 0.3 + pd / 2, z + fz * 0.05, fx, fz)
-						* lib.CFrame.Angles(0, math.pi / 2, 0),
-					C.pipe,
-					"SmoothPlastic",
-					false,
-					"Cylinder"
-				)
-				for _, side in { -1, 1 } do
-					local wx, wz = x + fx * 2.2 + uz * side * (p.half + 1.2), z + fz * 2.2 - ux * side * (p.half + 1.2)
-					make(
-						`Mouth{mouths}_Wing{side}`,
-						{ 0.9, topY - bedY - 0.4, 4 },
-						along(lib, wx, (topY + bedY) / 2 - 0.2, wz, fx, fz) * lib.CFrame.Angles(0, side * 0.35, 0),
-						C.stoneDark,
-						"Cobblestone",
-						false
-					)
-				end
-				inside = now
-			end
-			d += 0.5
+		local x, z, fx, fz = mo.x, mo.z, mo.fx, mo.fz
+		local ux, uz = -fz, fx -- (across the stream)
+		local bedY = mo.water - mo.depth - 0.4
+		local topY = math.max(ground(x + fx * 0.5, z + fz * 0.5), ground(x - fx * 2, z - fz * 2)) + 0.3
+		local span = 2 * mo.half + 5
+		local cf = along(lib, x - fx * Streams.HEADWALL / 2, (topY + bedY) / 2, z - fz * Streams.HEADWALL / 2, fx, fz)
+		make(`Mouth{mo.k}_Headwall`, { span, topY - bedY, Streams.HEADWALL }, cf, C.stone, "Cobblestone", true)
+		-- (the pipe's mouth on the headwall's face, its top under the headwall's)
+		local pd = math.max(1.5, math.min(2 * mo.half - 1.6, topY - bedY - 0.8))
+		make(
+			`Mouth{mo.k}_Pipe`,
+			{ 0.3, pd, pd },
+			along(lib, x + fx * 0.05, bedY + 0.3 + pd / 2, z + fz * 0.05, fx, fz) * lib.CFrame.Angles(0, math.pi / 2, 0),
+			C.pipe,
+			"SmoothPlastic",
+			false,
+			"Cylinder"
+		)
+		for _, side in { -1, 1 } do
+			local wx, wz = x + fx * 2.2 + ux * side * (mo.half + 1.2), z + fz * 2.2 + uz * side * (mo.half + 1.2)
+			make(
+				`Mouth{mo.k}_Wing{side}`,
+				{ 0.9, topY - bedY - 0.4, 4 },
+				along(lib, wx, (topY + bedY) / 2 - 0.2, wz, fx, fz) * lib.CFrame.Angles(0, side * 0.35, 0),
+				C.stoneDark,
+				"Cobblestone",
+				false
+			)
 		end
 	end
 end

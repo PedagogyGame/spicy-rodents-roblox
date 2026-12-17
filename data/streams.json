@@ -137,14 +137,14 @@
   ],
   "crossings": [
     { "id": "a_stones", "stream": "A", "kind": "stones", "at": [2098, 1234], "width": 2.4, "lift": 0.35 },
-    { "id": "a_marina_bridge", "stream": "A", "kind": "bridge", "at": [2128, 1452], "width": 4, "lift": 0.6, "note": "links the marina gangway's shore to the marina office's" },
+    { "id": "a_marina_bridge", "stream": "A", "kind": "bridge", "at": [2128, 1452], "reach": 3.5, "width": 4, "lift": 0.6, "note": "links the marina gangway's shore to the marina office's" },
     { "id": "b_kite_stones", "stream": "B", "kind": "stones", "at": [1330, 1243], "width": 2.4, "lift": 0.35, "note": "behind the kite beach" },
-    { "id": "marsh_boardwalk", "stream": "cedar_marsh", "kind": "boardwalk", "a": [1152, 1098], "b": [1120, 1166], "water": 2.0, "width": 3, "lift": 0.6, "note": "the plank walk over Cedar Marsh" },
-    { "id": "c_dune_bridge", "stream": "C", "kind": "bridge", "at": [830, 1232], "width": 4, "lift": 0.6 },
+    { "id": "marsh_boardwalk", "stream": "cedar_marsh", "kind": "boardwalk", "a": [1150, 1102], "b": [1122, 1162], "water": 2.0, "width": 3, "lift": 0.6, "note": "the plank walk over Cedar Marsh" },
+    { "id": "c_dune_bridge", "stream": "C", "kind": "bridge", "at": [830, 1232], "reach": 3.5, "width": 4, "lift": 0.6 },
     { "id": "c_burrow_stones", "stream": "C", "kind": "stones", "at": [520, 1223], "width": 2.4, "lift": 0.35, "note": "by the kite-dunes burrow" },
     { "id": "c_steps_stones", "stream": "C", "kind": "stones", "at": [262, 1229], "width": 2.4, "lift": 0.35, "note": "at the Steps" },
-    { "id": "c_park_bridge", "stream": "C", "kind": "bridge", "at": [95, 1172], "width": 4, "lift": 0.6, "note": "by the park" },
-    { "id": "d_station_bridge", "stream": "D", "kind": "bridge", "at": [2010, -1216], "width": 4, "lift": 0.6, "note": "south of the TV station" },
+    { "id": "c_park_bridge", "stream": "C", "kind": "bridge", "at": [95, 1172], "reach": 3.5, "width": 4, "lift": 0.6, "note": "by the park" },
+    { "id": "d_station_bridge", "stream": "D", "kind": "bridge", "at": [2010, -1216], "reach": 3.5, "width": 4, "lift": 0.6, "note": "south of the TV station" },
     { "id": "d_dell_stones", "stream": "D", "kind": "stones", "at": [2310, -1420], "width": 2.4, "lift": 0.35, "note": "in Fern Dell" }
   ]
 }

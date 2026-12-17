@@ -476,6 +476,33 @@ function Streams.featureAt(L: Layout, x: number, z: number): (string?, string?)
 	return nil, nil
 end
 
+-- near(L, x, z, margin) -> boolean: within `margin` studs of a stream's or pond's water's edge, or in it (a culvert's
+-- rectangle is not: its road is on top), whatever the ground (World/WalkWay's closed ground, the banks' edges included)
+function Streams.near(L: Layout, x: number, z: number, margin: number): boolean
+	local C = Streams.CELL
+	local list = L.cells[key(math.floor(x / C), math.floor(z / C))]
+	if list == nil then
+		return false
+	end
+	for _, f in list do
+		if f.tag == "culvert" and inRect(f.k, x, z) then
+			return false
+		end
+	end
+	for _, f in list do
+		if f.tag == "seg" then
+			if (segEdge(f.s, f.i, x, z)) < margin then
+				return true
+			end
+		elseif f.tag == "pond" then
+			if pondEdge(f.p, x, z) < margin then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- deckAt(L, x, z): the walking height of a footbridge, a boardwalk or a line of stepping stones over (x, z)
 function Streams.deckAt(L: Layout, x: number, z: number): number?
 	local C = Streams.CELL
@@ -588,6 +615,58 @@ function Streams.boxDistance(c: Compiled, cx: number, cz: number, hw: number, hd
 	end
 	try(cx, cz)
 	return best, id
+end
+
+-- culvertMouths(c) -> { Mouth }: where each stream goes into its culvert and comes out (the rectangle's edge along the
+-- stream), the face's outward direction (upstream at the inlet, downstream at the outlet), the water's half width and
+-- level there and the stream's depth (tools/bake/streams stands a headwall on each; World/WalkWay boxes it)
+export type Mouth = {
+	culvert: string,
+	k: number,
+	x: number,
+	z: number,
+	fx: number,
+	fz: number,
+	half: number,
+	water: number,
+	depth: number,
+}
+Streams.HEADWALL = 1.2 -- the headwall's thickness, standing just inside the culvert's rectangle
+function Streams.culvertMouths(c: Compiled): { Mouth }
+	local out: { Mouth } = {}
+	for _, k in c.culverts do
+		for _, s in c.streams do
+			if s.id ~= k.stream then
+				continue
+			end
+			local inside, n, d = false, 0, 0
+			while d <= s.length do
+				local x, z, i = Streams.at(s.points, d)
+				local now = x >= k.x0 and x <= k.x1 and z >= k.z0 and z <= k.z1
+				if now ~= inside then
+					n += 1
+					local p, q = s.points[i], s.points[i + 1]
+					local dx, dz = q.x - p.x, q.z - p.z
+					local l = math.sqrt(dx * dx + dz * dz)
+					local ux, uz = dx / l, dz / l
+					table.insert(out, {
+						culvert = k.id,
+						k = n,
+						x = x,
+						z = z,
+						fx = if now then -ux else ux,
+						fz = if now then -uz else uz,
+						half = p.half,
+						water = p.water,
+						depth = s.depth,
+					})
+					inside = now
+				end
+				d += 0.5
+			end
+		end
+	end
+	return out
 end
 
 function Streams.bounds(L: Layout): { minX: number, maxX: number, minZ: number, maxZ: number }

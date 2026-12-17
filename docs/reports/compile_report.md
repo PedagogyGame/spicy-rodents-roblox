@@ -1,6 +1,6 @@
 # Compile report: authored data -> `generated/`
 
-Generated 2026-12-17T21:36:17.672027166+00:00 by `tools/compile` (Lune lune 0.11.1). Command: `lune run tools/compile/main.luau compile` (see `tools/compile/README.md`). Staleness gate: `lune run tools/compile/main.luau check`.
+Generated 2026-12-17T22:26:20.344126221+00:00 by `tools/compile` (Lune lune 0.11.1). Command: `lune run tools/compile/main.luau compile` (see `tools/compile/README.md`). Staleness gate: `lune run tools/compile/main.luau check`.
 
 ## Inputs
 
@@ -145,45 +145,45 @@ Distinct lot types: 75 (ambient_npcs, ambulance_bay, atrium, backyard_doghouse, 
 
 | module | records | bytes | require (ms, Lune) | source |
 |---|---|---|---|---|
-| Lots | 244 | 191526 | 9.4 | data/authored/town/lots/*.json |
-| Roads | 116 | 44060 | 1.9 | data/authored/town/roads.json |
-| Lanes | 25 | 18253 | 1.5 | data/authored/town/lanes.json |
-| Cast | 87 | 71807 | 2.1 | data/authored/cast/cast.json |
-| RoutesCatalog | 60 | 41830 | 1.6 | data/authored/routes/catalog.json |
-| Wildlife | 95 | 61201 | 4.2 | data/authored/wildlife/*.json |
-| Routes_01 | 391 | 204760 | 13.6 | data/harvest/routes.json (chunk 1 of 4; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
-| Routes_02 | 447 | 204694 | 10.4 | data/harvest/routes.json (chunk 2 of 4; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
-| Routes_03 | 413 | 205046 | 14.9 | data/harvest/routes.json (chunk 3 of 4; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
-| Routes_04 | 81 | 36112 | 3.5 | data/harvest/routes.json (chunk 4 of 4; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
-| Forks | 95 | 193316 | 10.5 | data/harvest/forks.json (canopyForks; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
-| LotTypes | 0 | 23700 | 1.5 | data/authored/lot_types.json |
-| Interiors | 0 | 12269 | 0.9 | data/interiors/*.json |
+| Lots | 244 | 191526 | 5.3 | data/authored/town/lots/*.json |
+| Roads | 116 | 44060 | 1.5 | data/authored/town/roads.json |
+| Lanes | 25 | 18253 | 1.1 | data/authored/town/lanes.json |
+| Cast | 87 | 71807 | 1.5 | data/authored/cast/cast.json |
+| RoutesCatalog | 60 | 41830 | 1.0 | data/authored/routes/catalog.json |
+| Wildlife | 95 | 61201 | 3.1 | data/authored/wildlife/*.json |
+| Routes_01 | 391 | 204760 | 8.5 | data/harvest/routes.json (chunk 1 of 4; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
+| Routes_02 | 447 | 204694 | 6.6 | data/harvest/routes.json (chunk 2 of 4; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
+| Routes_03 | 413 | 205046 | 6.6 | data/harvest/routes.json (chunk 3 of 4; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
+| Routes_04 | 81 | 36112 | 1.4 | data/harvest/routes.json (chunk 4 of 4; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
+| Forks | 95 | 193316 | 6.0 | data/harvest/forks.json (canopyForks; pinned to v5.4 HTML SHA-256 fc48b387e51ce3a454898d58d1cb3dda891b22ffad7110cdcd0ade6c777a6227) |
+| LotTypes | 0 | 23700 | 1.3 | data/authored/lot_types.json |
+| Interiors | 0 | 12269 | 0.8 | data/interiors/*.json |
 | Buildings | 0 | 6132 | 0.7 | data/buildings/*.json |
-| HarvestPatches | 0 | 12240 | 0.6 | data/harvest_patches.json |
-| Population | 0 | 4196 | 0.5 | data/population.json |
-| Hollows | 0 | 8052 | 0.8 | data/hollows.json |
-| TerrainExtensions | 0 | 10997 | 0.1 | data/terrain_extensions.json |
-| Lighting | 0 | 1163 | 0.4 | data/authored/town/lighting.json |
-| Attractions | 33 | 60360 | 2.6 | data/attractions.json |
-| Sewers | 16 | 126951 | 9.6 | data/sewers.json |
+| HarvestPatches | 0 | 12240 | 0.5 | data/harvest_patches.json |
+| Population | 0 | 4196 | 0.4 | data/population.json |
+| Hollows | 0 | 8052 | 0.7 | data/hollows.json |
+| TerrainExtensions | 0 | 11002 | 0.0 | data/terrain_extensions.json |
+| Lighting | 0 | 1163 | 0.3 | data/authored/town/lighting.json |
+| Attractions | 33 | 60360 | 2.2 | data/attractions.json |
+| Sewers | 16 | 126951 | 6.7 | data/sewers.json |
 | Expansion | 47 | 144402 | 0.1 | data/expansion.json |
-| HollowTrees | 24 | 185005 | 13.8 | data/hollows.json |
-| TreeArt | 98 | 182432 | 9.1 | data/art/tree_meshes.json |
-| TreeArtNext | 98 | 16902 | 1.4 | data/art/trees_v2.json |
-| TreeShapes | 75 | 125727 | 8.4 | data/tree_shapes.json |
-| LampPosts | 308 | 220985 | 13.8 | data/lamp_posts.json |
-| Burrows | 17 | 244030 | 21.9 | data/burrows.json |
-| BranchNooks | 1618 | 403775 | 39.1 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) |
-| BranchNookRoutes_01 | 528 | 205357 | 13.7 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) (chunk 1 of 4) |
-| BranchNookRoutes_02 | 518 | 204983 | 11.7 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) (chunk 2 of 4) |
-| BranchNookRoutes_03 | 516 | 205145 | 9.7 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) (chunk 3 of 4) |
-| BranchNookRoutes_04 | 56 | 22891 | 1.2 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) (chunk 4 of 4) |
-| ShopArt | 445 | 68298 | 4.1 | data/art/neighbourhood_shop.json |
-| PinballArt | 107 | 26856 | 1.6 | data/art/pinball.json |
+| HollowTrees | 24 | 185005 | 9.2 | data/hollows.json |
+| TreeArt | 98 | 182432 | 5.7 | data/art/tree_meshes.json |
+| TreeArtNext | 98 | 16902 | 1.1 | data/art/trees_v2.json |
+| TreeShapes | 75 | 125727 | 5.4 | data/tree_shapes.json |
+| LampPosts | 308 | 220985 | 8.1 | data/lamp_posts.json |
+| Burrows | 17 | 244030 | 14.4 | data/burrows.json |
+| BranchNooks | 1618 | 403775 | 32.0 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) |
+| BranchNookRoutes_01 | 528 | 205357 | 10.3 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) (chunk 1 of 4) |
+| BranchNookRoutes_02 | 518 | 204983 | 10.6 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) (chunk 2 of 4) |
+| BranchNookRoutes_03 | 516 | 205145 | 9.6 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) (chunk 3 of 4) |
+| BranchNookRoutes_04 | 56 | 22891 | 1.4 | every compiled route and canopy fork (Shared/World/BranchNooks plans them) (chunk 4 of 4) |
+| ShopArt | 445 | 68298 | 4.3 | data/art/neighbourhood_shop.json |
+| PinballArt | 107 | 26856 | 1.9 | data/art/pinball.json |
 | BalloonArt | 25 | 13233 | 0.9 | data/art/balloon.json |
 | Index | 1 | 2511 | 0.0 | tools/compile (module list, counts and the harvest pin) |
 
-Total 37 files, 3811197 bytes; largest BranchNooks (403775 bytes, 39.1 ms to require under Lune). Routes are chunked at about 200 KB per module; `Index.luau` lists the chunks and counts.
+Total 37 files, 3811202 bytes; largest BranchNooks (403775 bytes, 32.0 ms to require under Lune). Routes are chunked at about 200 KB per module; `Index.luau` lists the chunks and counts.
 
 ## Notes for the lead
 

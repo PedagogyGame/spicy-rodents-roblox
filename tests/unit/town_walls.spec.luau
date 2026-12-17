@@ -30,8 +30,9 @@ local RUNS = {
 	-- (seed 4, not 3: since D45/D46 moved the town, seed 3's duels all stand and strike, walking no step; seed 7, not 4:
 	-- with the D50 amendment's 10% more people seed 4's duels walk a single step, seeds 5-7 walk 35-50; seed 6, not 7:
 	-- with D52's 17 squirrels seed 7's duels walked a single step, seeds 6, 9 and 10 60-68; at the 15 it settled on
-	-- (owner: the place stays at 50) seed 6 walks 41, seed 7 13; 0 crossings in every one)
-	{ seed = 6, minutes = 8, near = true, combat = true, chase = true },
+	-- (owner: the place stays at 50) seed 6 walks 41, seed 7 13; 0 crossings in every one; seed 9, not 6: with D54's
+	-- streams closing ground in the north and south, seed 6's duels walk 4 steps, seeds 9, 12 and 13 walk 33-45)
+	{ seed = 9, minutes = 8, near = true, combat = true, chase = true },
 	-- (owner D49: the townsfolk at home, out through their front doors from 07:00 and home and in through them, a
 	-- player by every home's step: tests/lib/BakedDoors)
 	{ seed = 5, minutes = 6, near = true, living = true },
