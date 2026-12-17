@@ -13,11 +13,19 @@
 -- Interface additions: configure(ext?), configured() -> ext?, terrainU(x, z), extensionMaterial(x, z), worldClamp()
 -- Building sites: `at` is `natural` (the port and the patches) with a level site cut for each building
 -- in SITES; natural(x, z), SITES, SITE_MARGIN, SITE_BANK.
--- State: the configured extension table only; no side effects on require.
+-- D54 streams (the little streams off the river): `configure` also takes the extensions' `streams` (World/Streams,
+-- compiled from data/streams.json); `at` is then the ground with the streams' beds and banks cut into it (and the
+-- river ends' stone footings), after the sites. streams() -> Layout?, streamSample(x, z) -> (ground, water?),
+-- streamWater(x, z) -> number? (a stream's or pond's water surface where it stands over the ground), streamCut(x, z, h)
+-- (the same cut over another ground: World/Backdrop's coast), streamDeckAt(x, z) -> number? (a footbridge's or the
+-- stepping stones' walking height).
+-- State: the configured extension table and its stream layout only; no side effects on require.
+
+local Streams = require("./Streams")
 
 local Height = {}
 
-local STUDS_PER_UNIT = 2.5 -- Config/Units.STUDS_PER_UNIT (kept local: this module has no requires)
+local STUDS_PER_UNIT = 2.5 -- Config/Units.STUDS_PER_UNIT (kept local: this module requires only World/Streams)
 Height.STUDS_PER_UNIT = STUDS_PER_UNIT
 
 -- RIVER (L419-435), HTML units.
@@ -117,9 +125,11 @@ end
 
 -- D32 terrain extensions (HTML units). `ext` is generated/TerrainExtensions or nil.
 local ext: any = nil
+local streams: Streams.Layout? = nil
 
 function Height.configure(e: any?)
 	ext = e
+	streams = if e and (e :: any).streams then Streams.new((e :: any).streams) else nil
 	-- (the building sites below take their level from the configured ground)
 	for _, s in Height.SITES do
 		s.level = nil
@@ -242,13 +252,18 @@ function Height.natural(x: number, z: number): number
 	return Height.terrainU(x / STUDS_PER_UNIT, z / STUDS_PER_UNIT) * STUDS_PER_UNIT
 end
 
+-- The stream layout configured now (nil: none).
+function Height.streams(): Streams.Layout?
+	return streams
+end
+
 -- Building sites (the interiors work, 2026-11-11). A building people walk into stands on a level site
 -- cut into the slope: v5.4's hospital sat in rising ground, which in voxels came up through the floor of
 -- its back rooms (as much as 5 st of grass indoors) and buried the staff exit 2 st deep. Inside a site
 -- (the lot's footprint and SITE_MARGIN round it) the ground is never above the height at the lot's
 -- centre, which is the building's seat; outside it the cut bank climbs back to the natural ground at
 -- SITE_BANK studs per stud. A site only ever lowers the ground. The list is static because this module
--- has no requires; tests/unit/worldgen_enter.spec checks it against the lot data (every enterable lot
+-- requires no lot data; tests/unit/worldgen_enter.spec checks it against the lot data (every enterable lot
 -- that needs one has one, with the lot's own centre and footprint).
 Height.SITE_MARGIN = 6
 Height.SITE_BANK = 0.8
@@ -261,7 +276,8 @@ local SITES: { Site } = {
 }
 Height.SITES = SITES
 
-function Height.at(x: number, z: number): number
+-- the ground with the building sites cut into it, before the streams
+local function sited(x: number, z: number): number
 	local h = Height.natural(x, z)
 	for _, s in SITES do
 		local level: number = s.level or Height.natural(s.x, s.z)
@@ -276,6 +292,44 @@ function Height.at(x: number, z: number): number
 		end
 	end
 	return h
+end
+
+function Height.at(x: number, z: number): number
+	local h = sited(x, z)
+	local L = streams
+	if L then
+		return Streams.cut(L, x, z, h)
+	end
+	return h
+end
+
+-- the ground and the stream water standing over it at (x, z) (nil: dry, or no stream)
+function Height.streamSample(x: number, z: number): (number, number?)
+	local h = sited(x, z)
+	local L = streams
+	if L then
+		return Streams.sample(L, x, z, h)
+	end
+	return h, nil
+end
+
+function Height.streamWater(x: number, z: number): number?
+	local _, w = Height.streamSample(x, z)
+	return w
+end
+
+-- the streams' cut over a ground of `h` at (x, z) (World/Backdrop's coast: the creek runs on into the shallows)
+function Height.streamCut(x: number, z: number, h: number): (number, number?)
+	local L = streams
+	if L then
+		return Streams.sample(L, x, z, h)
+	end
+	return h, nil
+end
+
+function Height.streamDeckAt(x: number, z: number): number?
+	local L = streams
+	return if L then Streams.deckAt(L, x, z) else nil
 end
 
 function Height.insideRiverWater(x: number, z: number): boolean

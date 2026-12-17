@@ -127,6 +127,8 @@ local AirTrick = Import.shared("Movement/AirTrick") :: typeof(require("../../sha
 local AttractionService = require("../Attractions/AttractionService")
 local InfectionService = require("../Infection/InfectionService")
 local CombatService = require("../Combat/CombatService")
+local WaterHarmService = require("../Combat/WaterHarmService")
+local WaterHarm = Import.shared("Combat/WaterHarm") :: typeof(require("../../shared/Combat/WaterHarm"))
 local SewerService = require("../World/SewerService")
 local BurrowService = require("../World/BurrowService")
 local GopherService = require("../Wildlife/GopherService")
@@ -1675,20 +1677,21 @@ function Game.start(opts: Opts?): any
 
 	-- a blow on a squirrel-family body (a player's kick, a townsperson's or an officer's in the duel): its health, the
 	-- rodent's Power (the v5.4 pedestrian kick), the "hurt" toast, and the knock-out at 0
+	-- (cause "water": the water's hit, owner D54: no blow, so no Power lost; its own knock-out words)
 	local function hurtRodent(target: any, amount: number, cause: string): (number, boolean)
 		local h, dead = CombatRules.applyDamage(healthOf(target.id), amount)
 		health[target.id] = h
 		local driver = possession:controllerOf(target)
 		if driver ~= "ai" and driver ~= nil then
 			local ds = stateOf(driver)
-			if target.variant == "spicy" then
+			if target.variant == "spicy" and cause ~= "water" then
 				PowerRules.apply(ds.power, { kind = "pedestrianKick" })
 			end
 			publish(driver)
 			fire(driver, { kind = "hurt", by = cause, health = h })
 		end
 		if dead then
-			kill(target, "kick")
+			kill(target, if cause == "water" then "water" else "kick")
 		end
 		return h, dead
 	end
@@ -2118,6 +2121,67 @@ function Game.start(opts: Opts?): any
 	end
 	local duelFaults = 0
 
+	-- Water hurts the Spicy Rodent and infected squirrels (owner D54; Combat/WaterHarmService, Shared/Combat/WaterHarm):
+	-- every squirrel-family body where its validated motor state (else its root) has it, ten times a second; the hit is
+	-- hurtRodent's (cause "water"), the river's and the sea's return to the bank stay the client's own recovery
+	local waterHarm: any = nil
+	local okWater, errWater = pcall(function()
+		local roots: { Instance } = {}
+		for _, name in { "Town", "Sewers", "Expansion", "Attractions" } do
+			local f = workspace:FindFirstChild(name)
+			if f then
+				table.insert(roots, f)
+			end
+		end
+		local query = WaterHarmService.partIndex(roots, true)
+		waterHarm = WaterHarmService.new({
+			world = WaterHarm.world({ lots = data:lots(), parts = query }),
+			bodies = function(): { any }
+				local out = {}
+				for _, actor in rt.actors:all() do
+					if isSquirrelFamily(actor) then
+						-- (a held squirrel where the movement service holds it; the computer's where the town AI has it)
+						local townId = townIdOf[actor.id]
+						local townActor = if townId then world.actorsById[townId] else nil
+						local x, y, z = movement:heldPlace(actor.id)
+						if x == nil and townActor then
+							x, y, z = townActor.x, townActor.y - (townActor.hip or 0), townActor.z
+						end
+						if x and y and z then
+							table.insert(out, {
+								id = actor.id,
+								species = actor.species,
+								variant = actor.variant,
+								infected = townActor ~= nil and townActor.infected == true,
+								x = x,
+								y = y,
+								z = z,
+								landings = movement:riverLandings(actor.id),
+							})
+						end
+					end
+				end
+				return out
+			end,
+			hurt = function(id: any, amount: number, _entered: boolean)
+				local actor = rt.actors:get(id)
+				if actor then
+					hurtRodent(actor, amount, "water")
+				end
+			end,
+			puff = function(id: any, entered: boolean)
+				local actor = rt.actors:get(id)
+				if actor and actor.body then
+					WaterHarmService.puff(actor.body :: Model, entered)
+				end
+			end,
+		})
+	end)
+	if not okWater then
+		waterHarm = nil
+		warn(`[SpicyRodents] water does not hurt anyone (the water's harm did not start): {errWater}`)
+	end
+
 	-- every 0.1 s: the duel (the people's side, the blows, and the bite at the right moment)
 	local function bites()
 		if combat == nil then
@@ -2209,8 +2273,16 @@ function Game.start(opts: Opts?): any
 		end
 		biteAcc += dt
 		if biteAcc >= 0.1 then
+			local stepDt = biteAcc
 			biteAcc = 0
 			bites()
+			if waterHarm then
+				local okWet, errWet = pcall(waterHarm.step, waterHarm, stepDt, now)
+				if not okWet then
+					warn(`[SpicyRodents] the water's harm stopped: {errWet}`)
+					waterHarm = nil
+				end
+			end
 		end
 		if forage then
 			local okF, errF = pcall(forage.step, forage, dt, now)

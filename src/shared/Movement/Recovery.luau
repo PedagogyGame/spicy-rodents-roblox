@@ -18,13 +18,21 @@
 --   server's MoveValidator takes the client's own recovery as honest with it (validator round 7: the body must have
 --   been able to reach the water; the old rule, riverLanding, asked only that the water lay within reach, and a quay
 --   spot is itself within reach of the water, so landings chained along the quay at 112 to 296 st/s).
--- Interface: riverFall(x, y, z) -> (x, y, z)?, riverEntry(from, x, y, z, t, speed, gravity, slack, ySlack?) ->
+-- * seaFall(x, y, z) (D54): the river's rule for the sea. Past the waterline (World/Backdrop.shoreZ, SEA_IN beyond it)
+--   over a floor under the sea's surface and at or below its surface + 0.45 u, the body goes back up the beach to
+--   (x, shoreZ(x) - SEA_BACK) on the sand there. The client's ground stops at the sea's surface (only a stream's water
+--   is looked through: Client/World/ClientWorld), so this is the sea's back-to-shore rule. waterFall: the river's, else
+--   the sea's. riverEntry also takes a landing on the beach from the sea (seaEntry: the entry straight out from the
+--   spot, SEA_IN past the waterline, reached in time), so the server's validator holds both to the same rule.
+-- Interface: riverFall(x, y, z) -> (x, y, z)?, seaFall(x, y, z) -> (x, y, z)?, waterFall(x, y, z) -> (x, y, z)?,
+--   seaEntry(from, x, y, z, t, speed, slack, ySlack?) -> (x, y, z, after, exact)?, SEA_IN, SEA_BACK, riverEntry(from, x, y, z, t, speed, gravity, slack, ySlack?) ->
 --   (x, y, z, after, exact)?, QUAY_Y, newHistory(capacity?, interval?), record(h, t, x, y,
 --   z, grounded), safePos(h), unstick(h, x, y, z, minAway?), resetTarget(h, x, y, z), isSane(x, y, z),
 --   onVehicleMoved(car, riders) -> { { id, x, z } }
 -- Pure; studs. No side effects on require.
 
 local Height = require("../World/Height")
+local Backdrop = require("../World/Backdrop")
 
 export type Sample = { t: number, x: number, y: number, z: number }
 export type History = {
@@ -62,6 +70,65 @@ end
 -- the quay's height (studs): where riverFall puts the feet
 Recovery.QUAY_Y = (R.bankY + 0.18) * S
 
+Recovery.SEA_IN = 2 -- studs past the waterline where the sea's rule starts
+Recovery.SEA_BACK = 8 -- studs up the beach from the waterline where it puts the body
+Recovery.SEA_UP = 0.45 * S -- over the sea's surface (the river's 0.45 u)
+
+-- the sea's rule (above); nil when the body is not in the sea
+function Recovery.seaFall(x: number, y: number, z: number): (number?, number?, number?)
+	if z < Backdrop.NORTH_FROM_Z or y > Backdrop.SEA_Y + Recovery.SEA_UP then
+		return nil, nil, nil
+	end
+	local shore = Backdrop.shoreZ(x)
+	if z < shore + Recovery.SEA_IN or Backdrop.groundAt(x, z) >= Backdrop.SEA_Y then
+		return nil, nil, nil
+	end
+	local sz = shore - Recovery.SEA_BACK
+	return x, Backdrop.groundAt(x, sz) + 0.18 * S, sz
+end
+
+-- the river's rule, else the sea's
+function Recovery.waterFall(x: number, y: number, z: number): (number?, number?, number?)
+	local rx, ry, rz = Recovery.riverFall(x, y, z)
+	if rx then
+		return rx, ry, rz
+	end
+	return Recovery.seaFall(x, y, z)
+end
+
+-- seaEntry(from, x, y, z, t, speed, slack, ySlack?): is (x, y, z) the beach spot seaFall gives for a body that ran from
+-- `from` straight out into the sea (SEA_IN past the waterline at x) within t? The entry point, the time left and
+-- whether it is the spot itself (always, here); else nil
+function Recovery.seaEntry(
+	from: { x: number, y: number, z: number },
+	x: number,
+	y: number,
+	z: number,
+	t: number,
+	speed: number,
+	slack: number,
+	ySlack: number?
+): (number?, number?, number?, number?, boolean?)
+	if z < Backdrop.NORTH_FROM_Z - Recovery.SEA_BACK - slack then
+		return nil, nil, nil, nil, nil
+	end
+	local shore = Backdrop.shoreZ(x)
+	local sz = shore - Recovery.SEA_BACK
+	local sy = Backdrop.groundAt(x, sz) + 0.18 * S
+	if math.abs(z - sz) > slack or math.abs(y - sy) > (ySlack or slack) then
+		return nil, nil, nil, nil, nil
+	end
+	local ez = shore + Recovery.SEA_IN
+	if Backdrop.groundAt(x, ez) >= Backdrop.SEA_Y then
+		return nil, nil, nil, nil, nil
+	end
+	local tIn = math.sqrt((x - from.x) ^ 2 + (ez - from.z) ^ 2) / math.max(speed, 1e-6)
+	if tIn > t + 1 / 60 + slack / math.max(speed, 1e-6) then
+		return nil, nil, nil, nil, nil
+	end
+	return x, math.min(from.y, Backdrop.SEA_Y + Recovery.SEA_UP), ez, math.max(0, t - tIn), true
+end
+
 -- the server's own last place of a body (riverEntry's `from`)
 export type From = { x: number, y: number, z: number, vy: number, onRail: boolean }
 
@@ -92,8 +159,16 @@ function Recovery.riverEntry(
 ): (number?, number?, number?, number?, boolean?)
 	local reach = speed * math.max(t, 0) + slack
 	local ys = ySlack or slack
+	if t < 0 then
+		return nil, nil, nil, nil, nil
+	end
+	-- (a landing on the beach from the sea: the sea's rule)
+	local sx, sy, sz, sAfter, sExact = Recovery.seaEntry(from, x, y, z, t, speed, slack, ys)
+	if sx then
+		return sx, sy, sz, sAfter, sExact
+	end
 	-- (cheap first: near the quay's height and line at all)
-	if t < 0 or math.abs(y - Recovery.QUAY_Y) > ys + reach + 0.5 * gravity * t * t then
+	if math.abs(y - Recovery.QUAY_Y) > ys + reach + 0.5 * gravity * t * t then
 		return nil, nil, nil, nil, nil
 	end
 	local cU = Height.riverCenterU(z / S)
@@ -177,7 +252,7 @@ function Recovery.record(h: History, t: number, x: number, y: number, z: number,
 	if not grounded or t - h.lastT < h.interval or not Recovery.isSane(x, y, z) then
 		return false
 	end
-	if Height.insideRiverWater(x, z) then
+	if Height.insideRiverWater(x, z) or Recovery.seaFall(x, y, z) then
 		return false
 	end
 	h.head = h.head % h.capacity + 1
@@ -209,10 +284,10 @@ function Recovery.unstick(h: History, x: number, _y: number, z: number, minAway:
 	return nil
 end
 
--- resetTarget: what the Reset button does (never a kill, never a respawn): river -> quay; insane
+-- resetTarget: what the Reset button does (never a kill, never a respawn): river -> quay (the sea -> the beach); insane
 -- or stuck -> last safe position away from here; else the newest safe sample; else stay put.
 function Recovery.resetTarget(h: History, x: number, y: number, z: number): (number, number, number, string)
-	local rx, ry, rz = Recovery.riverFall(x, y, z)
+	local rx, ry, rz = Recovery.waterFall(x, y, z)
 	if rx and ry and rz then
 		return rx, ry, rz, "river"
 	end

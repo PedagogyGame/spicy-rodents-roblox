@@ -98,6 +98,9 @@ end
 function PlayRules.deathMessage(cause: string): (string, string)
 	if cause == "traffic" then
 		return "RUN OVER!", "A car got you. Pick a new body from the menu."
+	elseif cause == "water" then
+		-- (owner D54: water hurts the Spicy Rodent and infected squirrels)
+		return "TOO MUCH WATER!", "Water and spice do not mix. Pick a new body from the menu."
 	elseif cause == "kick" then
 		return "KICKED OUT!", "Two good kicks and you are out. Pick a new body from the menu."
 	elseif cause == "guard" then

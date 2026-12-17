@@ -496,7 +496,7 @@ function Squirrel.start(
 		end
 		marker.set(mx, my, mz, dt)
 		if state.routeId == nil then
-			local rx, ry, rz = Recovery.riverFall(state.x, state.y, state.z)
+			local rx, ry, rz = Recovery.waterFall(state.x, state.y, state.z)
 			if rx and ry and rz then
 				SquirrelMotor.place(state, rx, ry, rz, true)
 				metrics.lastEvent = "riverRecover"

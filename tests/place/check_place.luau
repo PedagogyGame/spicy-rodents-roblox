@@ -308,6 +308,17 @@ if string.find(projectPath, "build%.project%.json$") then
 	)
 end
 
+-- ... and the little streams' props (Workspace.Expansion.Streams, D54): the end walls, culverts and crossings, in budget.
+if string.find(projectPath, "build%.project%.json$") then
+	local slot = instanceAt({ "Workspace", "Expansion", "Streams" })
+	local parts = slot and tonumber(slot:GetAttribute("Parts")) or 0
+	local budget = slot and tonumber(slot:GetAttribute("PartBudget")) or 0
+	check(
+		slot ~= nil and slot:FindFirstChild("EndWall_North") ~= nil and parts > 0 and parts <= budget,
+		`Workspace.Expansion.Streams has no baked streams' props within their budget ({parts} of {budget} parts): run lune run tools/bake/streams.luau first`
+	)
+end
+
 print(`place test: {placePath} against {projectPath}: {total} instances, {checks} checks, {#failures} failure(s)`)
 for _, f in failures do
 	print("  FAIL " .. f)

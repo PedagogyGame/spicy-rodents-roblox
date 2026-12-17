@@ -354,6 +354,9 @@ return function(t)
 			-- (owner D32: a seated person got up reads their root's height to stand them on the floor; people only sit,
 			-- never a squirrel, and the body is put where the seat says in the same thread)
 			["World/SeatStand.luau"] = 1,
+			-- (D54: the water's sizzle-and-steam puff parents its emitter and sound to the body's PrimaryPart: a parent
+			-- kept, not a place read; where a body stands is the movement service's held place or the town AI's)
+			["Combat/WaterHarmService.luau"] = 1,
 		}
 		local NEEDLES = {
 			"PrimaryPart",

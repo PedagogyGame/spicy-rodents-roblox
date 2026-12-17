@@ -897,7 +897,7 @@ function MoveValidator._accept(self: MoveValidator, actorId: any, packet: Packet
 	-- client's own river recovery: the move judged is the move into the water (to the entry point), the riverFall jump
 	-- from there to the quay carried by the whole history (shift: kept, never started afresh, invariant C)
 	if riverLanding then
-		local qx, qy, qz = Recovery.riverFall(entryX :: number, entryY :: number, entryZ :: number)
+		local qx, qy, qz = Recovery.waterFall(entryX :: number, entryY :: number, entryZ :: number)
 		if qx and qy and qz then
 			MoveValidator.shift(
 				self,

@@ -7,7 +7,8 @@
 --   * the north strip from NORTH_FROM_Z: the long beach running down to the waterline, rocky where the coast
 --     cuts the ridge's end, and the sandy sea floor under Terrain water out to WATER_TO_Z (beyond the shallows
 --     the Persistent ocean plane of Workspace.Backdrop lies just under the water surface and carries on to the
---     horizon).
+--     horizon); D54: Willow Mouth's last reach and its sandy mouth cut into the beach (World/WaterColumns.stripWater,
+--     shallow water: TerrainBake's shoreAt).
 -- Also sets the water look: the day values of World/WaterLook (D54: colour #2f6667, transparency 0.45, reflectance
 -- 0.45, wave size 0.08, wave speed 9; each client blends toward the night look by the clock hour, Client/World/
 -- WaterView) and the Rock colour. D54 wet sand: the beach's sand within WET_SAND of the sea's surface (from just
@@ -22,6 +23,8 @@ local TerrainBake = require("./TerrainBake")
 local Height = Import.shared("World/Height") :: typeof(require("../shared/World/Height"))
 local Backdrop = Import.shared("World/Backdrop") :: typeof(require("../shared/World/Backdrop"))
 local WaterLook = Import.shared("World/WaterLook") :: typeof(require("../shared/World/WaterLook"))
+local Streams = Import.shared("World/Streams") :: typeof(require("../shared/World/Streams"))
+local WaterColumns = Import.shared("World/WaterColumns") :: typeof(require("../shared/World/WaterColumns"))
 
 local BackdropTerrain = {}
 
@@ -55,17 +58,26 @@ function BackdropTerrain.write(terrain: Terrain, opts: { chunk: number? }?): { [
 		Sand = Enum.Material.Sand,
 		Grass = Enum.Material.Grass,
 		Rock = Enum.Material.Rock,
+		Pebble = Enum.Material.Pebble,
+		Mud = Enum.Material.Mud,
 	}
 	-- TerrainBake asks for a column's height and then its material: one sample serves both
 	local lx, lz, lland, lt, ld = math.huge, math.huge, 0, 0, 0
+	local lw, lkind = nil :: number?, nil :: string?
 	local function heightAt(x: number, z: number): number
 		local h, land, t, d = Backdrop.sample(x, z)
 		lx, lz, lland, lt, ld = x, z, land, t, d
+		lw, lkind = WaterColumns.stripWater(x, z, h)
 		return h
 	end
+	local streams = Height.streams()
 	local function materialAt(x: number, z: number, h: number): Enum.Material
 		if x ~= lx or z ~= lz then
 			heightAt(x, z)
+		end
+		local wet = if streams then Streams.materialAt(streams, x, z, h, if lkind == "stream" then lw else nil) else nil
+		if wet and materials[wet] then
+			return materials[wet]
 		end
 		local m = Backdrop.materialFor(x, z, h, lland, lt, ld)
 		if m == "Sand" and BackdropTerrain.isWetSand(h) then
@@ -74,8 +86,18 @@ function BackdropTerrain.write(terrain: Terrain, opts: { chunk: number? }?): { [
 		return materials[m] or Enum.Material.Grass
 	end
 	local sea = Backdrop.SEA_Y
-	local function waterTopAt(_x: number, _z: number): number?
-		return sea
+	local function waterTopAt(x: number, z: number): number?
+		if x ~= lx or z ~= lz then
+			heightAt(x, z)
+		end
+		-- (the sea everywhere in the strip, as before; a stream's water where it stands higher)
+		return if lw and lw > sea then lw else sea
+	end
+	local function shoreAt(x: number, z: number): boolean
+		if x ~= lx or z ~= lz then
+			heightAt(x, z)
+		end
+		return lkind == "stream" -- (a stream's mouth; the sea's own shallows are written as they always were)
 	end
 	local stats = { seconds = 0, voxels = 0, columns = 0, rects = 0, maxTopY = -math.huge }
 	for _, r in Backdrop.terrainRects() do
@@ -83,6 +105,7 @@ function BackdropTerrain.write(terrain: Terrain, opts: { chunk: number? }?): { [
 			rect = { minX = r.minX, maxX = r.maxX, minZ = r.minZ, maxZ = r.maxZ },
 			heightAt = heightAt,
 			waterTopAt = if r.water then waterTopAt else nil,
+			shoreAt = if r.water then shoreAt else nil,
 			materialAt = materialAt,
 			chunk = o.chunk,
 		})

@@ -238,6 +238,7 @@ Mild: no crunch, no pain sounds. Played at the body.
 | `Duel.Batted` | a bite batted away | Baseball Fist Slap Into Glove (9125376871) |
 | `Duel.Squareup` | someone squares up to the rodent | Video Game Effects 18: a fight yell (9120416894) |
 | `Duel.Shout` | someone on the scene of a bite backs off | Male Vocal Gasps Exclamations 3 (9116457156) |
+| `Water.Sizzle` (`src/server/Combat/WaterHarmService.luau` `SOUND`) | the Spicy Rodent or an infected squirrel goes into water, and each second it stays (owner D54), with a puff of steam | Snake Hiss 1: an airy hiss, quiet (9119302862, the sewers' `sewer.hiss`): no new sound, no upload |
 
 The library's human voices are few; the two vocal picks are the riskiest in this file (a word, or a pained sound, would have to go). If either does not fit when heard, the next candidates are the other takes of the same sets (Video Game Effects 1-27, 9120415730 to 9120417879; Male Vocal Gasps Exclamations 1-5).
 

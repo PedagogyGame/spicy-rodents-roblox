@@ -626,6 +626,13 @@ function ValidatorWorld.floorUnder(down: Ray): (number, number, number, number) 
 	end
 end
 
+-- wet(x, z): the river's water, or a stream's or a pond's (D54): the client's ground ray looks through a stream's
+-- surface to its bed (Client/World/ClientWorld.throughWater), so a body wading there stands under a water surface
+-- these rays meet; neither slab test judges a move that ends in it (as in the river, the client's recovery)
+function ValidatorWorld.wet(x: number, z: number): boolean
+	return Height.insideRiverWater(x, z) or Height.streamWater(x, z) ~= nil
+end
+
 -- slab(ray)(x0, y0, z0, x1, y1, z1) -> boolean: did a move go through a floor, a roof or a ceiling? (validator round 8,
 -- the round-7 review's MEDIUM: a fall straight down through a roof into the sealed storey under it was judged by no
 -- rule: the wall rays are horizontal.) The client's motor stands on the first top its ground ray (from 1.5 over the
@@ -648,7 +655,7 @@ end
 function ValidatorWorld.slab(ray: Ray): (number, number, number, number, number, number, number?) -> boolean
 	return function(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, standY: number?): boolean
 		local fell = y1 < y0
-		if (not fell and y1 - y0 < C.SLAB_DY) or Height.insideRiverWater(x1, z1) then
+		if (not fell and y1 - y0 < C.SLAB_DY) or ValidatorWorld.wet(x1, z1) then
 			return false
 		end
 		local across = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
@@ -683,7 +690,7 @@ end
 -- Cost: two rays, for such moves only
 function ValidatorWorld.railSlab(ray: Ray): (number, number, number, number, number, number) -> boolean
 	return function(ox: number, oy: number, oz: number, _rx: number, ry: number, _rz: number): boolean
-		if Height.insideRiverWater(ox, oz) then
+		if ValidatorWorld.wet(ox, oz) then
 			return false
 		end
 		local top = ry

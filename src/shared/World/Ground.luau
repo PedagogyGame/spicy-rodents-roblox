@@ -31,9 +31,11 @@ function Ground.seatAt(x: number, z: number): number
 	return Height.at(x, z)
 end
 
+-- D54: a stream's footbridges, the marsh's plank walk and the stepping stones are decks too (World/Height.streamDeckAt);
+-- the streams' and ponds' water is "water" (the walkers' closed ground, World/WalkWay), their beds the ground.
 function Ground.groundAt(x: number, z: number, refY: number): number
 	local terrain = Height.at(x, z)
-	local deck = Height.riverDeckAt(x, z)
+	local deck = Height.riverDeckAt(x, z) or Height.streamDeckAt(x, z)
 	if deck and refY >= deck - Ground.DECK_SNAP_BELOW and deck > terrain then
 		return deck
 	end
@@ -50,6 +52,10 @@ function Ground.surfaceKind(x: number, z: number): SurfaceKind
 	end
 	if Height.insideRiverWater(x, z) then
 		return "water"
+	end
+	if Height.streamWater(x, z) ~= nil then
+		-- (a crossing over the water is a deck; its ends on the banks are the ground)
+		return if Height.streamDeckAt(x, z) ~= nil then "deck" else "water"
 	end
 	return "terrain"
 end

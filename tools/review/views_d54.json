@@ -1,0 +1,37 @@
+{
+  "about": "D54 eye-level views of the little streams as built (tools/review/d54_export.luau -> d54_render.py). Roblox coordinates in studs (Y up, north +Z, the river's side +X). window: [x0, z0, x1, z1], the fine terrain grid round the view; pos, look, fov and aboveGround as tools/review/views.json.",
+  "defaults": { "res": "1280x720", "samples": 24, "groups": ["town", "terrain", "streams"] },
+  "sun": { "dir": [0.7, 0.55, -0.45], "strength": 3.6, "color": [1.0, 0.86, 0.68], "angleDeg": 1.5, "skyStrength": 1.0 },
+  "views": [
+    {
+      "name": "d54_end_wall",
+      "desc": "From the meadow north of the river's end: the new end wall on its footing, Willow Falls into Weir Pool (right) and Leat Falls into Dune Brook's leat (left).",
+      "window": [1930, 1090, 2210, 1280],
+      "pos": [2002, 4.5, 1205], "look": [2050, 1.5, 1118], "fov": 62, "aboveGround": true
+    },
+    {
+      "name": "d54_willow_mouth",
+      "desc": "On the beach beside Willow Mouth: the plank footbridge and the creek opening into the sea.",
+      "window": [2020, 1330, 2230, 1530],
+      "pos": [2108, 7, 1404], "look": [2127, -1.5, 1460], "fov": 60, "aboveGround": true
+    },
+    {
+      "name": "d54_fern_dell",
+      "desc": "Fern Dell: Southwood Brook's stepping stones in the wooded dip, rocks and ferns along the banks.",
+      "window": [2230, -1510, 2400, -1330],
+      "pos": [2290, 4.5, -1372], "look": [2312, 0.5, -1425], "fov": 62, "aboveGround": true
+    },
+    {
+      "name": "d54_chapel_culvert",
+      "desc": "Southwood Brook coming out of its culvert under Chapel Street: the headwall and its pipe mouth, the road on top.",
+      "window": [1820, -880, 1960, -700],
+      "pos": [1910, 4.5, -840], "look": [1881, 0.5, -800], "fov": 62, "aboveGround": true
+    },
+    {
+      "name": "d54_cedar_marsh",
+      "desc": "Cedar Marsh from its south shore: reeds, lily pads and the plank walk across it.",
+      "window": [1040, 1050, 1250, 1210],
+      "pos": [1172, 5, 1080], "look": [1132, 1.5, 1140], "fov": 64, "aboveGround": true
+    }
+  ]
+}

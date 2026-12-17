@@ -92,6 +92,11 @@ step "bake the new town's street life (tools/bake/newtown.luau -> build/Expansio
 lune run tools/bake/newtown.luau
 done_step
 
+# The little streams' props (Workspace.Expansion.Streams, D54: end walls, culverts, bridges, stones, reeds) too.
+step "bake the streams' props (tools/bake/streams.luau -> build/Expansion_Streams.rbxm)"
+lune run tools/bake/streams.luau
+done_step
+
 step "lune tests (Lune $(lune --version | awk '{print $2}'))"
 # (PAINTBALL_JOINED=1: paintball's four lanes are joined, so a joined case whose other half is missing fails)
 PAINTBALL_JOINED=1 lune run tests/run.luau

@@ -94,7 +94,8 @@
         "LoungeClassic": { "$path": { "optional": "build/Expansion_LoungeClassic.rbxm" } },
         "Balloon": { "$path": { "optional": "build/Expansion_Balloon.rbxm" } },
         "NewTown": { "$path": { "optional": "build/Expansion_NewTown.rbxm" } },
-        "Yards": { "$path": { "optional": "build/Expansion_Yards.rbxm" } }
+        "Yards": { "$path": { "optional": "build/Expansion_Yards.rbxm" } },
+        "Streams": { "$path": { "optional": "build/Expansion_Streams.rbxm" } }
       }
     },
 
