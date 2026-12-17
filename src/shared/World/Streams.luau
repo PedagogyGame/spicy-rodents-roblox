@@ -245,8 +245,12 @@ function Streams.build(doc: any, ground: (number, number) -> number): Compiled
 			water = p.water
 		end
 		local ya, yb
-		if c.kind == "stones" or c.kind == "boardwalk" then
+		if c.kind == "stones" then
 			ya, yb = water + c.lift, water + c.lift
+		elseif c.kind == "boardwalk" then
+			-- (a plank walk over the marsh: on the banks at each end, never lower than `lift` over the water)
+			ya = math.max(ground(ax, az), water) + c.lift
+			yb = math.max(ground(bx, bz), water) + c.lift
 		else
 			ya = ground(ax, az) + c.lift
 			yb = ground(bx, bz) + c.lift

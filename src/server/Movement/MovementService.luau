@@ -224,6 +224,7 @@ type Squirrel = {
 	highY: number, -- ... from this height ...
 	highFrom: number, -- ... at this time (highSince, or the last move the server made since: rebase)
 	lastRiver: boolean, -- the last accepted packet was the client's own river recovery (MoveValidator's verdict.river)
+	landings: number, -- accepted packets that were the client's own river (or sea) recovery, ever (riverLandings)
 	safe: any, -- Movement/Recovery History: the places accepted clean grounded packets stood, a floor under the feet
 	paces: { number }, -- the recent packets' speeds (studs/s: their velocity, or the step from the one before)
 	-- the recent packets' arrival offsets (server time - client clock) and the link's round trip then
@@ -274,6 +275,7 @@ export type Movement = {
 	safeTarget: (self: Movement, actorId: any) -> (number?, number?, number?),
 	heldPlace: (self: Movement, actorId: any, current: boolean?) -> (number?, number?, number?),
 	clickAt: (self: Movement, actorId: any, clock: any, now: number) -> number?,
+	riverLandings: (self: Movement, actorId: any) -> number,
 	clickNew: (self: Movement, actorId: any, seq: any) -> boolean,
 	motorOf: (self: Movement, actorId: any) -> ({ [string]: number | boolean }?, number?, number?, number?),
 	paceOf: (self: Movement, actorId: any) -> number?,
@@ -529,6 +531,7 @@ function MovementService.new(deps: Deps): Movement
 				highY = 0,
 				highFrom = 0,
 				lastRiver = false,
+				landings = 0,
 				safe = Recovery.newHistory(),
 				pinned = false,
 				pinnedAt = 0,
@@ -952,6 +955,13 @@ function MovementService.new(deps: Deps): Movement
 	-- had reached the person; an honest click resent after a loss is late the same way, and loses that one pounce,
 	-- logged). The click and the spread before it are kept for the pounce's date (packet). Nil when the clock is no
 	-- number or no packet came yet.
+	-- riverLandings(actorId) -> number: how many of the body's accepted packets were its client's own river (or sea)
+	-- recovery (Combat/WaterHarmService: the dip the water's hit is for, even when the server never saw it in the water)
+	function m.riverLandings(self: Movement, actorId: any): number
+		local sq = self.squirrels[actorId]
+		return if sq then sq.landings else 0
+	end
+
 	function m.clickAt(self: Movement, actorId: any, clock: any, now: number): number?
 		local sq = self.squirrels[actorId]
 		if sq == nil or sq.lastAt == nil or #sq.offsets == 0 then
@@ -1021,7 +1031,7 @@ function MovementService.new(deps: Deps): Movement
 		-- (safe mode: a failure in the rays or the history leaves the held place itself)
 		local tx: number, ty: number, tz: number = px, py, pz
 		guarded(self, "reset", actorId, function()
-			local qx, qy, qz = Recovery.riverFall(px, py, pz)
+			local qx, qy, qz = Recovery.waterFall(px, py, pz)
 			if qx and qy and qz then
 				tx, ty, tz = qx, qy, qz
 				return
@@ -1758,6 +1768,9 @@ function MovementService.new(deps: Deps): Movement
 		if v then
 			count(self, v.violations)
 			sq.lastRiver = v.river == true
+			if v.river then
+				sq.landings += 1
+			end
 			if v.flagged then
 				st.flagged += 1
 				self.log:every(`flag:{actorId}`, 5, "warn", `{actorId} flagged (bucket {tostring(v.bucket)}); log-only`)
@@ -2040,6 +2053,9 @@ function MovementService.new(deps: Deps): Movement
 					sq.chain = nil -- (a second doubt: the held place must reach a clean packet itself)
 				end
 				sq.lastRiver = v.river == true
+				if v.river then
+					sq.landings += 1
+				end
 			end
 			if v.flagged then
 				self._stats.flagged += 1

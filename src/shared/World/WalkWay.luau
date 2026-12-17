@@ -17,7 +17,8 @@
 --     ends), the plinth a clock tower stands on (WorldGen/Builders/Fixtures: PLINTH_OUT past its footprint) and the
 --     benches on the bowling alley's front lawn
 --     (Attractions/AlleyLayout.STREET_BENCHES); any of them at least LOW tall (a fountain's rim is a wall to a
---     walker). The river is closed ground (World/FootPath). tests/unit/wall_walk.spec holds every baked wall a
+--     walker). The river is closed ground (World/FootPath); so are the streams and ponds (D54), crossed by their
+--     footbridges and stepping stones (crossingLinks), and the river's end walls stand on its footings (addEndWalls). tests/unit/wall_walk.spec holds every baked wall a
 --     walker's waist meets to lying inside one of these boxes (tests/lib/WallAudit.uncovered).
 --   * A building people work in has its own ways inside and a door (`rooms`): the bowling alley (Attractions/
 --     AlleyWalk, out by its main doors), the hospital (Infection/HospitalLayout's lanes, out by its entrance), the
@@ -49,6 +50,7 @@ local Colliders = require("./Colliders")
 local FootPath = require("./FootPath")
 local Ground = require("./Ground")
 local Height = require("./Height")
+local Streams = require("./Streams")
 local AlleyLayout = require("../Attractions/AlleyLayout")
 local AlleyRoof = require("../Attractions/AlleyRoof")
 local AlleyStaff = require("../Attractions/AlleyStaff")
@@ -606,6 +608,51 @@ local function doorOf(room: Room, x: number, z: number): { number }
 	return best
 end
 
+-- The streams' crossings as FootPath links (D54, World/Streams: the footbridges, the stepping stones, the marsh's plank
+-- walk): each from CROSS_OUT past one end, on the bank, to CROSS_OUT past the other, walked straight; AI/TownAI's ground
+-- stands a walker on the deck over the water (World/Height.streamDeckAt). None without streams.
+WalkWay.CROSS_OUT = 6
+function WalkWay.crossingLinks(): { { number } }
+	local out = {}
+	local streams = Height.streams()
+	if streams == nil then
+		return out
+	end
+	for _, x in streams.c.crossings do
+		local dx, dz = x.bx - x.ax, x.bz - x.az
+		local l = math.sqrt(dx * dx + dz * dz)
+		local ux, uz = dx / l * WalkWay.CROSS_OUT, dz / l * WalkWay.CROSS_OUT
+		table.insert(out, { x.ax - ux, x.az - uz, x.bx + ux, x.bz + uz })
+	end
+	return out
+end
+
+-- the end walls the river's footings carry (D54, World/Streams walls: tools/bake/streams stands a stone wall on each,
+-- END_WALL_UP over the river's water): walls to a walker, like the embankments
+WalkWay.END_WALL_UP = 3
+local function addEndWalls(c: Colliders.Colliders): number
+	local streams = Height.streams()
+	if streams == nil then
+		return 0
+	end
+	local n = 0
+	for _, w in streams.c.walls do
+		Colliders.add(c, {
+			id = w.id,
+			cx = (w.x0 + w.x1) / 2,
+			cz = (w.z0 + w.z1) / 2,
+			hw = (w.x1 - w.x0) / 2,
+			hd = (w.z1 - w.z0) / 2,
+			y0 = Height.RIVER.bedY * Height.STUDS_PER_UNIT,
+			eave = Height.WATER_Y + WalkWay.END_WALL_UP,
+			peak = Height.WATER_Y + WalkWay.END_WALL_UP,
+			ridge = nil,
+		})
+		n += 1
+	end
+	return n
+end
+
 function WalkWay.new(opts: Opts): Way
 	local data = opts.data
 	local c = opts.colliders or Colliders.fromData(data)
@@ -614,6 +661,7 @@ function WalkWay.new(opts: Opts): Way
 	addBakedVenues(c, data)
 	addCountry(c)
 	addEmbankments(c)
+	addEndWalls(c)
 	addPlinths(c, data)
 	addFootings(c)
 	addLookoutHill(c)
@@ -624,22 +672,36 @@ function WalkWay.new(opts: Opts): Way
 	local river = Height.RIVER
 	local S = Height.STUDS_PER_UNIT
 	local B = WalkWay.BRIDGE
+	local blockedBox = {
+		minX = river.startX * S,
+		maxX = river.endX * S,
+		minZ = river.zMin * S,
+		maxZ = river.zMax * S,
+	}
+	-- the streams and ponds (D54) are closed ground too: crossed only at their footbridges, stepping stones and the
+	-- marsh's plank walk, each a link from bank to bank (WalkWay.crossingLinks)
+	local streams = Height.streams()
+	if streams then
+		local sb = Streams.bounds(streams)
+		blockedBox.minX, blockedBox.maxX = math.min(blockedBox.minX, sb.minX), math.max(blockedBox.maxX, sb.maxX)
+		blockedBox.minZ, blockedBox.maxZ = math.min(blockedBox.minZ, sb.minZ), math.max(blockedBox.maxZ, sb.maxZ)
+	end
+	local links = { { B.x0 - B.out, B.walkZ, B.x1 + B.out, B.walkZ } }
+	for _, l in WalkWay.crossingLinks() do
+		table.insert(links, l)
+	end
 	local foot = FootPath.new({
 		colliders = c,
 		bounds = opts.bounds or WalkWay.bounds(),
 		minHeight = WalkWay.LOW,
 		areas = true,
-		-- nobody walks through the river; over it only by the bridge's walk line (the link, door to door)
-		links = { { B.x0 - B.out, B.walkZ, B.x1 + B.out, B.walkZ } },
+		-- nobody walks through the river or a stream; over the river only by the bridge's walk line (the link, door to
+		-- door), over a stream by its crossings
+		links = links,
 		isBlocked = function(x: number, z: number): boolean
 			return Ground.surfaceKind(x, z) ~= "terrain"
 		end,
-		blockedBox = {
-			minX = river.startX * S,
-			maxX = river.endX * S,
-			minZ = river.zMin * S,
-			maxZ = river.zMax * S,
-		},
+		blockedBox = blockedBox,
 	})
 	local way: Way = { colliders = c, foot = foot, rooms = {}, roomOf = {} }
 	local function add(room: Room)

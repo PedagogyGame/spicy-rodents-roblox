@@ -433,6 +433,11 @@ function TownAI.build(opts: Opts): World
 			if deck and deck > y then
 				y = deck
 			end
+			-- a stream's footbridge, the marsh's plank walk, the stepping stones (D54: World/WalkWay walks people over them)
+			local over = Height.streamDeckAt(x, z)
+			if over and over > y then
+				y = over
+			end
 			-- Lookout Hill's trail: walked on its gravel (its steep pieces stand over the hill's ground here)
 			local trail = LookoutHill.trailTopAt(x, z)
 			if trail and trail > y then

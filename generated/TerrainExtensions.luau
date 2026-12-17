@@ -135,8 +135,8 @@ return {
 				half = 1.5,
 				stream = "cedar_marsh",
 				water = 2,
-				ya = 2.6,
-				yb = 2.6,
+				ya = 2.7395840330052845,
+				yb = 6.091419448212506,
 			},
 			{
 				id = "c_dune_bridge",

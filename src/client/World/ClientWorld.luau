@@ -37,6 +37,10 @@
 -- groundAt, blocked, blockedCore and blockedHalf meet them too (Solid.squirrelWorld): a car is a wall at the body's
 -- box, its roof ground the same ray finds (v5.4 let a squirrel stand on a car's roof; a moving car slides out from
 -- under it). The server's validator meets the same boxes (Server/Movement/ValidatorWorld).
+-- The streams (D54): the ground ray stops at terrain water (the river's and the sea's surface: the river's and the
+-- sea's back-to-bank rules, Movement/Recovery.waterFall, see the body there), except over a stream's or a pond's
+-- water (World/Height.streamWater), where it looks through to the bed: a squirrel (1.7 st tall) wades in water 1.5 st
+-- deep at most, and a car fords it. `throughWater` is that choice, pure.
 -- Interface: get() -> ClientWorld { groundAt, blocked, blockedCore, blockedHalf, blockedRadius, waterAt,
 --   clamp, rail() -> RailWorld?, ignore(instances), cars }; groundLike(name, sizeY, transparency) -> boolean
 --   (pure); STEP; BODY_HALF; BODY_TOP; BODY_RISE; wallProbe(feetY) -> centreY, radius (pure);
@@ -111,6 +115,11 @@ function ClientWorld.trunkClear(axisDistance: number, trunkRadius: number): bool
 	return axisDistance > trunkRadius + ClientWorld.PROBE_RADIUS
 end
 
+-- Does the ground ray look through the water it met at (x, z)? Only a stream's or a pond's (D54; the header).
+function ClientWorld.throughWater(hitWater: boolean, x: number, z: number): boolean
+	return hitWater and Height.streamWater(x, z) ~= nil
+end
+
 -- Is this colliding part one of the invisible bough cylinders of a tree (Tree_<id>.R<route>_<i>)?
 function ClientWorld.isBough(name: string, parentName: string): boolean
 	return string.match(name, "^R%d") ~= nil and string.sub(parentName, 1, 5) == "Tree_"
@@ -127,6 +136,11 @@ function ClientWorld.get(): ClientWorld
 	local ray = RaycastParams.new()
 	ray.FilterType = Enum.RaycastFilterType.Exclude
 	ray.RespectCanCollide = true
+	-- (the same ray through the water: a stream's bed, D54)
+	local wet = RaycastParams.new()
+	wet.FilterType = Enum.RaycastFilterType.Exclude
+	wet.RespectCanCollide = true
+	wet.IgnoreWater = true
 	local overlap = OverlapParams.new()
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
 	overlap.RespectCanCollide = true
@@ -147,6 +161,7 @@ function ClientWorld.get(): ClientWorld
 			end)
 			if ok and ready then
 				ray.CollisionGroup = CollisionGroups.SQUIRREL_PROBE
+				wet.CollisionGroup = CollisionGroups.SQUIRREL_PROBE
 				overlap.CollisionGroup = CollisionGroups.SQUIRREL_PROBE
 				walls.CollisionGroup = CollisionGroups.SQUIRREL_PROBE
 				return
@@ -238,6 +253,9 @@ function ClientWorld.get(): ClientWorld
 		groundAt = function(x: number, z: number, refY: number): number
 			local top = refY + 1.5
 			local hit = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, -400, 0), ray)
+			if hit and ClientWorld.throughWater(hit.Material == Enum.Material.Water, x, z) then
+				hit = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, -400, 0), wet)
+			end
 			local solidY = if hit then hit.Position.Y else Ground.groundAt(x, z, refY)
 			if plates() then
 				local from = top
@@ -284,6 +302,7 @@ function ClientWorld.get(): ClientWorld
 				table.insert(ignoreList, i)
 			end
 			ray.FilterDescendantsInstances = ignoreList
+			wet.FilterDescendantsInstances = ignoreList
 			overlap.FilterDescendantsInstances = ignoreList
 			walls.FilterDescendantsInstances = ignoreList
 		end,

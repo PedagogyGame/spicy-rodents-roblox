@@ -248,6 +248,13 @@ Tunables.tree = {
 	idle = { anyone = { v = 900, unit = "s", src = "owner D38: \"15 minutes of inactivity, should kick you out, for any player\"" },
 	         spicyRodent = { v = 480, unit = "s", src = "owner D38: \"the spicy rodent, 8 minutes\"" },
 	         warn = { v = 60, unit = "s", src = "D38: the quiet notice a minute before" } },
+	-- water hurts the Spicy Rodent and infected squirrels (owner D54, 2026-12-17: "if spicy squirrel or infected squirrel
+	-- gets in water, it does damage to spicy rodent"; Shared/Combat/WaterHarm, Server/Combat/WaterHarmService)
+	water = { entryDamage = { v = 15, unit = "hp", src = "owner D54: 15 health on going in" },
+	          damagePerSecond = { v = 10, unit = "hp/s", src = "owner D54: 10 a second while in it" },
+	          reentryGrace = { v = 0.8, unit = "s", src = "D54 default: out of the water for less than this is the same dip (no second entry hit; the river's and sea's return to the bank)" },
+	          wadeAbove = { v = 0.3, unit = "st", src = "D54 default: feet this far over a water surface still count as in it (a wade, a splash)" },
+	          puffEvery = { v = 1, unit = "s", src = "D54 default: the sizzle-and-steam puff again while in" } },
 }
 -- stylua: ignore end
 
