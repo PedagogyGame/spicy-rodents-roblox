@@ -9,7 +9,6 @@
 
 local Import = require("../Import")
 local Clock = Import.shared("Time/Clock") :: typeof(require("../../shared/Time/Clock"))
-local Tunables = Import.shared("Config/Tunables") :: typeof(require("../../shared/Config/Tunables"))
 
 local ClientClock = {}
 
@@ -23,8 +22,7 @@ local function rebuild()
 		clock = nil
 		return
 	end
-	local rspd = rs:GetAttribute("ClockRealSecondsPerDay")
-	clock = Clock.fromEngine(if type(rspd) == "number" then rspd else Tunables.get("clock.realSecondsPerDay"))
+	clock = Clock.fromEngine() -- (the published day length: Clock.publishedSecondsPerDay)
 end
 
 function ClientClock.game(): any -- (Clock.GameTime, or nil)
