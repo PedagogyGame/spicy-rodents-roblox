@@ -17,6 +17,10 @@
 --   it: invariant D), stop() }; speciesForRung(rung); AI_ONLY;
 --   pickFree(actors, free, species, variant?, near?) -> town actor? (pure); heldPoseOf, placeOf, feedHeld (pure: the
 --   held place every server system reads for a player-held squirrel, invariant D)
+-- The townsfolk's homes (owner D49): their front doors read off Workspace.Town.Lots (AI/HomeDoors), their day on the
+-- game clock (Shared/Time/Clock, TownAI.setClock); a body at home is moved under its house once and then left alone
+-- (no BulkMoveTo, no attribute writes) until it comes out; who is in is published for the houses' lights
+-- (ReplicatedStorage[HouseLights.RESIDENTS], one attribute a home: Client/Render/TownLights).
 -- Engine only inside the functions. No side effects on require.
 
 local Import = require("../Import")
@@ -29,7 +33,10 @@ local ActorService = require("./ActorService")
 local Possession = require("./Possession")
 local BodyFactory = require("./BodyFactory")
 local DeviceService = require("./DeviceService")
+local Clock = Import.shared("Time/Clock") :: typeof(require("../../shared/Time/Clock"))
+local HouseLights = Import.shared("World/HouseLights") :: typeof(require("../../shared/World/HouseLights"))
 local TownAI = require("../AI/TownAI")
+local HomeDoors = require("../AI/HomeDoors")
 
 export type Opts = {
 	data: any?,
@@ -94,7 +101,8 @@ ActorsRuntime.AI_ONLY = table.freeze({ rider = true }) :: { [string]: boolean }
 
 -- pickFree(actors, free, species, variant?, near?): the town actor (TownAI world.actors) a player may be handed: the
 -- nearest to `near` (or the lowest id) of that species and variant that `free` allows, a person only from the street
--- (post townsperson); failing that any free person of another post. Never an AI-only post.
+-- (post townsperson; one out of doors before one at home, who steps out of their front door for it); failing that any
+-- free person of another post. Never an AI-only post.
 function ActorsRuntime.pickFree(
 	actors: { any },
 	free: (a: any) -> boolean,
@@ -112,6 +120,9 @@ function ActorsRuntime.pickFree(
 			and free(a)
 		then
 			local d = if near then math.sqrt((a.x - near.X) ^ 2 + (a.z - near.Z) ^ 2) else a.id
+			if a.home then
+				d += 1e7 -- (at home: only when nobody is out)
+			end
 			if d < bestD then
 				best, bestD = a, d
 			end
@@ -198,7 +209,58 @@ function ActorsRuntime.start(opts: Opts): Runtime
 	local RunService = game:GetService("RunService")
 
 	local data = opts.data or Data.default()
-	local world = TownAI.build({ data = data, seed = opts.seed, humans = opts.humans, squirrels = opts.squirrels })
+	-- the homes' front doors as the bake built them (owner D49: the townsfolk live in them)
+	local doors: { [string]: HomeDoors.Door }? = nil
+	local town = workspace:FindFirstChild("Town")
+	local lotsFolder = town and town:FindFirstChild("Lots")
+	if lotsFolder then
+		doors = HomeDoors.fromModels(lotsFolder, function(id: string): (number?, number?)
+			local lot = data:lot(id)
+			if lot then
+				return lot.x, lot.z
+			end
+			return nil, nil
+		end)
+	end
+	local world = TownAI.build({
+		data = data,
+		seed = opts.seed,
+		humans = opts.humans,
+		squirrels = opts.squirrels,
+		doors = doors,
+	})
+	-- the townsfolk's day on the game clock (Boot/DayClock publishes it before the actors start; rebuilt whenever it
+	-- is published again)
+	local clock: any = nil
+	local clockStale = true
+	local function gameTime(): (number, number)
+		if clockStale then
+			clockStale = false
+			local ok, c = pcall(Clock.fromEngine)
+			clock = if ok then c else nil
+		end
+		local c = clock
+		if c == nil then
+			return 9, 12
+		end
+		local g = c:game()
+		return g.day, g.hour
+	end
+	local clockConns: { RBXScriptConnection } = {}
+	for _, name in { "ClockEpoch", "ClockBase", "ClockRate", "ClockRealSecondsPerDay" } do
+		table.insert(
+			clockConns,
+			ReplicatedStorage:GetAttributeChangedSignal(name):Connect(function()
+				clockStale = true
+			end)
+		)
+	end
+	TownAI.setClock(world, gameTime)
+	-- who is in (HouseLights.RESIDENTS): the game day and fraction they came in, or AWAY
+	local residents = ReplicatedStorage:FindFirstChild(HouseLights.RESIDENTS) or Instance.new("Folder")
+	residents.Name = HouseLights.RESIDENTS
+	residents.Parent = ReplicatedStorage
+	local wasHome: { [number]: boolean } = {}
 
 	local net = ReplicatedStorage:FindFirstChild(PossessionState.NET.folder) or Instance.new("Folder")
 	net.Name = PossessionState.NET.folder
@@ -232,7 +294,15 @@ function ActorsRuntime.start(opts: Opts): Runtime
 		local townId = a.id
 		local brain = {
 			suspend = function(): { [string]: any }
+				local wasIn = world.actorsById[townId].home == true
 				local snap = TownAI.suspend(world, townId)
+				if wasIn then
+					-- (out of their front door for the player: the body to the step now, where Possession reads it)
+					local out = world.actorsById[townId]
+					model:PivotTo(
+						Units.yawCFrame(out.yaw, Vector3.new(out.x, out.y - out.hip + offsets[townId], out.z))
+					)
+				end
 				return { vx = snap.vx, vy = 0, vz = snap.vz, mode = snap.mode, brain = snap.brain }
 			end,
 			resume = function(x: number, y: number, z: number)
@@ -417,6 +487,23 @@ function ActorsRuntime.start(opts: Opts): Runtime
 	local parts: { BasePart } = {}
 	local cfs: { CFrame } = {}
 	local lastAttr = 0
+	local parked: { [number]: boolean } = {} -- bodies at home, moved under their house already
+	-- who is in, for the houses' lights: written when it changes (the first time, those at home have been in a while)
+	local function publishHome(a: any, home: boolean)
+		local lot = a.homeLot
+		if lot == nil or wasHome[a.id] == home then
+			return
+		end
+		local first = wasHome[a.id] == nil
+		wasHome[a.id] = home
+		local value = HouseLights.AWAY
+		if home then
+			local c = clock
+			local g = if c then c:game() else nil
+			value = if g then g.day + g.dayFrac - (if first then 1 else 0) else 0
+		end
+		residents:SetAttribute(lot, value)
+	end
 	local function step(dt: number)
 		TownAI.stepFrame(world, math.min(dt, 0.1))
 		table.clear(parts)
@@ -428,7 +515,20 @@ function ActorsRuntime.start(opts: Opts): Runtime
 		end
 		for _, a in world.actors do
 			local actor = byTownId[a.id]
+			if a.homeLot then
+				publishHome(a, actor.mode == "ai" and a.home == true)
+			end
+			if actor.mode == "ai" and a.home and parked[a.id] then
+				continue -- (at home under the house: nothing to move or tell)
+			end
+			parked[a.id] = nil
 			if actor.mode == "ai" then
+				if a.home then
+					parked[a.id] = true
+					local body = actor.body :: Model
+					body:SetAttribute(PossessionState.ATTR.Speed, 0)
+					body:SetAttribute(PossessionState.ATTR.MoveState, "idle")
+				end
 				table.insert(parts, roots[a.id])
 				-- `lift` sinks a hidden patient out of sight (Infection/InfectionService.SINK); `roll` lays a squirrel a
 				-- car knocked flat on its side (Wildlife/RoadSquirrels)
@@ -577,6 +677,9 @@ function ActorsRuntime.start(opts: Opts): Runtime
 		step = step,
 		stop = function()
 			for _, c in conns do
+				c:Disconnect()
+			end
+			for _, c in clockConns do
 				c:Disconnect()
 			end
 		end,
