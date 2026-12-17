@@ -166,7 +166,7 @@ All from Roblox's own pinball set (Audio/Roblox_Pinball_...):
 | `whack_a_mole.over` | TIME | Roblox UI Tonal Stinger (15675043410) |
 
 ### Sewers (`src/client/World/SewerAmbience.luau` `CUES` and `VOLUME`; the server's hiss in `src/server/World/SewerService.luau`)
-The storm drains (BRIEF_ADDENDUM D8). Mild: water, echoes and drips. While the squirrel is inside, the client sets `SoundService.AmbientReverb` to `SewerPipe`, so the sounds themselves are dry; the per-stride and per-stud cues play quietly.
+The storm drains (BRIEF_ADDENDUM D8, grown into drain 4's network in D50). Mild: water, echoes and drips; the running water's two loops are kept very low (D50: about -12.5 dB under their first volumes), the drips as they were. While the squirrel is inside, the client sets `SoundService.AmbientReverb` to `SewerPipe`, so the sounds themselves are dry; the per-stride and per-stud cues play quietly.
 
 | Cue | When it fires | Volume | Sound (id) |
 |---|---|---|---|
@@ -175,8 +175,8 @@ The storm drains (BRIEF_ADDENDUM D8). Mild: water, echoes and drips. While the s
 | `sewer.rung` | every stud climbed or descended in a shaft | 0.2 | Metal Rungs 1: a ladder climb (9116801858) |
 | `sewer.footEcho` | every 2.75 studs run along a passage | 0.25 | Spider Footsteps 4: soft fast taps, a small patter (9119455498) |
 | `sewer.drip` | at random every 2 to 6 s inside | 0.5 | Water Drip: a distant single drop, reverberant (9126176614) |
-| `sewer.trickle` | a loop in a brick drain (P1, P3) | 0.35 | River Water 1: an aqueduct inside a tunnel (9118187543) |
-| `sewer.riverHum` | a loop in the dry culvert under the river (P2) | 0.5 | Storm Drain Presence 1: a 3' pipe, slowed, wind-like (9119643864) |
+| `sewer.trickle` | a loop in a brick drain (P1, P3, drain 4's drains); cut hard in D50 (was 0.35) | 0.08 | River Water 1: an aqueduct inside a tunnel (9118187543) |
+| `sewer.riverHum` | a loop in a dry culvert (P2 under the river, drain 4's trunk); cut hard in D50 (was 0.5) | 0.12 | Storm Drain Presence 1: a 3' pipe, slowed, wind-like (9119643864) |
 | `sewer.streetMurmur` | a loop within 8 studs of a mouth | 0.25 | City Ambience 1: traffic, an occasional car over a metal plate (9112758242) |
 | `sewer.hiss` | still underground until the idle warning (the small alligator, never seen) | 0.7 | Snake Hiss 1: airy hisses (9119302862) |
 | `sewer.carOverhead` | a town car this client draws (the traffic ghosts) comes over the pipe the squirrel is in: within 5 studs of the pipe's line and 30 of the squirrel, as it arrives (not while one stands there); at most once in 5 s a pipe. The cars cross drain 1 (the north-south main road, the ice cream van's loop) and drain 3 (the boulevard, the patrol beat); nothing drives over the culvert | 0.6 | Metal Plate Impact, Manhole Hit (9116750726) |

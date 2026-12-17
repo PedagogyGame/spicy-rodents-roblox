@@ -4,11 +4,15 @@
 --   legs    the straight stretches between bends and changes of grade (each drawn in its own frame)
 --   ends    at a shaft, a "box" run from the end wall to the far side of the shaft's hole: a brick chamber with a
 --           flat roof the shaft opens through (the owner's modules have no hole in their vault for a shaft)
+--   rooms   at each right-angle bend (SewerLayout.bends) the square room round the axis' corner, `half` (the
+--           section's outer half) either way along the passage: drawn whole by Pipe (Section.room)
 --   slots   where the owner's 12-stud module goes (data/art/sewer_modules.json): on a 12-stud grid from the start
---           end wall, so each slot's centre is a lamp anchor and his fixture is where the lamp is; P1's arms are
---           laid from the chamber's port back instead, so two modules fit each arm and meet the junction exactly
+--           end wall (or a network chamber's port), so each slot's centre is a lamp anchor and his fixture is where
+--           the lamp is; P1's arms are laid from the chamber's port back instead, so two modules fit each arm and
+--           meet the junction exactly. No slot reaches into a room or a shaft's box.
 --   runs    everything between, in order: "box" (an end), "lining" (under a slot: the parts drawing of the module,
---           hidden once his art is in) and "filler" (an arched stretch no whole module fits: parts, always shown)
+--           hidden once his art is in), "filler" (an arched stretch no whole module fits: parts, always shown) and
+--           "room" (a bend's room: Pipe draws it, not the runs)
 -- Positions along a passage are plan studs from its first point (s). Pure (no Instances).
 -- Interface: plan(layout, pipe, passage, opts?) -> Plan; Plan.at(plan, s) -> (point, along) (along: the unit 3D
 --   direction of the leg there); Plan.slotFrame(plan, slot) -> { origin, along, flip }
@@ -19,6 +23,7 @@ local Plan = {}
 
 Plan.MODULE = 12 -- studs: the owner's passage modules (01, 03) are 12 m long at one stud a metre
 Plan.FOLD = 4.0 -- studs: a filler shorter than this beside a shaft chamber is folded into the chamber
+Plan.SAG = 0.06 -- studs: the most a module laid across a change of grade may stand off the walkway there
 
 export type Vec3 = { x: number, y: number, z: number }
 export type Leg = { s0: number, s1: number, a: Vec3, b: Vec3 }
@@ -26,12 +31,14 @@ export type Leg = { s0: number, s1: number, a: Vec3, b: Vec3 }
 export type Run = { kind: string, s0: number, s1: number, leg: number, endWall: string?, header: string? }
 export type Slot = { s0: number, s1: number, index: number, variant: string }
 export type End = { mouth: SewerLayout.Mouth, s0: number, s1: number, atStart: boolean }
+export type Room = { s: number, s0: number, s1: number, bend: SewerLayout.Bend }
 export type Plan = {
 	pipe: SewerLayout.Pipe,
 	passage: SewerLayout.Passage,
 	length: number,
 	legs: { Leg },
 	ends: { End },
+	rooms: { Room },
 	slots: { Slot },
 	runs: { Run },
 }
@@ -120,6 +127,7 @@ function Plan.plan(layout: SewerLayout.Layout, pipe: SewerLayout.Pipe, passage: 
 		length = legs[#legs].s1,
 		legs = legs,
 		ends = {},
+		rooms = {},
 		slots = {},
 		runs = {},
 	}
@@ -129,10 +137,10 @@ function Plan.plan(layout: SewerLayout.Layout, pipe: SewerLayout.Pipe, passage: 
 	for _, m in layout.mouthsOf(pipe.id) do
 		local dStart = math.sqrt((m.shaft.cx - first.x) ^ 2 + (m.shaft.cz - first.z) ^ 2)
 		local dEnd = math.sqrt((m.shaft.cx - last.x) ^ 2 + (m.shaft.cz - last.z) ^ 2)
-		if dStart < 8 and m.route == passage.route then
+		if dStart < 8 and m.route == passage.route and passage.from == "mouth" then
 			local _, hi = holeSpan(p, m, false)
 			table.insert(p.ends, { mouth = m, s0 = 0, s1 = hi, atStart = true })
-		elseif dEnd < 8 and m.route == passage.route and pipe.chamber == nil then
+		elseif dEnd < 8 and m.route == passage.route and passage.to == "mouth" then
 			local lo = holeSpan(p, m, true)
 			table.insert(p.ends, { mouth = m, s0 = lo, s1 = L, atStart = false })
 		end
@@ -149,19 +157,51 @@ function Plan.plan(layout: SewerLayout.Layout, pipe: SewerLayout.Pipe, passage: 
 			free1 = e.s0
 		end
 	end
+	-- the bends' rooms (the corner on a leg's end: its s is that leg's s1)
+	local half = (layout.data.sections :: any)[passage.section].outerHalf
+	for _, b in SewerLayout.bends(passage) do
+		local s = 0
+		for i = 1, b.index - 1 do
+			s += plan2(passage.points[i], passage.points[i + 1])
+		end
+		table.insert(p.rooms, { s = s, s0 = s - half, s1 = s + half, bend = b })
+	end
+	local function clear(a: number, b: number): boolean
+		if a < free0 - 1e-6 or b > free1 + 1e-6 then
+			return false
+		end
+		for _, r in p.rooms do
+			if a < r.s1 - 1e-6 and b > r.s0 + 1e-6 then
+				return false
+			end
+		end
+		-- across a change of grade the module lies on its chord: no further than Plan.SAG off the walkway
+		local ya, yb = Plan.at(p, a).y, Plan.at(p, b).y
+		for _, leg in p.legs do
+			if leg.s0 > a + 1e-6 and leg.s0 < b - 1e-6 then
+				local chord = ya + (yb - ya) * (leg.s0 - a) / (b - a)
+				if math.abs(chord - leg.a.y) > Plan.SAG then
+					return false
+				end
+			end
+		end
+		return true
+	end
 	-- the slots
 	local M = Plan.MODULE
 	local starts: { number } = {}
-	if pipe.chamber ~= nil then
+	if passage.from == "mouth" and passage.to == "junction" then
 		local s = L - M
 		while s >= free0 - 1e-6 do
-			table.insert(starts, 1, s)
+			if clear(s, s + M) then
+				table.insert(starts, 1, s)
+			end
 			s -= M
 		end
 	else
-		local s = M
+		local s = 0
 		while s + M <= free1 + 1e-6 do
-			if s >= free0 - 1e-6 then
+			if clear(s, s + M) then
 				table.insert(starts, s)
 			end
 			s += M
@@ -203,10 +243,26 @@ function Plan.plan(layout: SewerLayout.Layout, pipe: SewerLayout.Pipe, passage: 
 		end
 		cursor = to
 	end
-	if #p.slots > 0 then
-		filler(p.slots[1].s0)
-		add("lining", p.slots[1].s0, p.slots[#p.slots].s1)
-		cursor = p.slots[#p.slots].s1
+	-- the rooms and the runs of slots between them, in order
+	local marks: { { kind: string, s0: number, s1: number } } = {}
+	for _, r in p.rooms do
+		table.insert(marks, { kind = "room", s0 = r.s0, s1 = r.s1 })
+	end
+	for _, sl in p.slots do
+		local last = marks[#marks]
+		if last and last.kind == "lining" and math.abs(last.s1 - sl.s0) < 1e-6 then
+			last.s1 = sl.s1
+		else
+			table.insert(marks, { kind = "lining", s0 = sl.s0, s1 = sl.s1 })
+		end
+	end
+	table.sort(marks, function(a, b)
+		return a.s0 < b.s0
+	end)
+	for _, mk in marks do
+		filler(mk.s0)
+		add(mk.kind, mk.s0, mk.s1)
+		cursor = mk.s1
 	end
 	if endEnd then
 		filler(endEnd.s0)

@@ -28,10 +28,10 @@ return function(t)
 	local reg = data:routes()
 	local doc = serde.decode("json", fs.readFile("data/sewers.json"))
 
-	t.test("compiled: three pipes, eight street mouths, six routes on the enclosed-run contract", function()
+	t.test("compiled: four pipes, fourteen street mouths, sixteen routes on the enclosed-run contract", function()
 		t.truthy(layout ~= nil, "generated/Sewers.luau is compiled and Shared/Data has it")
-		t.eq(#layout.pipes, 3)
-		t.eq(#layout.mouths, 8)
+		t.eq(#layout.pipes, 4)
+		t.eq(#layout.mouths, 14)
 		local ids = {}
 		for _, r in layout.routes do
 			table.insert(ids, r.id)
@@ -46,7 +46,10 @@ return function(t)
 			t.eq(#Enclosure.validate(r.enclosure, r.kind), 0)
 		end
 		table.sort(ids)
-		t.deepEq(ids, { 9301, 9302, 9303, 9304, 9311, 9321 })
+		t.deepEq(
+			ids,
+			{ 9301, 9302, 9303, 9304, 9311, 9321, 9331, 9332, 9333, 9334, 9335, 9336, 9337, 9338, 9339, 9340 }
+		)
 		t.eq(layout.spaceOf(9311), "sewer.culvert")
 		t.eq(layout.spaceOf(9002), nil, "the ball return is not a sewer")
 		-- built the same twice (the compiler is idempotent; tools/compile check holds generated/ to it)
@@ -167,8 +170,8 @@ return function(t)
 		end
 		-- the outer shell plus the margin, along every passage (its corners and its mid-line, above and below)
 		for _, p in layout.pipes do
-			local s = layout.data.sections[p.section]
 			for _, pass in p.passages do
+				local s = layout.data.sections[pass.section]
 				for i = 1, #pass.points - 1 do
 					local a, b = pass.points[i], pass.points[i + 1]
 					local len = math.sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2)
@@ -384,10 +387,10 @@ return function(t)
 					t.eq(space, a.space, `{a.kind} at ({a.x}, {a.y}, {a.z}) inside its pipe`)
 				end
 			end
-			t.eq(kinds.sign, 8, "one stencil at each shaft foot")
+			t.eq(kinds.sign, #layout.mouths, "one stencil at each shaft foot")
 			t.eq(kinds.lightGrate, 2, "P1's lid over the chamber, P3's grate in the boulevard")
 			t.eq(kinds.fashionStand, 1)
-			t.truthy((kinds.lamp or 0) >= 40, tostring(kinds.lamp))
+			t.truthy((kinds.lamp or 0) >= 200, tostring(kinds.lamp))
 			for _, a in layout.anchors do
 				if a.kind == "lightGrate" then
 					t.eq(layout.contains(a.x, a.y + 2, a.z), a.space, "a light grate's beam falls into its pipe")

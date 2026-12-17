@@ -29,7 +29,10 @@ local Pipe = require("../../tools/bake/sewers/Pipe")
 
 type State = SquirrelMotor.State
 
-local BUDGET = 700 -- parts (the survey's budget, the eight carve columns and the art slots' lining included)
+-- parts, the carve columns and the art slots' lining included: the survey's 700 for P1-P3 and, for P4's network
+-- (BRIEF_ADDENDUM D50: about 2,500 studs of passage, three chambers, two bend rooms a side, six lawn grates), 1,600
+-- more. Its own bake streamed apart (Workspace.Sewers, each pipe Atomic): none of it counts against the town's 27,000.
+local BUDGET = 2300
 
 local function isGrate(p: BakedWorld.Part): boolean
 	return string.find(p.path, ".Grate.", 1, true) ~= nil
@@ -297,7 +300,7 @@ return function(t)
 				end
 			end
 			print(
-				`      the art window: at most {worst.slots} modules, {worst.tris} triangles, {worst.meshes} meshes at once (whole pipes: crossroads {whole["sewer.crossroads"]}, culvert {whole["sewer.culvert"]}, Bowl Lane {whole["sewer.bowllane"]} triangles)`
+				`      the art window: at most {worst.slots} modules, {worst.tris} triangles, {worst.meshes} meshes at once (whole pipes: crossroads {whole["sewer.crossroads"]}, culvert {whole["sewer.culvert"]}, Bowl Lane {whole["sewer.bowllane"]}, old town {whole["sewer.oldtown"]} triangles)`
 			)
 		end
 	)
@@ -376,6 +379,13 @@ return function(t)
 			{ "P2.E", "P2.W" },
 			{ "P3.S", "P3.N" },
 			{ "P3.N", "P3.S" },
+			-- P4: straight on through each chamber, drain to drain
+			{ "P4.PARK", "P4.STREAM" },
+			{ "P4.STREAM", "P4.PARK" },
+			{ "P4.PLAY", "P4.LAWN" },
+			{ "P4.LAWN", "P4.PLAY" },
+			{ "P4.GARDEN", "P4.CORNER" },
+			{ "P4.CORNER", "P4.GARDEN" },
 		}
 		for _, run in runs do
 			local a, b = layout.mouth(run[1]) :: SewerLayout.Mouth, layout.mouth(run[2]) :: SewerLayout.Mouth

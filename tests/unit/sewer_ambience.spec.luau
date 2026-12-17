@@ -6,7 +6,9 @@
 --   never goes down (a hatch mouth, Enclosure rule 1); a body's width off it, nothing; near one, how to get in; never
 --   a compass word (the game's map has east at -x)
 --   drain 1's crossing: A / D announced running at it along the arm (the motor keeps a pick made anywhere on it), the
---   arm picked named; which arm was taken
+--   arm picked named; which arm was taken; drain 4's chambers the same, each arm named by where it leads; its dead
+--   ends: "S turns back"
+--   the running water quiet (D50: the loops a quarter of their first volume or less, the drips as they were)
 --   "W: climb out" shows in the top of a shaft on the way out of every run, never on the way down or in a passage
 --   the controller's refusals inside a drain (Space, Q, a click, E: the motor's hints) read as a drain's
 --   the place names, the cue points inside their pipes, every cue named in docs/AUDIO_BUDGET.md with its library sound
@@ -38,6 +40,8 @@ local RUNS = {
 	{ "P2.E", "P2.W" },
 	{ "P3.S", "P3.N" },
 	{ "P3.N", "P3.S" },
+	{ "P4.PARK", "P4.STREAM" },
+	{ "P4.CORNER", "P4.GARDEN" },
 }
 
 return function(t)
@@ -165,8 +169,8 @@ return function(t)
 				off += 1
 			end
 		end
-		t.eq(n, 8 * 49)
-		t.eq(off, 8 * 6)
+		t.eq(n, #layout.mouths * 49)
+		t.eq(off, #layout.mouths * 6)
 	end)
 
 	t.test("a person, the fox or a deer is never told to go down a drain", function()
@@ -371,6 +375,177 @@ return function(t)
 			-- crossing), all of it
 			t.truthy(aheadSeen >= 150 and pickedSeen == aheadSeen, `{r.id}: announced along the arm ({aheadSeen})`)
 		end
+	end)
+
+	t.test(
+		"the running water is quiet (D50): the loops a quarter or less of their first volume, the drips as they were",
+		function()
+			local V = SewerAmbience.VOLUME
+			-- the owner (BRIEF_ADDENDUM D50): "sewer water much quieter", about -12 dB: a quarter of the volume or less
+			t.eq(V["sewer.trickle"], 0.08)
+			t.eq(V["sewer.riverHum"], 0.12)
+			for cue, first in { ["sewer.trickle"] = 0.35, ["sewer.riverHum"] = 0.5 } do
+				local db = 20 * math.log10(V[cue] / first)
+				t.truthy(V[cue] <= first / 4 and db <= -12, `{cue}: {V[cue]} ({string.format("%.1f", db)} dB)`)
+				-- under every other sound down there
+				for other, v in V do
+					if other ~= "sewer.trickle" and other ~= "sewer.riverHum" then
+						t.truthy(V[cue] < v, `{cue} under {other}`)
+					end
+				end
+			end
+			-- the drips stay occasional and quiet: as they were (one every 2 to 6 s, at 0.5)
+			t.eq(V["sewer.drip"], 0.5)
+			t.eq(SewerAmbience.C.drip[1], 2)
+			t.eq(SewerAmbience.C.drip[2], 6)
+			-- the street heard from below is not running water: as it was
+			t.eq(V["sewer.streetMurmur"], 0.25)
+			-- the place's echo stays (the reverb set while inside)
+			local src = fs.readFile("src/client/World/SewerAmbience.luau")
+			t.truthy(string.find(src, "SoundService.AmbientReverb = Enum.ReverbType.SewerPipe", 1, true) ~= nil)
+			-- and the audio budget says so
+			local doc = fs.readFile("docs/AUDIO_BUDGET.md")
+			t.truthy(string.find(doc, "| 0.08 |", 1, true) ~= nil and string.find(doc, "| 0.12 |", 1, true) ~= nil)
+		end
+	)
+
+	t.test("drain 4: the water loop of the passage the body is in (a drain trickles, a culvert hums)", function()
+		local p4 = layout.pipe("P4") :: SewerLayout.Pipe
+		local seen: { [string]: boolean } = {}
+		for _, pass in p4.passages do
+			local pts = pass.points
+			local i = math.max(1, math.floor(#pts / 2))
+			local a, b = pts[i], pts[i + 1]
+			local x, z = (a.x + b.x) / 2, (a.z + b.z) / 2
+			local want = if pass.section == "dry" then "sewer.riverHum" else "sewer.trickle"
+			t.eq(SewerAmbience.loopFor(layout, "sewer.oldtown", x, z), want, `route {pass.route} ({pass.section})`)
+			seen[pass.section] = true
+		end
+		t.truthy(seen.dry and seen.brick, "drain 4 mixes brick drains and concrete culverts")
+		local per: { [string]: number } = {}
+		for _, c in SewerAmbience.cuePoints(layout) do
+			if c.space == "sewer.oldtown" then
+				per[c.cue] = (per[c.cue] or 0) + 1
+			end
+		end
+		t.truthy((per["sewer.trickle"] or 0) >= 50 and (per["sewer.riverHum"] or 0) >= 50, "both loops along it")
+		t.eq(per["sewer.streetMurmur"], 6, "a murmur at each of its six grates")
+	end)
+
+	t.test("drain 4's chambers: A / D announced running at each, the arm picked named by where it leads", function()
+		local reg = w.registry
+		-- where each chamber's arms lead
+		local ways: { [string]: { [string]: boolean } } = {}
+		for _, ch in layout.chambers do
+			if not ch.network then
+				continue
+			end
+			ways[ch.id] = {}
+			for _, port in ch.ports do
+				local way = SewerAmbience.wayOf(layout, ch, port.route)
+				ways[ch.id][way] = true
+				local m: Mouth? = nil
+				for _, q in layout.mouths do
+					if q.route == port.route then
+						m = q
+					end
+				end
+				if m then
+					t.eq(way, `out at the {m.name}`)
+				else
+					t.truthy(string.sub(way, 1, 6) == "on to " or way == "to a dead end", way)
+				end
+			end
+		end
+		t.truthy(ways["P4.J1"]["to a dead end"] and ways["P4.J1"]["on to the old town chamber"], "J1's arms")
+		t.truthy(ways["P4.J2"]["on to the treehouse chamber"] and ways["P4.J2"]["on to the gardens chamber"], "J2's")
+		t.truthy(ways["P4.J3"]["to a dead end"] and ways["P4.J3"]["on to the old town chamber"], "J3's arms")
+		-- along every run into a chamber: announced within C.crossingHint of it, and a pick named for where it leads
+		for _, r in layout.routes do
+			if layout.spaceOf(r.id) ~= "sewer.oldtown" then
+				continue
+			end
+			local route = reg:get(r.id) :: any
+			local spec = route.enclosure :: Enclosure.Spec
+			local seen = 0
+			for i = 0, 400 do
+				local tt = i / 400
+				local q = reg:pointAt(route, tt)
+				for _, dir in { 1, -1 } do
+					local q2 = reg:pointAt(route, math.clamp(tt + dir * 0.0025, 0, 1))
+					local view: SewerAmbience.View = {
+						x = q.x,
+						y = q.y,
+						z = q.z,
+						vy = 0,
+						canGo = true,
+						space = layout.contains(q.x, q.y, q.z),
+						mx = q2.x - q.x,
+						mz = q2.z - q.z,
+					}
+					local text = SewerAmbience.prompt(layout, view)
+					if text and string.find(text, "chamber ahead: A or D", 1, true) then
+						seen += 1
+						-- the chamber it names is the one it runs at
+						local best, bd = nil, math.huge
+						for _, ch in layout.chambers do
+							local d = (ch.crossing.x - q.x) ^ 2 + (ch.crossing.z - q.z) ^ 2
+							if ch.space == "sewer.oldtown" and d < bd then
+								best, bd = ch, d
+							end
+						end
+						t.truthy(math.sqrt(bd) <= SewerAmbience.C.crossingHint, `{r.id} t {tt}`)
+						t.truthy(string.find(string.lower(text), (best :: any).name, 1, true) ~= nil, text)
+						-- the forks ahead (the motor's pick): named for where they lead
+						for _, f in spec.forks do
+							local ahead = if dir > 0 then f.t == 1 else f.t == 0
+							if ahead then
+								local picked: SewerAmbience.View = table.clone(view)
+								picked.picked = f.route
+								t.eq(
+									SewerAmbience.prompt(layout, picked),
+									string.format(P.chamberPicked, SewerAmbience.wayOf(layout, best :: any, f.route)),
+									`{r.id} t {tt}: the pick named`
+								)
+							end
+						end
+					end
+				end
+			end
+			t.truthy(seen >= 20, `route {r.id}: its chambers announced ({seen})`)
+		end
+	end)
+
+	t.test("drain 4's dead ends: 'S turns back' running at the wall, nothing running away", function()
+		local n = 0
+		for _, pass in (layout.pipe("P4") :: SewerLayout.Pipe).passages do
+			if pass.to ~= "end" then
+				continue
+			end
+			n += 1
+			local a, b = pass.points[#pass.points - 1], pass.points[#pass.points]
+			local len = math.sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2)
+			local ux, uz = (b.x - a.x) / len, (b.z - a.z) / len
+			for _, back in { 3, 6 } do
+				local x, z = b.x - ux * back, b.z - uz * back
+				local view: SewerAmbience.View = {
+					x = x,
+					y = b.y,
+					z = z,
+					vy = 0,
+					canGo = true,
+					space = layout.contains(x, b.y + 0.1, z),
+					mx = ux,
+					mz = uz,
+				}
+				t.eq(view.space, "sewer.oldtown")
+				t.eq(SewerAmbience.prompt(layout, view), P.deadEnd, `route {pass.route}, {back} studs from the wall`)
+				local away: SewerAmbience.View = table.clone(view)
+				away.mx, away.mz = -ux, -uz
+				t.truthy(SewerAmbience.prompt(layout, away) ~= P.deadEnd, "running away from it")
+			end
+		end
+		t.eq(n, 2, "two dead-end stubs")
 	end)
 
 	t.test("just come up out of a drain: nothing said about going back down for C.promptHold", function()

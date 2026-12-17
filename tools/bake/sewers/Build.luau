@@ -8,7 +8,7 @@
 --                             street), as invisible parts, the alley's convention: tests/lib/BakedWorld lowers the
 --                             terrain inside them. The boot carve itself (lane S2) reads SewerLayout.carveBoxes(),
 --                             which also holds the buried boxes round the passages and the chamber.
---     P1, P2, P3 (Model)      Pipe.build
+--     P1, P2, P3, P4 (Model)  Pipe.build (P4: the old town network, BRIEF_ADDENDUM D50)
 -- Interface: build(roblox, layout, art?) -> (Folder, Report)
 
 local Kit = require("./Kit")

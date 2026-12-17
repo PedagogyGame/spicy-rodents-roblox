@@ -2,6 +2,8 @@
 -- tools/bake/sewers/Pipe: one storm drain (Shared/World/SewerLayout Pipe) as a Model under Workspace.Sewers,
 -- streamed whole (ModelStreamingMode Atomic: a pipe never arrives half drawn while a squirrel is in it):
 --   Shell     what always stands: the shaft chambers (Section.box), fillers no whole module fits (Section.arched),
+--             the bend rooms (Section.room), a dead end's wall (Section.cap), a network's chambers and their arms'
+--             stubs (Chamber.build in parts: no module of the owner's carries a culvert through a junction),
 --             the backing round everything, the shafts, their roofs and ladders, the bulkheads of lamps no module
 --             carries, the "Lamps" part (Lamps.build: an Attachment and a disabled light per lamp anchor), the
 --             holders of the chamber's and the light grate's SpotLights, the "Cues" part (Cues.build)
@@ -52,6 +54,7 @@ type Ctx = {
 	cue: (name: string, x: number, y: number, z: number) -> (),
 	tops: { [string]: number },
 	slots: number, -- passage modules numbered so far (Slot01 ...)
+	stub: number, -- how far a network arm's stub reaches into its chamber (0: no network chambers)
 }
 
 -- What the client's art window (Client/World/SewerArt) needs of a module, from the manifest (data/art/sewer_modules.json):
@@ -126,16 +129,24 @@ local function shell(ctx: Ctx, plan: Plan.Plan, lane: number, into: number)
 		elseif run.kind == "lining" then
 			local extra = if math.abs(run.s1 - plan.length) < 1e-6 then into else 0
 			Section.arched(kit, ctx.lining, frame, 0, len + extra, section, lane)
-		else
+		elseif run.kind == "filler" then
 			Section.arched(kit, ctx.shell, frame, 0, len, section, lane, true)
 		end
 	end
-	-- the backing, one casing per leg (a roof over all but the shaft chambers, which have their own)
+	-- the backing, one casing per leg but for its bend rooms' stretches (a roof over all but the shaft chambers and
+	-- the rooms, which have their own)
 	for li, leg in plan.legs do
 		local frame = kit:frame(leg.a, { x = leg.b.x - leg.a.x, y = leg.b.y - leg.a.y, z = leg.b.z - leg.a.z })
 		local k = (v3(kit, leg.b) - v3(kit, leg.a)).Magnitude / (leg.s1 - leg.s0)
 		local extra = if li == #plan.legs then into else 0
-		Section.backing(kit, ctx.shell, frame, 0, (leg.s1 - leg.s0) * k + extra, section, false)
+		local b0: number? = nil
+		local function backTo(sEnd: number)
+			if b0 then
+				local e = if math.abs(sEnd - plan.length) < 1e-6 then extra else 0
+				Section.backing(kit, ctx.shell, frame, (b0 - leg.s0) * k, (sEnd - leg.s0) * k + e, section, false)
+				b0 = nil
+			end
+		end
 		local r0: number? = nil
 		local function roofTo(sEnd: number)
 			if r0 then
@@ -146,14 +157,47 @@ local function shell(ctx: Ctx, plan: Plan.Plan, lane: number, into: number)
 		end
 		for _, run in plan.runs do
 			if run.leg == li then
-				if run.kind == "box" then
+				if run.kind == "room" then
+					backTo(run.s0)
+				elseif b0 == nil then
+					b0 = run.s0
+				end
+				if run.kind == "box" or run.kind == "room" then
 					roofTo(run.s0)
 				elseif r0 == nil then
 					r0 = run.s0
 				end
 			end
 		end
+		backTo(leg.s1)
 		roofTo(leg.s1)
+	end
+	-- the bends' rooms
+	for _, room in plan.rooms do
+		local b = room.bend
+		local frame = kit:frame({ x = b.x, y = b.y, z = b.z }, { x = b.ux, y = 0, z = b.uz })
+		-- the way out to the frame's left (+X = up x along: (uz, -ux)) or right
+		local out = if b.vx * b.uz - b.vz * b.ux > 0 then 1 else -1
+		Section.room(kit, ctx.shell, frame, out, section)
+	end
+	-- the network's chambers: each arm's stub into the module (the passage section on to its middle square) is
+	-- drawn here, in the shell (no module of his covers it: the chamber is parts); a dead end's bricked-up wall
+	local pass = plan.passage
+	local pts = pass.points
+	local function stub(at: Plan.Vec3, from: Plan.Vec3, n: number)
+		local f = kit:frame(at, { x = at.x - from.x, y = 0, z = at.z - from.z })
+		Section.arched(kit, ctx.shell, f, 0, n, section, -lane)
+		Section.backing(kit, ctx.shell, f, 0, n, section, true)
+	end
+	if pass.from == "junction" and ctx.stub > 0 then
+		stub(pts[1], pts[2], ctx.stub)
+	end
+	if pass.to == "junction" and ctx.stub > 0 then
+		stub(pts[#pts], pts[#pts - 1], ctx.stub)
+	end
+	if pass.to == "end" then
+		local a, b = pts[#pts - 1], pts[#pts]
+		Section.cap(kit, ctx.shell, kit:frame(b, { x = b.x - a.x, y = b.y - a.y, z = b.z - a.z }), section)
 	end
 end
 
@@ -192,7 +236,12 @@ local function dress(ctx: Ctx, plan: Plan.Plan, lane: number)
 	end
 	local farX = if lane == 0 then -2.35 else -lane * 2.1
 	Dressing.leaves(kit, ctx.dressing, at(L * 0.4), 0, farX, 2)
-	local towards = if pipe.chamber ~= nil then "CROSSROADS" elseif pipe.id == "P2" then "EAST QUAY" else "MAIN ST"
+	local pass = plan.passage
+	local towards = if pass.from == "junction"
+		then (if pass.to == "mouth" then "WAY OUT" elseif pass.to == "end" then "NO WAY" else "CHAMBER")
+		elseif pipe.chamber ~= nil then "CROSSROADS"
+		elseif pipe.id == "P2" then "EAST QUAY"
+		else "MAIN ST"
 	Dressing.chalk(kit, ctx.dressing, at(L * 0.5), 0, section, lane, towards, 1)
 	if section.water ~= nil then
 		Dressing.boat(kit, ctx.dressing, at(L * 0.66), 0, section)
@@ -296,7 +345,8 @@ end
 
 -- the sound cue points along the pipe (the mouths', ladders' and outlets' are gathered where those are built)
 local function soundPoints(ctx: Ctx, plans: { Plan.Plan })
-	local section, pipe, layout = ctx.section, ctx.pipe, ctx.layout
+	local pipe, layout = ctx.pipe, ctx.layout
+	local section = layout.data.sections[plans[1].passage.section]
 	local high = section.spring + section.innerHalf - 0.4
 	for _, plan in plans do
 		local s = Cues.DRIP_EVERY / 2
@@ -328,7 +378,7 @@ local function soundPoints(ctx: Ctx, plans: { Plan.Plan })
 		ctx.cue("sewer.riverHum", q.x, q.y + high, q.z)
 	end
 	for _, ch in layout.chambers do
-		if ch.id == pipe.chamber then
+		if table.find(pipe.chambers, ch.id) then
 			ctx.cue("sewer.carOverhead", ch.x, ch.y + high, ch.z)
 		end
 	end
@@ -392,6 +442,7 @@ function Pipe.build(
 		end,
 		tops = {},
 		slots = 0,
+		stub = 0,
 	}
 	artFolder = kit:folder(model, "Art")
 	local mouths = kit:model(model, "Mouths")
@@ -405,16 +456,23 @@ function Pipe.build(
 		ctx.cue("sewer.streetMurmur", m.x, m.y + 1.5, m.z)
 	end
 
-	-- the passages, their art slots, the shafts at their ends, their dressing
-	local chamber: any = nil
+	-- the passages, their art slots, the shafts at their ends, their dressing (each in its own section: a network
+	-- mixes brick drains and concrete culverts)
+	local chambers: { any } = {}
 	for _, ch in layout.chambers do
-		if ch.id == pipe.chamber then
-			chamber = ch
+		if table.find(pipe.chambers, ch.id) then
+			table.insert(chambers, ch)
 		end
 	end
-	local into = if chamber then chamber.half - section.innerHalf else 0
+	-- P1's chamber is his module: its arms' lining runs on into it; a network's chambers are parts, their arms' stubs
+	-- drawn in the shell
+	local legacy = chambers[1] ~= nil and not chambers[1].network
+	local into = if legacy then chambers[1].half - section.innerHalf else 0
+	ctx.stub = if chambers[1] ~= nil and chambers[1].network then chambers[1].half - section.innerHalf else 0
 	local plans: { Plan.Plan } = {}
 	for _, pass in pipe.passages do
+		section = layout.data.sections[pass.section]
+		ctx.section = section
 		local lane = if section.routeOffset > 0 then pass.side else 0
 		local plan = Plan.plan(layout, pipe, pass, { variants = (Pipe.VARIANTS :: any)[section.kind] })
 		table.insert(plans, plan)
@@ -429,10 +487,20 @@ function Pipe.build(
 		end
 		dress(ctx, plan, lane)
 	end
+	section = layout.data.sections[pipe.section]
+	ctx.section = section
 
-	-- the lamps: a bulkhead only where no module carries a fixture
+	-- the lamps: a bulkhead only where no module carries a fixture (and none in a bend's room, whose far wall may
+	-- be the way on)
 	local function covered(a: any): boolean
 		for _, plan in plans do
+			for _, room in plan.rooms do
+				local b = room.bend
+				local h = layout.data.sections[plan.passage.section].outerHalf
+				if math.abs(a.x - b.x) <= h + 0.5 and math.abs(a.z - b.z) <= h + 0.5 then
+					return true
+				end
+			end
 			for _, s in plan.slots do
 				for k = 0, 24 do
 					local p = Plan.at(plan, s.s0 + (s.s1 - s.s0) * k / 24)
@@ -446,16 +514,17 @@ function Pipe.build(
 	end
 	local nLamps = Lamps.build(kit, ctx.shell, pipe, layout.anchors, covered, ctx.shell)
 
-	-- the chamber, the signs, the light grates
-	if chamber then
+	-- the chambers (a network's in parts, in the shell), the signs, the light grates
+	local chamber = chambers[1]
+	for _, ch in chambers do
 		Chamber.build(kit, {
-			lining = ctx.lining,
+			lining = if ch.network then ctx.shell else ctx.lining,
 			shell = ctx.shell,
 			dressing = ctx.dressing,
 			section = section,
 			space = pipe.space,
 			slot = ctx.slot,
-		}, chamber, layout.anchors)
+		}, ch, layout.anchors)
 	end
 	for _, a in layout.anchors do
 		if a.pipe == pipe.id and a.kind == "sign" then

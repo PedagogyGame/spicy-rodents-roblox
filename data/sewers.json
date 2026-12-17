@@ -113,6 +113,46 @@
       "surface": [
         { "from": "P3.S", "to": "P3.N", "points": [[1306, -335.35], [1350, 37.35]], "note": "straight across Bowl Lane, through the shop-row gap, the boulevard's two lanes and the trolley rails" }
       ]
+    },
+    {
+      "id": "P4",
+      "name": "Storm drain 4: the old town network",
+      "space": "sewer.oldtown",
+      "sign": "STORM DRAIN 4 OLD TOWN",
+      "section": "brick",
+      "walkway": -10.6,
+      "note": "BRIEF_ADDENDUM D50: the drains grown into a network under the old town's north half and the park. A concrete culvert (the trunk) under the z = 427.5 street from the treehouse corner to the gardens corner, three chambers of the owner's four-way module under its crossings with the x = -450, 0 and 445 streets, a brick drain north and south from each chamber to a lawn grate (the park by the bench and by the playground, the stream lawn, the trampoline lawn, the north gardens, the stop-sign lawn), and a dead-end culvert stub off each end chamber. The chambers' floors sit at -10.6 (the low ground round the gardens corner and the stream needs it); the trunk humps up to -3.0 under the hill between the first two chambers and dips to -12.6 under the low ground east of the middle one; the park drains climb to 1.0 and 0.6 under the rising park. Every carve stops a whole voxel and 3 studs under the ground.",
+      "mouths": [
+        { "id": "P4.PARK", "kind": "grate", "name": "park grate by the bench", "toward": "the cross road", "at": [-448.4, 745], "ground": 13.84, "rungs": "+z" },
+        { "id": "P4.PLAY", "kind": "grate", "name": "park grate by the playground", "toward": "the cross road", "at": [-1.6, 745], "ground": 11.74, "rungs": "+z" },
+        { "id": "P4.STREAM", "kind": "grate", "name": "lawn grate by the stream", "toward": "the treehouse street", "at": [-400, 265], "ground": 0.18, "rungs": "+x" },
+        { "id": "P4.LAWN", "kind": "grate", "name": "lawn grate by the trampoline", "toward": "the middle street", "at": [-45, 300], "ground": 0.77, "rungs": "-x" },
+        { "id": "P4.GARDEN", "kind": "grate", "name": "north gardens grate", "toward": "the gardens street", "at": [307.5, 660], "ground": 0.25, "rungs": "-x" },
+        { "id": "P4.CORNER", "kind": "grate", "name": "lawn grate by the stop sign", "toward": "the gardens street", "at": [490, 285], "ground": 4.75, "rungs": "+x" }
+      ],
+      "junctions": [
+        { "id": "P4.J1", "name": "the treehouse chamber", "centre": [-450, 427.5], "at": [-448.4, 427.5], "walkway": -10.6, "note": "under the x = -450 / z = 427.5 crossing: the trunk on, the stub back, the park drain and the stream drain" },
+        { "id": "P4.J2", "name": "the old town chamber", "centre": [0, 427.5], "at": [-1.6, 427.5], "walkway": -10.6, "note": "under the x = 0 / z = 427.5 crossing: the trunk both ways, the playground drain and the trampoline drain" },
+        { "id": "P4.J3", "name": "the gardens chamber", "centre": [445, 427.5], "at": [443.4, 427.5], "walkway": -10.6, "note": "under the x = 445 / z = 427.5 crossing: the trunk back, the stub on, the gardens drain and the stop-sign drain" }
+      ],
+      "routes": [
+        { "id": 9331, "name": "storm drain 4, the culvert from the treehouse chamber to the old town chamber", "from": "P4.J1", "to": "P4.J2", "side": "left", "section": "dry", "via": [[-432, 427.5, -10.6], [-324, 427.5, -7.0], [-264, 427.5, -3.0], [-168, 427.5, -3.0], [-72, 427.5, -6.8], [-24, 427.5, -10.6]] },
+        { "id": 9332, "name": "storm drain 4, the culvert from the old town chamber to the gardens chamber", "from": "P4.J2", "to": "P4.J3", "side": "left", "section": "dry", "via": [[18, 427.5, -10.6], [126, 427.5, -10.6], [198, 427.5, -12.6], [306, 427.5, -12.6], [390, 427.5, -10.6]] },
+        { "id": 9333, "name": "storm drain 4, the park drain by the bench", "from": "P4.J1", "to": "P4.PARK", "side": "left", "wTo": 1.0, "via": [[-448.4, 445.5, -10.6], [-448.4, 565.5, -3.0], [-448.4, 649.5, 1.0]] },
+        { "id": 9334, "name": "storm drain 4, the stream drain", "from": "P4.J1", "to": "P4.STREAM", "side": "right", "via": [[-448.4, 265, -10.6]] },
+        { "id": 9335, "name": "storm drain 4, the park drain by the playground", "from": "P4.J2", "to": "P4.PLAY", "side": "right", "wTo": 0.6, "via": [[-1.6, 445.5, -10.6], [-1.6, 565.5, -3.0], [-1.6, 649.5, 0.6]] },
+        { "id": 9336, "name": "storm drain 4, the trampoline drain", "from": "P4.J2", "to": "P4.LAWN", "side": "left", "via": [[-1.6, 300, -10.6]] },
+        { "id": 9337, "name": "storm drain 4, the gardens drain", "from": "P4.J3", "to": "P4.GARDEN", "side": "right", "via": [[443.4, 660, -10.6]] },
+        { "id": 9338, "name": "storm drain 4, the stop-sign drain", "from": "P4.J3", "to": "P4.CORNER", "side": "left", "via": [[443.4, 285, -10.6]] },
+        { "id": 9339, "name": "storm drain 4, the stub past the treehouse chamber", "from": "P4.J1", "to": "end", "side": "left", "section": "dry", "via": [[-490, 427.5, -10.6]] },
+        { "id": 9340, "name": "storm drain 4, the stub past the gardens chamber", "from": "P4.J3", "to": "end", "side": "left", "section": "dry", "via": [[485, 427.5, -10.6]] }
+      ],
+      "surface": [
+        { "from": "P4.PARK", "to": "P4.PLAY", "points": [[-448.4, 745], [-448.4, 728], [-1.6, 728], [-1.6, 745]], "note": "along the cross road's north sidewalk" },
+        { "from": "P4.STREAM", "to": "P4.LAWN", "points": [[-400, 265], [-400, 0], [-45, 0], [-45, 300]], "note": "the way round by the streets: down to the z = 0 street, along it, back up the x = 0 street's lawns" },
+        { "from": "P4.GARDEN", "to": "P4.CORNER", "points": [[307.5, 660], [467.5, 660], [467.5, 285], [490, 285]], "note": "across the gardens and down the x = 445 street's sidewalk" },
+        { "from": "P4.PARK", "to": "P4.CORNER", "points": [[-448.4, 745], [-448.4, 728], [467.5, 728], [467.5, 285], [490, 285]], "note": "the long way: the cross road's sidewalk, then down the gardens street" }
+      ]
     }
   ]
 }

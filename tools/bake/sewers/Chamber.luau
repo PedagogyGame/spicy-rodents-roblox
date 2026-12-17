@@ -1,6 +1,8 @@
 --!strict
 -- tools/bake/sewers/Chamber: P1's chamber under the crossing, the owner's four-way junction (art_pack 02; data/sewers
--- "junction"; Shared/World/SewerLayout Chamber: centre on the floor, half 6, ports at the four arches).
+-- "junction"; Shared/World/SewerLayout Chamber: centre on the floor, half 6, ports at the four arches), and a
+-- network's chambers (P4's: data "junctions") drawn the same way in parts that always show (ctx.lining is the
+-- shell: a concrete culvert runs through them, which his brick module's lanes do not carry), with no art slot.
 --   Lining (hidden once his junction is in): the arch ring over each arm's opening (the arm stubs, 3..6 from the
 --        centre, are the passages' lining run on: tools/bake/sewers/Pipe), the central floor round the sump (his
 --        collider metadata: two north-south and two east-west slabs, the sump base), the sump's water and grate,
@@ -159,7 +161,7 @@ function Chamber.build(kit: Kit.Kit, ctx: any, ch: any, anchors: { any })
 		}
 	)
 	-- the manhole lid on the street over the chamber (on the junction's plate; nothing walks on it)
-	if grate then
+	if grate and not ch.network then
 		local lid = CF.new(grate.x, Chamber.LID_Y + 0.025, grate.z)
 		kit:at(
 			ctx.dressing,
@@ -197,7 +199,9 @@ function Chamber.build(kit: Kit.Kit, ctx: any, ch: any, anchors: { any })
 			Dressing.stand(kit, ctx.dressing, a)
 		end
 	end
-	ctx.slot("Junction", "junction", C)
+	if not ch.network then
+		ctx.slot("Junction", "junction", C)
+	end
 end
 
 return Chamber

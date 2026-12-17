@@ -16,8 +16,9 @@
 --     body standing on it, any facing; walking over it never goes down): "E: down the drain" on a grate, "Stand on the
 --     grate and press E to go down the drain" near one; none of those for C.promptHold after coming up (the body is
 --     running away from the grate); "W: climb out" in the top of a shaft;
---     in drain 1, the crossing's A / D as it comes up and which arm was taken; the controller's refusals reworded for
---     a drain (filter: "No room to jump down here"). No compass words: the game's map has east at -x
+--     in drain 1, the crossing's A / D as it comes up and which arm was taken; at each of drain 4's chambers the
+--     same, an arm told by where it leads (a grate, the next chamber, a dead end); "Dead end: S turns back" at a
+--     dead end's wall; the controller's refusals reworded for a drain (filter: "No room to jump down here"). No compass words: the game's map has east at -x
 --     (Shared/Map/MapModel), so a grate is told by its name (what stands beside it).
 -- Sound cues (SewerAmbience.CUES, cue -> asset id, each a licensed library sound: docs/AUDIO_BUDGET.md, Sewers;
 -- nothing uploaded), each played at its own VOLUME (the per-stride ones quiet); every firing is also counted. The
@@ -26,8 +27,8 @@
 --   sewer.rung                 every C.rungStep studs climbed or descended in a shaft
 --   sewer.footEcho             every C.echoStride studs run along a passage (the echo of the footfall)
 --   sewer.drip                 at random, every C.drip[1] to C.drip[2] seconds, at a cue point near the body
---   sewer.trickle (loop)       the water channel, in a brick drain (P1, P3)
---   sewer.riverHum (loop)      the river overhead, in the dry culvert (P2)
+--   sewer.trickle (loop)       the water channel, in a brick drain (P1, P3, P4's drains), very quiet (D50)
+--   sewer.riverHum (loop)      the river overhead, in a dry culvert (P2, P4's trunk), very quiet (D50)
 --   sewer.streetMurmur (loop)  within C.murmurRadius of a mouth, from below
 --   sewer.hiss                 the small alligator (v5.4's idle predator for the sewer: a sound and a line, nothing
 --                              to see): still for C.hissAfter seconds underground; the toast is HISS_LINE
@@ -42,10 +43,11 @@
 -- "inside"). Computer squirrels are not this client's business.
 -- Interface (pure): C; CUES; VOLUME; HISS_LINE; PROMPT; placeName(pipe) -> string; canGoDown(species?, variant?) -> boolean;
 --   shaftAt(layout, x, y, z) -> Mouth?; prompt(layout, view) -> string?;
---   crossing(layout, view) -> string?; armAt(layout, x, z) -> Mouth?; litLamps(points, at, radius, max) -> { index };
+--   crossing(layout, view) -> string?; armAt(layout, x, z) -> Mouth?; wayOf(layout, chamber, route) -> string;
+--   portAt(chamber, x, z) -> Port?; deadEnd(layout, view) -> boolean; litLamps(points, at, radius, max) -> { index };
 --   grade(level) -> { brightness, contrast,
 --   saturation, tint }; focus(level) -> { far, distance, radius }; reword(text, underground) -> string;
---   cuePoints(layout) -> { CuePoint }; loopFor(layout, space) -> cue?; overheadCue(kind) -> cue;
+--   cuePoints(layout) -> { CuePoint }; loopFor(layout, space, x?, z?) -> cue?; overheadCue(kind) -> cue;
 --   newOverhead() -> OverheadState; overhead(layout, space?, at?, vehicles, state, now) -> { Overhead }
 -- Engine: start(ctx) -> Handle; ctx = { current: () -> Model?, state: (() -> { species: string? })?,
 --   toast: ((text, seconds?) -> ())?, layout: Layout?, root: Instance? (default Workspace.Sewers),
@@ -77,6 +79,7 @@ SewerAmbience.C = {
 	crossingHint = 40, -- studs (level) from drain 1's crossing, running toward it: the side arms are named (A or D
 	-- picks one anywhere along an arm: the forks' window is the arm's length, SewerLayout)
 	armFlash = 2.0, -- s: which arm the body took at the crossing stays on screen this long
+	deadEndHint = 8, -- studs (level) from a dead end's wall, running at it: "Dead end: S turns back"
 	lampRadius = 40, -- studs from the body: the space's lamps on within it, off beyond (moving with the body)
 	maxLit = 8, -- at most this many of the space's lights on at once (the nearest)
 	ease = 6, -- per second: how fast the look comes in and goes
@@ -117,15 +120,17 @@ SewerAmbience.CUES = {
 	["sewer.trolleyOverhead"] = "rbxassetid://9114257912", -- Electric Trolley 2: a pass by
 } :: { [string]: string }
 
--- how loud each cue plays (0..1): a cue every stride or every stud is kept down; the loops sit under the rest
+-- how loud each cue plays (0..1): a cue every stride or every stud is kept down; the loops sit under the rest, the
+-- running water lowest of all (BRIEF_ADDENDUM D50, the owner: "sewer water much quieter": the trickle and the river's
+-- hum cut to under a quarter of their first 0.35 and 0.5, about -12.5 dB; the drips stay as they were, every 2 to 6 s)
 SewerAmbience.VOLUME = {
 	["sewer.grateIn"] = 0.6,
 	["sewer.grateOut"] = 0.5,
 	["sewer.rung"] = 0.2,
 	["sewer.footEcho"] = 0.25,
 	["sewer.drip"] = 0.5,
-	["sewer.trickle"] = 0.35,
-	["sewer.riverHum"] = 0.5,
+	["sewer.trickle"] = 0.08,
+	["sewer.riverHum"] = 0.12,
 	["sewer.streetMurmur"] = 0.25,
 	["sewer.hiss"] = 0.7,
 	["sewer.carOverhead"] = 0.6,
@@ -142,6 +147,12 @@ local PROMPT = {
 	crossingPicked = "Side arm picked: out at the %s (the same key again: straight on)",
 	armSide = "Side arm: out at the %s",
 	armStraight = "Straight on: out at the %s",
+	-- drain 4's chambers: an arm told by where it leads (SewerAmbience.wayOf)
+	chamberAhead = "%s ahead: A or D picks a side arm (W: straight on)",
+	chamberPicked = "Side arm picked: %s (the same key again: straight on)",
+	armSideWay = "Side arm: %s",
+	armStraightWay = "Straight on: %s",
+	deadEnd = "Dead end: S turns back",
 }
 SewerAmbience.PROMPT = PROMPT
 
@@ -188,24 +199,100 @@ export type View = {
 	picked: number?, -- the route A or D picked (the motor's selection on an enclosed run; the body's ExitPicked)
 }
 
--- the chamber whose pipe holds `space` (drain 1's crossing), or nil
-local function chamberOf(layout: Layout, space: string): any
-	for _, p in layout.pipes do
-		if p.space == space and p.chamber then
-			for _, ch in layout.chambers do
-				if ch.id == p.chamber then
-					return ch
+-- the chamber of `space` nearest (x, z) (drain 1's crossing; one of drain 4's), or nil
+local function chamberOf(layout: Layout, space: string, x: number, z: number): any
+	local best, bestD = nil, math.huge
+	for _, ch in layout.chambers do
+		if ch.space == space then
+			local d = (ch.crossing.x - x) ^ 2 + (ch.crossing.z - z) ^ 2
+			if d < bestD then
+				best, bestD = ch, d
+			end
+		end
+	end
+	return best
+end
+
+type Chamber = typeof(((nil :: any) :: Layout).chambers[1])
+type Port = typeof(((nil :: any) :: Chamber).ports[1])
+
+-- Where a run out of a network chamber leads, in words: "out at the <grate>", "on to <the next chamber>" or "to a
+-- dead end".
+function SewerAmbience.wayOf(layout: Layout, ch: Chamber, route: number): string
+	for _, m in layout.mouths do
+		if m.route == route then
+			return `out at the {m.name}`
+		end
+	end
+	for _, other in layout.chambers do
+		if other.id ~= ch.id and other.space == ch.space then
+			for _, port in other.ports do
+				if port.route == route then
+					return `on to {other.name}`
 				end
 			end
 		end
 	end
-	return nil
+	return "to a dead end"
+end
+
+-- The arm of a chamber the point (x, z) lies along: the port whose way out is nearest the point's bearing from the
+-- chamber's centre (nil at the centre).
+function SewerAmbience.portAt(ch: Chamber, x: number, z: number): Port?
+	local dx, dz = x - ch.x, z - ch.z
+	local d = math.sqrt(dx * dx + dz * dz)
+	if d < 1e-6 then
+		return nil
+	end
+	local best: Port? = nil
+	local bestCos = -2
+	for _, port in ch.ports do
+		local cos = (dx * port.outward.x + dz * port.outward.z) / d
+		if cos > bestCos then
+			best, bestCos = port, cos
+		end
+	end
+	return best
+end
+
+-- Running at a dead end's bricked-up wall (within C.deadEndHint, level, on its passage): S turns back.
+function SewerAmbience.deadEnd(layout: Layout, view: View): boolean
+	local mx, mz = view.mx or 0, view.mz or 0
+	for _, p in layout.pipes do
+		if p.space ~= view.space then
+			continue
+		end
+		for _, pass in p.passages do
+			if pass.to ~= "end" then
+				continue
+			end
+			local a, b = pass.points[#pass.points - 1], pass.points[#pass.points]
+			local len = math.sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2)
+			local ux, uz = (b.x - a.x) / len, (b.z - a.z) / len
+			local rx, rz = b.x - view.x, b.z - view.z
+			local ahead = rx * ux + rz * uz
+			local across = math.abs(rx * uz - rz * ux)
+			if
+				ahead >= 0
+				and ahead <= SewerAmbience.C.deadEndHint
+				and across <= 3.5
+				and math.abs(view.y - b.y) < 3
+				and mx * ux + mz * uz >= 0
+			then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- The arm of drain 1 the point (x, z) lies along, by its street mouth (the mouth whose bearing from the crossing is
 -- nearest the point's), or nil away from a crossing's pipe.
 function SewerAmbience.armAt(layout: Layout, x: number, z: number): Mouth?
 	for _, ch in layout.chambers do
+		if ch.network then
+			continue -- (drain 4's arms are told by their ports: portAt)
+		end
 		local cx, cz = ch.crossing.x, ch.crossing.z
 		local dx, dz = x - cx, z - cz
 		local d = math.sqrt(dx * dx + dz * dz)
@@ -238,9 +325,9 @@ function SewerAmbience.crossing(layout: Layout, view: View): string?
 	if view.space == nil then
 		return nil
 	end
-	local ch = chamberOf(layout, view.space :: string)
+	local ch = chamberOf(layout, view.space :: string, view.x, view.z)
 	if ch == nil or SewerAmbience.shaftAt(layout, view.x, view.y, view.z) ~= nil then
-		return nil -- not drain 1, or still in a shaft (climbing, not running at the crossing)
+		return nil -- not a drain with a crossing, or still in a shaft (climbing, not running at the crossing)
 	end
 	local dx, dz = ch.crossing.x - view.x, ch.crossing.z - view.z
 	local d = math.sqrt(dx * dx + dz * dz)
@@ -251,6 +338,13 @@ function SewerAmbience.crossing(layout: Layout, view: View): string?
 	end
 	if (mx * dx + mz * dz) / (ml * d) < 0.7 then
 		return nil -- not running at it
+	end
+	if ch.network then
+		if view.picked ~= nil then
+			return string.format(PROMPT.chamberPicked, SewerAmbience.wayOf(layout, ch, view.picked :: number))
+		end
+		local name = string.upper(string.sub(ch.name, 1, 1)) .. string.sub(ch.name, 2)
+		return string.format(PROMPT.chamberAhead, name)
 	end
 	if view.picked ~= nil then
 		for _, m in layout.mouths do
@@ -299,7 +393,11 @@ function SewerAmbience.prompt(layout: Layout, view: View): string?
 		if m and view.y >= m.shaft.top - SewerAmbience.C.climbWindow and view.vy >= SewerAmbience.C.descending then
 			return PROMPT.climb
 		end
-		return SewerAmbience.crossing(layout, view)
+		local words = SewerAmbience.crossing(layout, view)
+		if words == nil and SewerAmbience.deadEnd(layout, view) then
+			return PROMPT.deadEnd
+		end
+		return words
 	end
 	if view.since ~= nil and view.since < SewerAmbience.C.promptHold then
 		return nil -- just come up: running away from the grate, nothing to say about going back down
@@ -369,12 +467,34 @@ end
 
 export type CuePoint = { cue: string, space: string, pipe: string, x: number, y: number, z: number }
 
--- The water loop of a space: trickle where its section has a channel, the river's hum in the dry culvert.
-function SewerAmbience.loopFor(layout: Layout, space: string): string?
+local function sectionLoop(layout: Layout, kind: string): string
+	local section = layout.data.sections[kind]
+	return if section and section.water ~= nil then "sewer.trickle" else "sewer.riverHum"
+end
+
+-- The water loop of a space: trickle where its section has a channel, the river's hum in a dry culvert. Drain 4 has
+-- both: at (x, z) the loop of the passage nearest it.
+function SewerAmbience.loopFor(layout: Layout, space: string, x: number?, z: number?): string?
 	for _, p in layout.pipes do
 		if p.space == space then
-			local section = layout.data.sections[p.section]
-			return if section and section.water ~= nil then "sewer.trickle" else "sewer.riverHum"
+			local kind = p.section
+			if x ~= nil and z ~= nil then
+				local best = math.huge
+				for _, pass in p.passages do
+					local pts = pass.points
+					for i = 1, #pts - 1 do
+						local a, b = pts[i], pts[i + 1]
+						local abx, abz = b.x - a.x, b.z - a.z
+						local ll = abx * abx + abz * abz
+						local f = if ll > 0 then math.clamp(((x - a.x) * abx + (z - a.z) * abz) / ll, 0, 1) else 0
+						local d = (a.x + abx * f - x) ^ 2 + (a.z + abz * f - z) ^ 2
+						if d < best then
+							best, kind = d, pass.section
+						end
+					end
+				end
+			end
+			return sectionLoop(layout, kind)
 		end
 	end
 	return nil
@@ -385,8 +505,8 @@ end
 function SewerAmbience.cuePoints(layout: Layout): { CuePoint }
 	local out: { CuePoint } = {}
 	for _, p in layout.pipes do
-		local loop = SewerAmbience.loopFor(layout, p.space) or "sewer.trickle"
 		for _, pass in p.passages do
+			local loop = sectionLoop(layout, pass.section)
 			local pts = pass.points
 			for i = 1, #pts - 1 do
 				local a, b = pts[i], pts[i + 1]
@@ -790,6 +910,9 @@ function SewerAmbience.start(ctx: Context): Handle
 	local stillFor, hissed = 0, false
 	local lampClock, scanClock = 0, 0
 	local approachArm: Mouth? = nil -- drain 1: the arm the body ran in along, toward the crossing
+	local approachPort: Port? = nil -- drain 4: the arm (its port) the body ran in along, toward the nearest chamber
+	local approachChamber: string? = nil
+	local water: string? = nil -- the water loop playing (drain 4 changes it between its drains and its culverts)
 	local flashText: string? = nil
 	local flashLeft = 0
 	local overheadState = SewerAmbience.newOverhead()
@@ -816,9 +939,9 @@ function SewerAmbience.start(ctx: Context): Handle
 		scan(space)
 		shadowNearest(at)
 		play("sewer.grateIn", at)
-		local water = if layout then SewerAmbience.loopFor(layout, space) else nil
+		water = if layout then SewerAmbience.loopFor(layout, space, at.X, at.Z) else nil
 		if water then
-			loop(water, true)
+			loop(water :: string, true)
 		end
 		echoRun, rungRun, stillFor, hissed = 0, 0, 0, false
 		lampClock, scanClock = 0, 0
@@ -836,6 +959,7 @@ function SewerAmbience.start(ctx: Context): Handle
 		for cue in table.clone(looping) do
 			loop(cue, false)
 		end
+		water = nil
 		play("sewer.grateOut", at)
 	end
 
@@ -935,6 +1059,17 @@ function SewerAmbience.start(ctx: Context): Handle
 			if lampClock >= C.lampEvery then
 				lampClock = 0
 				shadowNearest(feetPos)
+				-- the water loop of the passage the body is in (a drain's trickle, a culvert's hum)
+				local wantLoop = SewerAmbience.loopFor(layout, space, feetPos.X, feetPos.Z)
+				if wantLoop ~= water then
+					if water then
+						loop(water :: string, false)
+					end
+					water = wantLoop
+					if wantLoop then
+						loop(wantLoop, true)
+					end
+				end
 			end
 			for _, tex in flows do
 				local speed = tex:GetAttribute("Flow") :: number
@@ -996,8 +1131,29 @@ function SewerAmbience.start(ctx: Context): Handle
 		-- drain 1's crossing: which arm the body came along, and once past it which it took
 		flashLeft = math.max(0, flashLeft - dt)
 		if layout and view and here then
-			local ch = chamberOf(layout, here :: string)
-			if ch then
+			local ch = chamberOf(layout, here :: string, view.x, view.z)
+			if ch and ch.network then
+				-- drain 4: the arms by their ports; the words say where the one taken leads
+				if ch.id ~= approachChamber then
+					approachChamber, approachPort = ch.id, nil
+				end
+				local dx, dz = view.x - ch.crossing.x, view.z - ch.crossing.z
+				local d = math.sqrt(dx * dx + dz * dz)
+				local outward = (view.mx or 0) * dx + (view.mz or 0) * dz
+				local port = SewerAmbience.portAt(ch, view.x, view.z)
+				if d > 3 and outward < 0 then
+					approachPort = port
+				elseif d > 3 and outward > 0 and approachPort and port and port ~= approachPort then
+					local a, b = approachPort :: Port, port :: Port
+					local cos = a.outward.x * b.outward.x + a.outward.z * b.outward.z
+					flashText = string.format(
+						if cos < -0.7 then PROMPT.armStraightWay else PROMPT.armSideWay,
+						SewerAmbience.wayOf(layout, ch, b.route)
+					)
+					flashLeft = C.armFlash
+					approachPort = nil
+				end
+			elseif ch then
 				local dx, dz = view.x - ch.crossing.x, view.z - ch.crossing.z
 				local d = math.sqrt(dx * dx + dz * dz)
 				local outward = (view.mx or 0) * dx + (view.mz or 0) * dz
@@ -1015,7 +1171,7 @@ function SewerAmbience.start(ctx: Context): Handle
 				end
 			end
 		elseif not here then
-			approachArm = nil
+			approachArm, approachPort, approachChamber = nil, nil, nil
 		end
 		lastPos = feetPos
 

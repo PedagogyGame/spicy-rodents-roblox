@@ -1,9 +1,9 @@
 --!strict
 -- ReplicatedStorage.Shared.World.SewerLayout
 -- The storm drains under the town (BRIEF_ADDENDUM D8: "a few underground pipes that the squirrel can run through,
--- like a short cut or two through a system under the city, just basic sewers"). Three pipes, each one space and one
--- enclosed run on the landed contract (Shared/Routes/Enclosure, kind "tunnel"); nothing here is a mechanic of its
--- own. data/sewers.json is authored; tools/compile (lib/Sewers) calls SewerLayout.build on it and writes
+-- like a short cut or two through a system under the city, just basic sewers") and D50 (grown into a connected
+-- network). Four pipes, each one space of enclosed runs on the landed contract (Shared/Routes/Enclosure, kind
+-- "tunnel"); nothing here is a mechanic of its own. data/sewers.json is authored; tools/compile (lib/Sewers) calls SewerLayout.build on it and writes
 -- generated/Sewers.luau; Shared/Data appends its route records to the Registry; everything else reads this module.
 -- Pure: no engine calls. Studs, world space, y up, north = +z. No side effects on require.
 --
@@ -14,7 +14,7 @@
 --   SewerLayout.C                                  the fixed numbers below (re-entry distances, the walk-in caveat)
 -- Layout (all positions world studs):
 --   pipes, mouths, chambers, anchors, carves, routes   the compiled lists (read-only)
---   pipe(id) -> Pipe?            "P1" crossroads, "P2" culvert, "P3" bowl lane
+--   pipe(id) -> Pipe?            "P1" crossroads, "P2" culvert, "P3" bowl lane, "P4" the old town network
 --   mouth(id) -> Mouth?          "P1.NW" ... (every street mouth, with its shaft, opening and carve column)
 --   mouthsOf(pipeId) -> { Mouth }
 --   nearestMouth(x, z, maxDist?) -> (Mouth?, number)   level distance to the mouth point
@@ -30,31 +30,41 @@
 --   surfaceWalk(from, to) -> SurfaceWay?   the way over the top between two mouths (polyline and length)
 --
 -- WHAT THE COMPILED TABLE HOLDS (types below)
---   routes     Registry route records 9301-9304 (P1's four arms), 9311 (P2), 9321 (P3): kind "tunnel", origin
+--   routes     Registry route records 9301-9304 (P1's four arms), 9311 (P2), 9321 (P3), 9331-9340 (P4's network):
+--              kind "tunnel", origin
 --              "sewer", flags treeTravel false and autoGrabExcluded true, speedMult = Tunables sewer.speedMult (the
 --              pipe pace: Motion.routeSpeed in the motor and the server's caps), and an `enclosure` record: id = the
 --              space, a "ground" hatch mouth at each street end (E only, from a body standing on the grate, any
 --              facing; out = the shaft's rung side, level: the way it comes out; reach from the data),
 --              P1's arms joined at the crossing by end links (straight on) and forks (A/D: the two side arms, picked
---              anywhere along the arm: each fork's window is the arm's length), width
+--              anywhere along the arm: each fork's window is the arm's length); P4's runs the same at each of its
+--              junctions (the arm across the chamber by an end link at that end, the side arms by forks at t 0 or 1
+--              named by the far end: a mouth id, a junction id or "end"), a run to "end" stopping at its dead end
+--              (S turns back), width
 --              and height of the walkway and shaft, upAt (the back faces away from the rungs in a shaft, up along a run).
 --   mouths     id, pipe, space, kind ("grate" in a verge or lawn, "cover" on a quay walk), name, the mouth point
 --              (x, y = street level, z: where the squirrel stands to press E and where it stands after coming out),
 --              out {x, z}, reach, route and t, opening {x0, x1, z0, z1} (the hole the frame leaves; the squirrel
 --              goes down through it), shaft { cx, cz, inside, wall, top, bottom, rungs {x, z} } (a square well with
 --              iron rungs on the `rungs` wall; the route runs rungGap off that wall), column (the shaft's carve box).
---   pipes      id, name, space, sign, section kind, mouth ids, route ids, passages, chamber id, surface ways.
+--   pipes      id, name, space, sign, section kind, mouth ids, route ids, passages, chamber id (the first),
+--              chambers (every chamber id), surface ways.
 --   passages   one per run of pipe: `points` the passage axis at walkway height (y = the walkway top the route
 --              runs on; the axis is the art module's centre line), `side` +1 when the walkway is left of the axis
 --              looking along `points` (-1 right), `offset` the route's distance from the axis, `section` the
---              section kind; points[1] is the end wall behind a shaft, the last point the end wall or the chamber port.
+--              section kind (a network mixes brick drains and concrete culverts); from / to "mouth", "junction" or
+--              (to) "end"; points[1] is the end wall behind a shaft or a chamber's port, the last point the end
+--              wall, the chamber port or a dead end's bricked-up wall (C.deadEndWall past the last route point). A
+--              sharp bend (SewerLayout.bends) is a right angle in a square room the carve and `contains` hold.
 --   sections   brick (01_Brick_Sewer_Passage: walkways both sides of a water channel) and dry
 --              (03_Concrete_Maintenance_Tunnel), in studs at `art.studsPerMetre`: innerHalf, outerHalf, below (the
 --              floor under the walkway top), crown (outer top above it), spring, walkway band, routeOffset, water.
---   chambers   P1's four-way junction (02_Four_Way_Sewer_Junction): centre x, y (floor), z, half, the four ports
---              { route, x, z, outward } the module's arches line up with, the crossing point of the routes, the lid.
+--   chambers   P1's four-way junction and P4's three (02_Four_Way_Sewer_Junction): id, name, centre x, y (floor),
+--              z, half, the ports { route, x, z, outward } the module's arches line up with, the crossing point of
+--              the routes, the lid. P4's are square to the world on their authored centres (data `junctions`).
 --   anchors    kind "lamp" (one per art module along each passage, on the wall away from the walkway: the bake's
---              PointLights, all disabled, each named with its space), "sign" (the drain's stencil at each shaft foot,
+--              PointLights, all disabled, each named with its space; `section` the passage's), "sign" (the drain's
+--              stencil at each shaft foot,
 --              text and facing), "lightGrate" (P1's manhole lid over the chamber, P3's grate in the boulevard), and
 --              "fashionStand" (in P1's chamber, beside the crossing, facing it; W4 #9 builds the stand).
 --   carves     4-stud-aligned boxes, kind "passage" (top at least `carve.cover` studs under the ground and on the grid
@@ -88,6 +98,8 @@ SewerLayout.C = {
 	endWall = 2.0, -- studs from a shaft foot back to the passage's end wall
 	sampleStep = 0.5, -- studs between footprint samples when the carve is worked out
 	stand = 1.9, -- studs from the chamber centre (each axis) to the fashion stand, in the quadrant away from the routes
+	deadEndWall = 2.5, -- studs from a dead end's last route point to its bricked-up wall (room to turn round)
+	sharpBend = 30, -- degrees: a passage turning more than this at a point turns a right angle in a square room
 }
 
 export type Vec3 = { x: number, y: number, z: number }
@@ -145,10 +157,15 @@ export type Passage = {
 	side: number,
 	offset: number,
 	points: { Vec3 },
+	from: string, -- what its first point is: "mouth" (the end wall behind a shaft) or "junction" (a chamber's port)
+	to: string, -- its last: "mouth", "junction" or "end" (a dead end's bricked-up wall)
 }
+-- a right-angle bend in a passage (SewerLayout.bends): the axis' corner, the way in (u) and the way out (v)
+export type Bend = { index: number, x: number, y: number, z: number, ux: number, uz: number, vx: number, vz: number }
 export type Port = { route: number, x: number, z: number, outward: Vec2 }
 export type Chamber = {
 	id: string,
+	name: string, -- P1's is the pipe's; a network junction's by its landmark ("the treehouse chamber")
 	pipe: string,
 	space: string,
 	art: string,
@@ -159,6 +176,7 @@ export type Chamber = {
 	ports: { Port },
 	crossing: Vec3,
 	lid: Vec2,
+	network: boolean, -- a network junction (data `junctions`): drawn in parts, no lid on the street, no stand
 }
 export type Anchor = {
 	kind: string,
@@ -171,6 +189,7 @@ export type Anchor = {
 	text: string?,
 	route: number?,
 	t: number?,
+	section: string?, -- a lamp's: the section of the passage it lights
 }
 export type SurfaceWay = { from: string, to: string, points: { Vec2 }, length: number, note: string? }
 export type Pipe = {
@@ -182,7 +201,8 @@ export type Pipe = {
 	mouths: { string },
 	routes: { number },
 	passages: { Passage },
-	chamber: string?,
+	chamber: string?, -- the first of its chambers
+	chambers: { string }, -- every chamber of the pipe (P1's crossing; the network's junctions)
 	surface: { SurfaceWay },
 }
 export type Compiled = {
@@ -314,6 +334,23 @@ local function tNear(curve: Curve.Curve, length: number, p: Vec3): number
 		end
 	end
 	return bestT
+end
+
+-- bends(passage): the passage's sharp bends (more than C.sharpBend), each a right angle (the build asserts it): the
+-- axis' corner and the ways in and out. The bake draws a square room there; the carve and `contains` hold it.
+function SewerLayout.bends(pass: Passage): { Bend }
+	local out: { Bend } = {}
+	local pts = pass.points
+	local sharp = math.cos(math.rad(SewerLayout.C.sharpBend))
+	for i = 2, #pts - 1 do
+		local a, b, c = pts[i - 1], pts[i], pts[i + 1]
+		local ax, az = unit2(b.x - a.x, b.z - a.z)
+		local bx, bz = unit2(c.x - b.x, c.z - b.z)
+		if (ax ~= 0 or az ~= 0) and (bx ~= 0 or bz ~= 0) and ax * bx + az * bz < sharp then
+			table.insert(out, { index = i, x = b.x, y = b.y, z = b.z, ux = ax, uz = az, vx = bx, vz = bz })
+		end
+	end
+	return out
 end
 
 -- build -------------------------------------------------------------------------------------------------------------
@@ -547,8 +584,8 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 	}
 
 	for _, p in doc.pipes do
-		local section = sections[p.section]
-		assert(section, `SewerLayout: pipe {p.id} names section {p.section}`)
+		local pipeSection = sections[p.section]
+		assert(pipeSection, `SewerLayout: pipe {p.id} names section {p.section}`)
 		local pipe: Pipe = {
 			id = p.id,
 			name = p.name,
@@ -559,13 +596,28 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 			routes = {},
 			passages = {},
 			chamber = nil,
+			chambers = {},
 			surface = {},
 		}
 		local mouthDocs: { [string]: any } = {}
 		for _, m in p.mouths do
 			mouthDocs[m.id] = m
 		end
-		-- the crossing of a junction pipe (P1): where the arms' walkway lines meet
+		-- the network's junctions (data `junctions`): each a chamber of the owner's four-way module, its centre
+		-- authored, `at` the crossing of its arms' walkway lines
+		local junctionDocs: { [string]: any } = {}
+		for _, j in p.junctions or {} do
+			assert(mouthDocs[j.id] == nil, `SewerLayout: junction {j.id} has a mouth's id`)
+			junctionDocs[j.id] = j
+		end
+		-- the section a route runs (its own, else its pipe's)
+		local routeSection: { [number]: Section } = {}
+		for _, r in p.routes do
+			local s = sections[r.section or p.section]
+			assert(s, `SewerLayout: route {r.id} names section {r.section}`)
+			routeSection[r.id] = s
+		end
+		-- the crossing of P1's junction (the legacy single junction): where the arms' walkway lines meet
 		local junction = p.junction
 		local crossing: Vec3? = nil
 		if junction then
@@ -575,27 +627,46 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 		local cols: { [string]: Column } = {}
 		local routeInfo: { [number]: { foot: Vec3, dir: Vec2, axis: { Vec3 }, side: number } } = {}
 		local pending: { { curve: Curve.Curve, length: number, line: { Vec3 }, r: any } } = {}
+		-- each network junction's arms: the route, the end at the junction (t 0 or 1), the way out of the chamber
+		type Arm = { route: number, endT: number, out: Vec2, far: string }
+		local arms: { [string]: { Arm } } = {}
+		for id in junctionDocs do
+			arms[id] = {}
+		end
 
 		for _, r in p.routes do
+			local section = routeSection[r.id]
 			local fromDoc = mouthDocs[r.from]
-			assert(fromDoc, `SewerLayout: route {r.id} from unknown mouth {r.from}`)
-			local toDoc = if r.to == "junction" then nil else mouthDocs[r.to]
-			assert(r.to == "junction" or toDoc, `SewerLayout: route {r.id} to unknown mouth {r.to}`)
-			local wFrom = r.wFrom or p.walkway
-			local wTo = r.wTo or p.walkway
-			-- the walkway line: the foot of the first shaft, the authored bends, the foot of the last shaft or the
-			-- crossing
-			local line: { Vec3 } = { { x = fromDoc.at[1], y = wFrom, z = fromDoc.at[2] } }
+			local fromJ = junctionDocs[r.from]
+			assert(fromDoc or fromJ, `SewerLayout: route {r.id} from unknown mouth or junction {r.from}`)
+			local legacyEnd = r.to == "junction"
+			local deadEnd = r.to == "end"
+			local toDoc = mouthDocs[r.to]
+			local toJ = junctionDocs[r.to]
+			assert(
+				legacyEnd or deadEnd or toDoc or toJ,
+				`SewerLayout: route {r.id} to unknown mouth or junction {r.to}`
+			)
+			assert(not legacyEnd or crossing, `SewerLayout: route {r.id} runs to a junction its pipe has not`)
+			assert(not deadEnd or #(r.via or {}) >= 1, `SewerLayout: route {r.id} runs to a dead end: its last via`)
+			local wFrom = r.wFrom or (if fromJ then fromJ.walkway else p.walkway)
+			local wTo = r.wTo or (if toJ then toJ.walkway else p.walkway)
+			-- the walkway line: the foot of the first shaft (or the junction's crossing), the authored bends, the foot of
+			-- the last shaft, the crossing, or the dead end (the last bend)
+			local startXZ = if fromDoc then fromDoc.at else fromJ.at
+			local line: { Vec3 } = { { x = startXZ[1], y = wFrom, z = startXZ[2] } }
 			for _, v in r.via or {} do
 				table.insert(line, { x = v[1], y = v[3], z = v[2] })
 			end
 			if toDoc then
 				table.insert(line, { x = toDoc.at[1], y = wTo, z = toDoc.at[2] })
-			else
+			elseif toJ then
+				table.insert(line, { x = toJ.at[1], y = wTo, z = toJ.at[2] })
+			elseif legacyEnd then
 				local c = crossing :: Vec3
 				table.insert(line, { x = c.x, y = wTo, z = c.z })
 			end
-			local topA: Vec3 = { x = fromDoc.at[1], y = fromDoc.ground, z = fromDoc.at[2] }
+			local topA: Vec3? = if fromDoc then { x = fromDoc.at[1], y = fromDoc.ground, z = fromDoc.at[2] } else nil
 			local topB: Vec3? = if toDoc then { x = toDoc.at[1], y = toDoc.ground, z = toDoc.at[2] } else nil
 			local pts = routePoints(line, topA, topB)
 			local vecs = {}
@@ -614,35 +685,58 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 			}
 			table.insert(pending, { curve = curve, length = length, line = line, r = r })
 			table.insert(pipe.routes, r.id)
+			-- the arms of the network's junctions, each square to the world (the module's four arches)
+			local function arm(jid: string, endT: number, ax: number, az: number, far: string)
+				local ux, uz = unit2(ax, az)
+				assert(
+					math.abs(ux) < 1e-6 or math.abs(uz) < 1e-6,
+					`SewerLayout: route {r.id} leaves junction {jid} aslant (its arms run square to the world)`
+				)
+				table.insert(arms[jid], { route = r.id, endT = endT, out = { x = r4(ux), z = r4(uz) }, far = far })
+			end
+			local farTo = if deadEnd then "end" else r.to
+			if fromJ then
+				arm(r.from, 0, line[2].x - line[1].x, line[2].z - line[1].z, farTo)
+			end
+			if toJ then
+				local n = #line
+				arm(r.to, 1, line[n - 1].x - line[n].x, line[n - 1].z - line[n].z, r.from)
+			end
 
-			-- the passage: the axis from the end wall behind the first shaft to the far end wall (or the chamber port,
-			-- below, once the chamber is known)
+			-- the passage: the axis from the end wall behind the first shaft (or the junction's port, below, once the
+			-- chamber is known) to the far end wall (or the chamber's port)
 			local axis = offsetLine(line, side, section.routeOffset)
-			local a1, a2 = axis[1], axis[2]
-			local ex, ez = unit2(a2.x - a1.x, a2.z - a1.z)
-			local startWall: Vec3 = { x = r4(a1.x - ex * C.endWall), y = a1.y, z = r4(a1.z - ez * C.endWall) }
-			local pass: { Vec3 } = { startWall }
+			local pass: { Vec3 } = {}
+			if fromDoc then
+				local a1, a2 = axis[1], axis[2]
+				local ex, ez = unit2(a2.x - a1.x, a2.z - a1.z)
+				table.insert(pass, { x = r4(a1.x - ex * C.endWall), y = a1.y, z = r4(a1.z - ez * C.endWall) })
+			end
 			for i = 1, #axis do
 				table.insert(pass, axis[i])
 			end
-			if toDoc then
+			if toDoc or deadEnd then
 				local an, am = axis[#axis], axis[#axis - 1]
 				local fx, fz = unit2(an.x - am.x, an.z - am.z)
-				table.insert(pass, { x = r4(an.x + fx * C.endWall), y = an.y, z = r4(an.z + fz * C.endWall) })
+				local wall = if deadEnd then C.deadEndWall else C.endWall
+				table.insert(pass, { x = r4(an.x + fx * wall), y = an.y, z = r4(an.z + fz * wall) })
 			end
 			table.insert(pipe.passages, {
 				pipe = p.id,
 				space = p.space,
 				route = r.id,
-				section = p.section,
+				section = r.section or p.section,
 				side = side,
 				offset = section.routeOffset,
 				points = pass,
+				from = if fromDoc then "mouth" else "junction",
+				to = if toDoc then "mouth" elseif deadEnd then "end" else "junction",
 			})
 		end
 
 		-- the chamber: the junction module where the arms' axes cross
 		if junction then
+			local section = pipeSection
 			local c = crossing :: Vec3
 			local pairs = junction.straight
 			local ia, ib = routeInfo[pairs[1][1]], routeInfo[pairs[2][1]]
@@ -663,6 +757,7 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 			end
 			local chamber: Chamber = {
 				id = p.id .. ".chamber",
+				name = p.name,
 				pipe = p.id,
 				space = p.space,
 				art = doc.junction.art,
@@ -673,8 +768,10 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 				ports = ports,
 				crossing = { x = c.x, y = c.y, z = c.z },
 				lid = { x = r4(centre.x), z = r4(centre.z) },
+				network = false,
 			}
 			pipe.chamber = chamber.id
+			table.insert(pipe.chambers, chamber.id)
 			-- the arms' passages end at their ports
 			for _, pass in pipe.passages do
 				for _, port in ports do
@@ -734,6 +831,97 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 			})
 		end
 
+		-- the network's chambers: each junction's module square to the world on its authored centre, a port per arm;
+		-- the arms' passages clipped to their ports (an axis point inside the module's square is the module's floor)
+		for _, j in p.junctions or {} do
+			local section = pipeSection
+			local half = doc.junction.half
+			local cx, cz = j.centre[1], j.centre[2]
+			local list = arms[j.id]
+			assert(#list >= 2, `SewerLayout: junction {j.id} has {#list} arms`)
+			local ports: { Port } = {}
+			local seen: { [string]: boolean } = {}
+			for _, a in list do
+				local key = `{a.out.x},{a.out.z}`
+				assert(not seen[key], `SewerLayout: two arms of junction {j.id} leave by the same arch`)
+				seen[key] = true
+				table.insert(ports, {
+					route = a.route,
+					x = r4(cx + a.out.x * half),
+					z = r4(cz + a.out.z * half),
+					outward = { x = a.out.x, z = a.out.z },
+				})
+			end
+			local chamber: Chamber = {
+				id = j.id,
+				name = j.name,
+				pipe = p.id,
+				space = p.space,
+				art = doc.junction.art,
+				x = cx,
+				y = j.walkway,
+				z = cz,
+				half = half,
+				ports = ports,
+				crossing = { x = j.at[1], y = j.walkway, z = j.at[2] },
+				lid = { x = cx, z = cz },
+				network = true,
+			}
+			if pipe.chamber == nil then
+				pipe.chamber = chamber.id
+			end
+			table.insert(pipe.chambers, chamber.id)
+			table.insert(compiled.chambers, chamber)
+			local function inside(q: Vec3): boolean
+				return math.abs(q.x - cx) < half - 1e-6 and math.abs(q.z - cz) < half - 1e-6
+			end
+			for _, a in list do
+				for _, pass in pipe.passages do
+					if pass.route ~= a.route then
+						continue
+					end
+					-- the arm's axis runs on the chamber's centre line (its walkway line through the crossing, offset to
+					-- the axis): else the module's arch would not line up with the passage
+					local axis = routeInfo[a.route].axis
+					local q = if a.endT == 0 then axis[1] else axis[#axis]
+					local lateral = (q.x - cx) * a.out.z - (q.z - cz) * a.out.x
+					assert(
+						math.abs(lateral) < 1e-3,
+						`SewerLayout: route {a.route}'s passage misses junction {j.id}'s centre by {lateral}`
+					)
+					local pts = pass.points
+					local port = { x = r4(cx + a.out.x * half), z = r4(cz + a.out.z * half) }
+					if a.endT == 0 then
+						while #pts > 0 and inside(pts[1]) do
+							table.remove(pts, 1)
+						end
+						table.insert(pts, 1, { x = port.x, y = j.walkway, z = port.z })
+					else
+						while #pts > 0 and inside(pts[#pts]) do
+							table.remove(pts)
+						end
+						table.insert(pts, { x = port.x, y = j.walkway, z = port.z })
+					end
+				end
+			end
+			-- the chamber's carve: the module's square
+			local h = half + margin
+			local n = math.ceil(2 * h / C.sampleStep)
+			for i = 0, n do
+				for k = 0, n do
+					addColumn(
+						cols,
+						voxel,
+						cx - h + 2 * h * i / n,
+						cz - h + 2 * h * k / n,
+						j.walkway - section.below - margin,
+						j.walkway + section.crown + margin,
+						"chamber"
+					)
+				end
+			end
+		end
+
 		-- the route records
 		local straightOf: { [number]: number } = {}
 		if junction then
@@ -742,11 +930,43 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 				straightOf[pair[2]] = pair[1]
 			end
 		end
+		-- a network arm's links at its junction: straight on to the arm across the chamber (W), the side arms by forks
+		-- (A/D, picked anywhere along the run: each fork's window is the run's length), away from the chamber on each
+		type NetLinks = { atStart: any?, atEnd: any?, forks: { any } }
+		local netLinks: { [number]: NetLinks } = {}
+		for _, j in p.junctions or {} do
+			for _, a in arms[j.id] do
+				local away = function(b: Arm): number
+					return if b.endT == 1 then -1 else 1
+				end
+				local rec: NetLinks = netLinks[a.route] or { forks = {} }
+				netLinks[a.route] = rec
+				for _, b in arms[j.id] do
+					if b.route == a.route then
+						continue
+					end
+					local link = { route = b.route, t = b.endT, dir = away(b) }
+					if math.abs(a.out.x + b.out.x) < 1e-6 and math.abs(a.out.z + b.out.z) < 1e-6 then
+						if a.endT == 1 then
+							rec.atEnd = link
+						else
+							rec.atStart = link
+						end
+					else
+						table.insert(
+							rec.forks,
+							{ t = a.endT, route = b.route, toT = b.endT, dir = away(b), name = b.far }
+						)
+					end
+				end
+			end
+		end
 		for _, pend in pending do
 			local r = pend.r
+			local section = routeSection[r.id]
 			local curve, length = pend.curve, pend.length
 			local fromDoc = mouthDocs[r.from]
-			local toDoc = if r.to == "junction" then nil else mouthDocs[r.to]
+			local toDoc = mouthDocs[r.to]
 			local line = pend.line
 			local mouths = {}
 			local function mouthRec(m: any, t: number): { [string]: any }
@@ -763,7 +983,9 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 					name = m.id,
 				}
 			end
-			table.insert(mouths, mouthRec(fromDoc, 0))
+			if fromDoc then
+				table.insert(mouths, mouthRec(fromDoc, 0))
+			end
 			if toDoc then
 				table.insert(mouths, mouthRec(toDoc, 1))
 			end
@@ -774,14 +996,16 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 			local function key(p3: Vec3, x: number, y: number, z: number)
 				table.insert(upAt, { r4(tNear(curve, length, p3)), r4(x), y, r4(z) })
 			end
-			local footA, nextA = line[1], line[2]
-			local da = { x = 0, z = 0 }
-			da.x, da.z = unit2(nextA.x - footA.x, nextA.z - footA.z)
-			local ra = AXES[fromDoc.rungs]
-			table.insert(upAt, { 0, r4(-ra.x), 0, r4(-ra.z) })
-			key({ x = footA.x, y = footA.y + C.twist[2], z = footA.z }, -ra.x, 0, -ra.z)
-			key({ x = footA.x, y = footA.y + C.twist[1], z = footA.z }, da.x, 0, da.z)
-			key({ x = footA.x + da.x * C.bend, y = footA.y, z = footA.z + da.z * C.bend }, 0, 1, 0)
+			if fromDoc then
+				local footA, nextA = line[1], line[2]
+				local da = { x = 0, z = 0 }
+				da.x, da.z = unit2(nextA.x - footA.x, nextA.z - footA.z)
+				local ra = AXES[fromDoc.rungs]
+				table.insert(upAt, { 0, r4(-ra.x), 0, r4(-ra.z) })
+				key({ x = footA.x, y = footA.y + C.twist[2], z = footA.z }, -ra.x, 0, -ra.z)
+				key({ x = footA.x, y = footA.y + C.twist[1], z = footA.z }, da.x, 0, da.z)
+				key({ x = footA.x + da.x * C.bend, y = footA.y, z = footA.z + da.z * C.bend }, 0, 1, 0)
+			end
 			if toDoc then
 				local footB, prevB = line[#line], line[#line - 1]
 				local db = { x = 0, z = 0 }
@@ -812,6 +1036,23 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 					end
 				end
 				enclosure.atEnd = { route = straightOf[r.id], t = 1, dir = -1 }
+				enclosure.forks = forks
+			end
+			local net = netLinks[r.id]
+			if net then
+				enclosure.atStart = net.atStart
+				enclosure.atEnd = net.atEnd
+				local forks = {}
+				for _, f in net.forks do
+					table.insert(forks, {
+						t = f.t,
+						route = f.route,
+						toT = f.toT,
+						dir = f.dir,
+						name = f.name,
+						window = r4(length),
+					})
+				end
 				enclosure.forks = forks
 			end
 			local pts = {}
@@ -856,6 +1097,8 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 					route, t = r.id, 1
 				end
 			end
+			assert(route ~= 0, `SewerLayout: mouth {m.id} is on no route`)
+			local section = routeSection[route]
 			local w = p.walkway
 			for _, r in p.routes do
 				if r.from == m.id and r.wFrom then
@@ -919,6 +1162,7 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 
 		-- the passages' carve, lamps and signs
 		for _, pass in pipe.passages do
+			local section = sections[pass.section]
 			local pts = pass.points
 			for i = 1, #pts - 1 do
 				local a, b = pts[i], pts[i + 1]
@@ -944,6 +1188,34 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 							a.z + dz * s + lz * l,
 							wy - section.below - margin,
 							wy + section.crown + margin,
+							"passage"
+						)
+					end
+				end
+			end
+			-- a sharp bend (SewerLayout.bends): the square room round the axis' corner, carved whole
+			for _, bend in SewerLayout.bends(pass) do
+				assert(
+					math.abs(bend.ux * bend.vx + bend.uz * bend.vz) < 1e-3,
+					`SewerLayout: route {pass.route} bends sharply but not at a right angle at ({bend.x}, {bend.z})`
+				)
+				local before, after = pass.points[bend.index - 1], pass.points[bend.index + 1]
+				assert(
+					before.y == bend.y and after.y == bend.y,
+					`SewerLayout: route {pass.route} turns its right angle on a grade at ({bend.x}, {bend.z})`
+				)
+				local hw = section.outerHalf + margin
+				local n = math.ceil(2 * hw / C.sampleStep)
+				for i = 0, n do
+					for k = 0, n do
+						local s, l = -hw + 2 * hw * i / n, -hw + 2 * hw * k / n
+						addColumn(
+							cols,
+							voxel,
+							bend.x + bend.ux * s - bend.uz * l,
+							bend.z + bend.uz * s + bend.ux * l,
+							bend.y - section.below - margin,
+							bend.y + section.crown + margin,
 							"passage"
 						)
 					end
@@ -976,6 +1248,7 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 							y = r4(y + section.lamp[2]),
 							z = r4(a.z + dz * (d - acc) + lz * lampSide * section.lamp[1]),
 							facing = { x = r4(-lx * lampSide), z = r4(-lz * lampSide) },
+							section = pass.section,
 						})
 						break
 					end
@@ -987,8 +1260,11 @@ function SewerLayout.build(doc: any, opts: BuildOptions?): Compiled
 		-- a sign at each shaft foot, on the passage's end wall, facing along the run
 		for _, pass in pipe.passages do
 			local pts = pass.points
-			local ends = { { pts[1], pts[2] } }
-			if not junction then
+			local ends = {}
+			if pass.from == "mouth" then
+				table.insert(ends, { pts[1], pts[2] })
+			end
+			if pass.to == "mouth" then
 				table.insert(ends, { pts[#pts], pts[#pts - 1] })
 			end
 			for _, e in ends do
@@ -1103,9 +1379,11 @@ function SewerLayout.new(compiled: Compiled): Layout
 	local stretches: { Stretch } = {}
 	local wells: { Well } = {}
 	local rooms: { Room } = {}
+	local sectionOfRoute: { [number]: Section } = {}
 	for _, p in compiled.pipes do
-		local section = compiled.sections[p.section]
 		for _, pass in p.passages do
+			local section = compiled.sections[pass.section]
+			sectionOfRoute[pass.route] = section
 			for i = 1, #pass.points - 1 do
 				local a, b = pass.points[i], pass.points[i + 1]
 				local len = math.sqrt((b.x - a.x) ^ 2 + (b.z - a.z) ^ 2)
@@ -1129,7 +1407,7 @@ function SewerLayout.new(compiled: Compiled): Layout
 	end
 	for _, m in compiled.mouths do
 		local s = m.shaft
-		local section = compiled.sections[(pipeById[m.pipe] :: Pipe).section]
+		local section = sectionOfRoute[m.route] or compiled.sections[(pipeById[m.pipe] :: Pipe).section]
 		table.insert(wells, {
 			space = m.space,
 			cx = s.cx,
@@ -1153,6 +1431,25 @@ function SewerLayout.new(compiled: Compiled): Layout
 			below = section.below,
 			crown = section.crown,
 		})
+	end
+	-- the square room at each right-angle bend
+	for _, p in compiled.pipes do
+		for _, pass in p.passages do
+			local section = compiled.sections[pass.section]
+			for _, b in SewerLayout.bends(pass) do
+				table.insert(rooms, {
+					space = p.space,
+					cx = b.x,
+					cz = b.z,
+					y = b.y,
+					ux = b.ux,
+					uz = b.uz,
+					half = section.outerHalf,
+					below = section.below,
+					crown = section.crown,
+				})
+			end
+		end
 	end
 
 	local layout = {} :: Layout
