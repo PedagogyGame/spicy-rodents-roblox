@@ -83,6 +83,7 @@ export type Way = {
 	foot: FootPath.Finder,
 	rooms: { Room },
 	roomOf: { [string]: Room }, -- box id -> its room
+	streams: Streams.Layout?, -- the town data's streams (D54): their crossings' decks (deckAt)
 }
 
 -- (dodges: the posts standing on it, each { u along the lane, the step aside from its line }: dodges())
@@ -624,6 +625,48 @@ local function streamsOf(data: any?): Streams.Compiled?
 	return if L then L.c else nil
 end
 
+-- deckAt(way, x, z, ground) -> number: where a walker stands at (x, z) over `ground` (its own ground there): on a
+-- stream's footbridge, the marsh's plank walk or a line of stepping stones its deck (World/Streams.deckAt, from the
+-- town data's streams, so a walker on a crossing's link stands on the deck whether or not World/Height carves the
+-- streams), and DECK_RAMP studs past either end of a crossing a ramp from the deck's end down to the ground (the deck's end
+-- is a step up of 0.6 st on the carved banks, more on any other ground: never an edge walked into). Else `ground`.
+WalkWay.DECK_RAMP = 6
+function WalkWay.deckAt(way: Way, x: number, z: number, ground: number): number
+	local L = way.streams
+	if L == nil then
+		return ground
+	end
+	local y = ground
+	local deck = Streams.deckAt(L, x, z)
+	if deck and deck > y then
+		y = deck
+	end
+	for _, c in L.c.crossings do
+		do
+			local dx, dz = c.bx - c.ax, c.bz - c.az
+			local len = math.sqrt(dx * dx + dz * dz)
+			local ux, uz = dx / len, dz / len
+			local along = (x - c.ax) * ux + (z - c.az) * uz
+			local across = math.abs((x - c.ax) * uz - (z - c.az) * ux)
+			if across <= c.half then
+				local out, top = nil, nil
+				if along < 0 and along > -WalkWay.DECK_RAMP then
+					out, top = -along, c.ya
+				elseif along > len and along < len + WalkWay.DECK_RAMP then
+					out, top = along - len, c.yb
+				end
+				if out and top and top > ground then
+					local r = top - (top - ground) * out / WalkWay.DECK_RAMP
+					if r > y then
+						y = r
+					end
+				end
+			end
+		end
+	end
+	return y
+end
+
 -- The streams' crossings as FootPath links (D54, World/Streams: the footbridges, the stepping stones, the marsh's plank
 -- walk): each from CROSS_OUT past one end, on the bank, to CROSS_OUT past the other, walked straight; AI/TownAI's ground
 -- stands a walker on the deck over the water (World/Height.streamDeckAt). None without streams.
@@ -766,7 +809,7 @@ function WalkWay.new(opts: Opts): Way
 		end,
 		blockedBox = blockedBox,
 	})
-	local way: Way = { colliders = c, foot = foot, rooms = {}, roomOf = {} }
+	local way: Way = { colliders = c, foot = foot, rooms = {}, roomOf = {}, streams = streamLayout }
 	local function add(room: Room)
 		table.insert(way.rooms, room)
 		way.roomOf[room.id] = room

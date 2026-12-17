@@ -190,6 +190,43 @@ return function(t)
 		end
 	end)
 
+	t.test(
+		"a walker on a crossing's link stands on its deck, on the game's ground and on plain ground alike",
+		function()
+			-- (AI/TownAI's ground: WalkWay.deckAt over the walker's own ground; the decks are the town data's, so on the v5.4
+			-- ground the town's specs run on, which has no streams carved, a walker still walks up onto the deck's top)
+			local data = Data.default()
+			for _, mode in { "game", "plain" } do
+				local was = Height.configured()
+				Height.configure(if mode == "game" then ext else nil)
+				local way = WalkWay.new({ data = data })
+				for _, l in WalkWay.crossingLinks(data) do
+					local n = math.ceil(math.sqrt((l[3] - l[1]) ^ 2 + (l[4] - l[2]) ^ 2) / 0.25)
+					local prev: number? = nil
+					local worst = 0
+					for k = 0, n do
+						local x, z = l[1] + (l[3] - l[1]) * k / n, l[2] + (l[4] - l[2]) * k / n
+						local y = WalkWay.deckAt(way, x, z, Height.at(x, z))
+						local deck = Streams.deckAt(L, x, z)
+						if deck then
+							t.truthy(y >= deck - 1e-9, `{mode}: on the deck at ({x}, {z})`)
+						end
+						if prev then
+							worst = math.max(worst, math.abs(y - (prev :: number)))
+						end
+						prev = y
+					end
+					t.truthy(
+						worst <= 0.4,
+						`{mode}: no step up or down along the link from ({l[1]}, {l[2]}): {worst} st a quarter stud`
+					)
+				end
+				Height.configure(was)
+			end
+			Height.configure(ext)
+		end
+	)
+
 	t.test("the roads over the culverts are dry road: the traffic is untouched", function()
 		local exp = Data.default():module("Expansion") :: any
 		local roads = {}
