@@ -8,14 +8,14 @@ return {
 		deer = { bodies = 6 },
 		fox = { bodies = 1 },
 		rodent = { bodies = 1 },
-		squirrel = { autumn = 17, max = 17, min = 13, reentryPerDay = 1 },
+		squirrel = { autumn = 15, max = 15, min = 11, reentryPerDay = 1 },
 	},
 	borrowed = {
 		note = "paintball bots and fender-bender drivers borrow bodies above their floors (D25, D29); never extra Humanoids",
 		paintballBotsMax = 16,
 	},
 	fullServerCutOrder = { "townsperson", "shop_worker", "attraction_staff" },
-	hardCap = { frb = 92, w3c = 92 },
+	hardCap = { frb = 92, w3c = 91 },
 	nonHumanoid = { motorcyclists = 2, note = "decision 21: AI-only rigs, never possessed", noveltyRiders = 6 },
 	phases = { "frb", "w3c" },
 	posts = {
@@ -25,10 +25,10 @@ return {
 			fullFloor = { frb = 4, w3c = 4 },
 			infectedAtStart = 6,
 			neverCut = false,
-			note = "walkers and residents; the street floor is cut first at a full server; FRB 32 (D50 amendment: 29 + 10% rounded up; was 34 until five went to the bowling alley's employees, attraction_staff); each one lives in a home of their own (owner D49); W3c 30 -> 32 for D52's 40 human slots",
+			note = "walkers and residents; the street floor is cut first at a full server; FRB 32 (D50 amendment: 29 + 10% rounded up; was 34 until five went to the bowling alley's employees, attraction_staff); each one lives in a home of their own (owner D49); W3c 30 -> 31 for D52's 39 human slots",
 			site = "street",
 			species = "human",
-			standing = { frb = 32, w3c = 32 },
+			standing = { frb = 32, w3c = 31 },
 		},
 		{
 			id = "shop_worker",
@@ -83,6 +83,6 @@ return {
 		},
 	},
 	reserve = { frb = 10, w3c = 6 },
-	src = "BUILD_PLAN §1.5 rev-4 body budget table; brief v2 §4-§5 (police floor 6, hospital floor 10, ambulance crews on top); Addendum B4; Addendum D50 amendment (every FRB post's standing count up 10%, rounded up: 72 -> 82; the FRB hard cap 90 -> 92, the 82 standing plus the unchanged reserve of 10; the W3c column is not yet re-planned); Addendum D52 (53 player slots, 40 of them human: invariant 11 needs the W3c standing bodies >= 40 + 46 floors, so the W3c townspeople 30 -> 32 and the W3c hard cap 90 -> 92; the squirrel float 10-14 -> 13-17 so the 10 player squirrels still leave the brief's 3-7 of the computer's). Player-slot counts live only in src/shared/Roles/Ladder.luau (invariant 13); the compiler reads them from there for invariants 11 and 20.",
+	src = "BUILD_PLAN §1.5 rev-4 body budget table; brief v2 §4-§5 (police floor 6, hospital floor 10, ambulance crews on top); Addendum B4; Addendum D50 amendment (every FRB post's standing count up 10%, rounded up: 72 -> 82; the FRB hard cap 90 -> 92, the 82 standing plus the unchanged reserve of 10; the W3c column is not yet re-planned); Addendum D52 (50 player slots, 39 of them human: invariant 11 needs the W3c standing bodies >= 39 + 46 floors, so the W3c townspeople 30 -> 31 and the W3c hard cap 90 -> 91, the standing bodies and the reserve; the squirrel float 10-14 -> 11-15 so the 8 player squirrels still leave the brief's 3-7 of the computer's). Player-slot counts live only in src/shared/Roles/Ladder.luau (invariant 13); the compiler reads them from there for invariants 11 and 20.",
 	supplyOrder = { "above_floor_same_post", "repost_above_floor", "deploy_reserve", "drop_to_full_floors" },
 }

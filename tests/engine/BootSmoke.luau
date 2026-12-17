@@ -98,7 +98,7 @@ local function checkProperties(): ({ [string]: boolean }, { string }, { [string]
 						:WaitForChild("Roles")
 						:WaitForChild("Ladder")
 				)
-				return players.MaxPlayers == Ladder.server.maxPlayers -- 53 since D52
+				return players.MaxPlayers == Ladder.server.maxPlayers -- 50 since D52 (the place's own 50)
 			end,
 		},
 		{

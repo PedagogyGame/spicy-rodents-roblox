@@ -24,8 +24,8 @@ export type Config = {
 	hardCap: number,
 	squirrelFloat: { min: number, max: number },
 	deerBodies: number,
-	playerSlots: number, -- Ladder.server.maxPlayers (53 since D52; 49 in brief v2 §5); the arithmetic lives in Roles/Ladder
-	squirrelSlots: number, -- Ladder.rungs.squirrel.playerSlots (10 since D52; 7 in brief v2 §5)
+	playerSlots: number, -- Ladder.server.maxPlayers (50 since D52; 49 in brief v2 §5); the arithmetic lives in Roles/Ladder
+	squirrelSlots: number, -- Ladder.rungs.squirrel.playerSlots (8 since D52; 7 in brief v2 §5)
 }
 
 export type PostState = { ai: number, player: number }
@@ -238,7 +238,7 @@ function Population.validate(config: Config): (boolean, { string })
 		)
 	end
 	-- brief v2 §5's float of 10-14 bodies held 7 player squirrels, so 3-7 of the computer's at any time (player squirrels
-	-- count toward the float); D52's 10 player squirrels keep that margin: the float moves with the slots (13-17)
+	-- count toward the float); D52's 8 player squirrels keep that margin: the float moves with the slots (11-15)
 	local wildLow = config.squirrelFloat.min - config.squirrelSlots
 	local wildHigh = config.squirrelFloat.max - config.squirrelSlots
 	if wildLow < 3 or wildHigh > 7 or config.squirrelFloat.min > config.squirrelFloat.max then
