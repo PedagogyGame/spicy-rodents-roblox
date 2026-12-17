@@ -61,22 +61,29 @@ local function housing(kit: any, m: any)
 	kit:box(m, "Curb", h.x1, c.x1, c.y0, c.y1, h.d0, s.d0, C.curb, "Concrete")
 	kit:box(m, "Curb", h.x1, c.x1, c.y0, c.y1, s.d1, h.d1, C.curb, "Concrete")
 	-- the panels: north (doors), south, the roof, the west face round the duct
-	kit:box(m, "PanelNorth", h.x0, h.x1, h.y0, h.y1, h.d0, h.d0 + sk, C.panel, "DiamondPlate")
-	kit:box(m, "PanelSouth", h.x0, h.x1, h.y0, h.y1, h.d1 - sk, h.d1, C.panel, "DiamondPlate")
+	kit:box(m, "PanelNorth", h.x0, h.x1, h.y0, h.y1 - sk, h.d0, h.d0 + sk, C.panel, "DiamondPlate")
+	kit:box(m, "PanelSouth", h.x0, h.x1, h.y0, h.y1 - sk, h.d1 - sk, h.d1, C.panel, "DiamondPlate")
 	kit:box(m, "PanelTop", h.x0, h.x1, h.y1 - sk, h.y1, h.d0, h.d1, C.panel, "Metal")
-	kit:box(m, "PanelWest", h.x0, h.x0 + sk, h.y0, DU.y0, h.d0, h.d1, C.panel, "Metal")
-	kit:box(m, "PanelWest", h.x0, h.x0 + sk, DU.y1, h.y1, h.d0, h.d1, C.panel, "Metal")
-	kit:box(m, "PanelWest", h.x0, h.x0 + sk, DU.y0, DU.y1, h.d0, DU.d0, C.panel, "Metal")
-	kit:box(m, "PanelWest", h.x0, h.x0 + sk, DU.y0, DU.y1, DU.d1, h.d1, C.panel, "Metal")
+	-- (the side panels stop at the north and south panels' inner faces: where they overlapped, the plate and the
+	-- sheet metal shared the corner faces and flickered, owner D52)
+	local e0, e1 = h.d0 + sk, h.d1 - sk
+	kit:box(m, "PanelWest", h.x0, h.x0 + sk, h.y0, DU.y0, e0, e1, C.panel, "Metal")
+	kit:box(m, "PanelWest", h.x0, h.x0 + sk, DU.y1, h.y1 - sk, e0, e1, C.panel, "Metal")
+	kit:box(m, "PanelWest", h.x0, h.x0 + sk, DU.y0, DU.y1, e0, DU.d0, C.panel, "Metal")
+	kit:box(m, "PanelWest", h.x0, h.x0 + sk, DU.y0, DU.y1, DU.d1, e1, C.panel, "Metal")
 	-- the east face round the louvre bank
 	local lv = A.louvre
-	kit:box(m, "PanelEast", h.x1 - sk, h.x1, h.y0, h.y1, h.d0, lv.d0, C.panel, "Metal")
-	kit:box(m, "PanelEast", h.x1 - sk, h.x1, h.y0, h.y1, lv.d1, h.d1, C.panel, "Metal")
-	kit:box(m, "PanelEast", h.x1 - sk, h.x1, lv.y1, h.y1, lv.d0, lv.d1, C.panel, "Metal")
-	-- rivet strips on the seams (north and south faces, every 3 studs), a rail round the top
+	kit:box(m, "PanelEast", h.x1 - sk, h.x1, h.y0, h.y1 - sk, e0, lv.d0, C.panel, "Metal")
+	kit:box(m, "PanelEast", h.x1 - sk, h.x1, h.y0, h.y1 - sk, lv.d1, e1, C.panel, "Metal")
+	kit:box(m, "PanelEast", h.x1 - sk, h.x1, lv.y1, h.y1 - sk, lv.d0, lv.d1, C.panel, "Metal")
+	-- rivet strips on the seams (north and south faces, every 3 studs), a rail round the top (standing 0.12 st over
+	-- the panels: its top lay on the roof panel's plane and flickered, seen from the stone bridge, owner D52)
 	for x = h.x0 + 3, h.x1 - 2, 3 do
-		kit:box(m, "Seam", x - 0.06, x + 0.06, h.y0, h.y1, h.d0 - 0.04, h.d0, C.seam, "Metal", VISUAL)
-		kit:box(m, "Seam", x - 0.06, x + 0.06, h.y0, h.y1, h.d1, h.d1 + 0.04, C.seam, "Metal", VISUAL)
+		-- (not across the access doors, whose leaves stand 0.08 off the panel)
+		if math.abs(x - 106.5) > 1.7 and math.abs(x - 111.5) > 1.7 then
+			kit:box(m, "Seam", x - 0.06, x + 0.06, h.y0, h.y1 - sk, h.d0 - 0.1, h.d0, C.seam, "Metal", VISUAL)
+		end
+		kit:box(m, "Seam", x - 0.06, x + 0.06, h.y0, h.y1 - sk, h.d1, h.d1 + 0.1, C.seam, "Metal", VISUAL)
 	end
 	kit:box(
 		m,
@@ -84,7 +91,7 @@ local function housing(kit: any, m: any)
 		h.x0 - 0.05,
 		h.x1 + 0.05,
 		h.y1 - 0.25,
-		h.y1,
+		h.y1 + 0.12,
 		h.d0 - 0.05,
 		h.d1 + 0.05,
 		C.seam,
@@ -245,9 +252,9 @@ local function stack(kit: any, m: any)
 		m,
 		"StackThroat",
 		st.x,
-		st.y1 + 0.11,
+		st.y1 + 0.15, -- its top 0.1 over the rim's (0.02 flickered, owner D52)
 		st.d,
-		0.02,
+		0.1,
 		st.r * 2 - 0.3,
 		"Y",
 		{ 18, 18, 20 },

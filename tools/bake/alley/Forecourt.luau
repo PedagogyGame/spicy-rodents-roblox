@@ -41,7 +41,7 @@ function Forecourt.build(kit: any, root: any, data: any)
 		kit:box(o, "RampCheek", cx - 0.25, cx + 0.25, -3.5, 0.3, ramp.d0, land.d0, C.brickDark, "Brick")
 	end
 	-- a mat at the doors, and a painted line where the ramp meets the walk
-	kit:box(o, "DoorMat", ent.x0 + 0.6, ent.x1 - 0.6, 0, 0.03, front - 2.6, front - 0.3, { 40, 44, 48 }, "Fabric", {
+	kit:box(o, "DoorMat", ent.x0 + 0.6, ent.x1 - 0.6, 0, 0.1, front - 2.6, front - 0.3, { 40, 44, 48 }, "Fabric", {
 		collide = false,
 	})
 	-- planters along the landing's edges (a stud's drop to the grass on the east side)
@@ -54,7 +54,7 @@ function Forecourt.build(kit: any, root: any, data: any)
 			x0 + 0.15,
 			x1 - 0.15,
 			0.85,
-			0.92,
+			1.1, -- heaped 0.2 over the brim (0.02 over it flickered, owner D52)
 			land.d0 + 0.15,
 			front - 1.35,
 			{ 70, 52, 36 },

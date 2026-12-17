@@ -112,7 +112,7 @@ local function planters(kit: any, root: any)
 			x0 + 0.15,
 			x1 - 0.15,
 			top - 0.05,
-			top + 0.05,
+			top + 0.2, -- heaped over the brim: a soil top 0.05 over the planter's flickered (owner D52)
 			d0 + 0.15,
 			d1 - 0.15,
 			{ 70, 52, 36 },

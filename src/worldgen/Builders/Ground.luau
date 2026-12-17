@@ -198,6 +198,35 @@ local function centre(z: number): number
 	return Height.riverCenterU(z / SPU) * SPU
 end
 
+-- The west approach (rd_030 and its two walks, x 1625..1860, |z| <= 31.75) as a hole in the bank plate.
+local APPROACH = { 1600, R.rampStart * SPU, -31.75, 31.75 }
+
+-- Rectangles { x0, x1, z0, z1 } minus one hole: the pieces left (up to four per rectangle).
+local function cutOut(rects: { { number } }, h: { number }): { { number } }
+	local out: { { number } } = {}
+	for _, r in rects do
+		local ix0, ix1 = math.max(r[1], h[1]), math.min(r[2], h[2])
+		local iz0, iz1 = math.max(r[3], h[3]), math.min(r[4], h[4])
+		if ix0 >= ix1 or iz0 >= iz1 then
+			table.insert(out, r)
+		else
+			if iz0 > r[3] then
+				table.insert(out, { r[1], r[2], r[3], iz0 })
+			end
+			if iz1 < r[4] then
+				table.insert(out, { r[1], r[2], iz1, r[4] })
+			end
+			if ix0 > r[1] then
+				table.insert(out, { r[1], ix0, iz0, iz1 })
+			end
+			if ix1 < r[2] then
+				table.insert(out, { ix1, r[2], iz0, iz1 })
+			end
+		end
+	end
+	return out
+end
+
 -- The cobbled district ground in strips on both banks, stopping at the embankment coping.
 function Ground.district(ctx: Ctx)
 	local x0, x1, z0, z1 = extents(ctx)
@@ -217,19 +246,27 @@ function Ground.district(ctx: Ctx)
 		local west0, west1 = math.max(x0, plateau), cmin - HALF + 0.5
 		local east0, east1 = cmax + HALF - 0.5, x1
 		for side, span in { { west0, west1 }, { east0, east1 } } do
-			if span[2] - span[1] > 1 then
-				world(
-					ctx,
-					if first then "Greybox" else `Bank{side}_{k}`,
-					(span[1] + span[2]) / 2,
-					BANK_Y + 0.1 - THIN / 2, -- top 0.1 over the bank: under the asphalt approach (+0.14)
-					(a + b) / 2,
-					span[2] - span[1],
-					THIN,
-					b - a + 0.02,
-					{ color = color, material = material, castShadow = false }
-				)
-				first = false
+			-- the plate stops where the approach road and its walks lie over it (owner D52 flicker: their tops
+			-- were 0.04 st apart over 780 square studs at the foot of the west ramp)
+			local pieces: { { number } } = { { span[1], span[2], a, b + 0.02 } }
+			if side == 1 then
+				pieces = cutOut(pieces, APPROACH)
+			end
+			for n_, r in pieces do
+				if r[2] - r[1] > 1 and r[4] - r[3] > 0.05 then
+					world(
+						ctx,
+						if first then "Greybox" elseif n_ == 1 then `Bank{side}_{k}` else `Bank{side}_{k}_{n_}`,
+						(r[1] + r[2]) / 2,
+						BANK_Y + 0.1 - THIN / 2, -- top 0.1 over the bank: under the asphalt approach (+0.14)
+						(r[3] + r[4]) / 2 - 0.01,
+						r[2] - r[1],
+						THIN,
+						r[4] - r[3],
+						{ color = color, material = material, castShadow = false }
+					)
+					first = false
+				end
 			end
 		end
 	end
@@ -396,6 +433,7 @@ function Ground.bridge(ctx: Ctx)
 		return spring + math.sqrt(math.max((r0 + ring) ^ 2 - u * u, 0))
 	end
 	local N = 11
+	local SPANDREL_SET = 0.4
 	for a = 1, 5 do
 		local ax = (802 + 24 * (a - 1)) * SPU
 		for k = 0, N - 1 do
@@ -410,7 +448,9 @@ function Ground.bridge(ctx: Ctx)
 				zc,
 				len,
 				ring,
-				2 * halfD + 0.4,
+				-- every third block (dark) stands 0.3 st proud of the light ones: the blocks overlap along the
+				-- ring, and two faces of different stone on one plane flickered (owner D52)
+				2 * halfD + (if k % 3 == 0 then 1 else 0.4),
 				{
 					roll = th - math.pi / 2,
 					color = if k % 3 == 0 then STONE_DARK else STONE_LIGHT,
@@ -420,7 +460,8 @@ function Ground.bridge(ctx: Ctx)
 				}
 			)
 		end
-		-- spandrels: slices whose bottoms stay above the opening and below the ring's back
+		-- spandrels: slices whose bottoms stay above the opening and below the ring's back, set back SPANDREL_SET / 2
+		-- from the piers' and the deck's faces (their faces met the piers' on one plane: flicker, owner D52)
 		local outer = r0
 		local slices: { { number } } = {}
 		while outer > 0.5 do
@@ -441,7 +482,7 @@ function Ground.bridge(ctx: Ctx)
 					zc,
 					2 * out + 0.2,
 					slabBottom - y + 0.1,
-					2 * halfD,
+					2 * halfD - SPANDREL_SET,
 					{
 						color = STONE_LIGHT,
 						material = "Limestone",
@@ -459,7 +500,7 @@ function Ground.bridge(ctx: Ctx)
 						zc,
 						out - inner + 0.2,
 						slabBottom - y + 0.1,
-						2 * halfD,
+						2 * halfD - SPANDREL_SET,
 						{
 							color = STONE_LIGHT,
 							material = "Limestone",

@@ -60,8 +60,9 @@ function BridgeTower.plan(ctx: Spec.LotCtx)
 				role = "Window",
 			})
 		end
-		-- a red banner on the outer face
-		ctx.list:add(ctx.frame, `Banner{i}`, 0, (h - gallery) * 0.62, s * (pz + pd / 2 + 0.15), 4.5, 11, 0.2, {
+		-- a red banner on the outer face, hung clear of the string course it crosses (its face lay 0.1 st behind
+		-- the course's: a flicker from afar, owner D52)
+		ctx.list:add(ctx.frame, `Banner{i}`, 0, (h - gallery) * 0.62, s * (pz + pd / 2 + 0.45), 4.5, 11, 0.2, {
 			color = { 175, 89, 73 },
 			material = "Fabric",
 			canCollide = false,
