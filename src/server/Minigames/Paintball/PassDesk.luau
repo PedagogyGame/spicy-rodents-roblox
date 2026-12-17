@@ -22,7 +22,7 @@
 local Import = require("../../Import")
 local Contract: typeof(require(game.ReplicatedStorage.Shared.Minigames.Paintball.Contract)) =
 	Import.shared("Minigames/Paintball/Contract")
-local Tunables = Import.shared("Config/Tunables") :: any
+local Clock = Import.shared("Time/Clock") :: typeof(require("../../../shared/Time/Clock"))
 
 export type Charge = (player: any, cents: number, why: string) -> (boolean, string?)
 -- Where passes outlive the server (the profile): the game day a player's pass runs until, or nil
@@ -41,8 +41,7 @@ local PassDesk = {}
 
 -- A game day in real seconds, as the town's clock has it now.
 function PassDesk.daySecs(): number
-	local secs = Tunables.get("clock.realSecondsPerDay")
-	return if type(secs) == "number" and secs > 0 then secs else 720
+	return Clock.secondsPerDay() -- Tunables clock.realSecondsPerDay
 end
 
 local function who(player: any): any

@@ -11,7 +11,7 @@ return function(t)
 		t.eq(Tunables.get("squirrel.walk"), 18)
 		t.eq(Tunables.raw("squirrel.walk"), 7.2)
 		t.eq(Tunables.get("squirrel.shoulderHeight"), 1.2) -- already studs
-		t.eq(Tunables.get("clock.realSecondsPerDay"), 720)
+		t.eq(Tunables.get("clock.realSecondsPerDay"), 1014) -- owner D49: days 29% slower (was 720)
 		t.deepEq(Tunables.get("traffic.sedanBox"), { 2.35 * 2.5, 4.45 * 2.5, 2.04 * 2.5 })
 		local m = Tunables.meta("squirrel.walk")
 		t.eq(m.unit, "u/s")

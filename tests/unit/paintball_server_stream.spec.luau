@@ -720,7 +720,7 @@ return function(t)
 				"the town's own words for a short purse"
 			)
 			t.falsy(desk.has(bea))
-			t.eq(PassDesk.daySecs(), 720, "a game day is the town's twelve minutes")
+			t.eq(PassDesk.daySecs(), 1014, "a game day is the town's 16.9 minutes (owner D49)")
 		end
 	)
 

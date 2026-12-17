@@ -5,7 +5,11 @@
 -- phases"; §15 decision 10; worldgen_districts_art §14.3-14.4; BUILD_PLAN §1.4 Client/World/Sky, W6).
 -- Time: the server publishes the clock once (Server/Boot/DayClock: ClockEpoch, ClockBase, ClockRate attributes);
 -- here Shared/Time/Clock turns workspace:GetServerTimeNow() into game time, so every client shows the same moment
--- with no per-frame traffic. 12 real minutes per in-game day; Time/DayCurve holds sunrise and sunset longer.
+-- with no per-frame traffic. An in-game day is Tunables clock.realSecondsPerDay real seconds (owner D49: 1014, 16.9
+-- minutes); Time/DayCurve holds sunrise and sunset longer. Everything here that belongs to the day is keyed to the
+-- clock hour (SkyKeys) or the day count (moon phase, cloud weather), never to real seconds, so a longer day stretches
+-- dusk and dawn in proportion and each hour looks the same. Real-second timings here are the lights' own blink
+-- rates (beacon, harbour, lighthouse) and the far cars' speed, which are not part of the day.
 -- Every frame (lighting at 30 Hz):
 --   * Lighting: ClockTime through SkyKeys' warp (the sun is on the horizon inside the sunrise and sunset moments),
 --     Brightness, colour shifts, ambients, exposure, Atmosphere, ColorCorrection "Grade", Bloom, SunRays and the
@@ -43,9 +47,10 @@ Sky.MOON_DISTANCE = 900 -- studs from the camera (inside the haze; nearer scener
 Sky.MOON_ROWS = 40
 Sky.LIGHT_HZ = 30
 Sky.CARS = 10
--- until the server publishes its clock (Server/Boot/DayClock): its own opening moment, a golden afternoon
+-- until the server publishes its clock (Server/Boot/DayClock): its typical opening moment, a morning
+-- (DayClock.START_DAY, DayClock.START_HOUR; a server picks its own hour, mostly in the morning)
 Sky.FALLBACK_DAY = 9
-Sky.FALLBACK_HOUR = 16.75
+Sky.FALLBACK_HOUR = 8.0
 
 local lamps = 0
 
@@ -374,8 +379,7 @@ function Sky.start(): () -> ()
 
 	local clock: any
 	local function rebuild()
-		local rspd = ReplicatedStorage:GetAttribute("ClockRealSecondsPerDay")
-		local perDay = if type(rspd) == "number" then rspd else 720
+		local perDay = Clock.publishedSecondsPerDay(ReplicatedStorage) -- (Tunables until the server publishes)
 		if type(ReplicatedStorage:GetAttribute("ClockEpoch")) == "number" then
 			clock = Clock.fromEngine(perDay)
 		else

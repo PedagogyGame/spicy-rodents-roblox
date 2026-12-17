@@ -42,8 +42,8 @@ local AlleyLayout = Import.shared("Attractions/AlleyLayout") :: typeof(require("
 local Games = Import.shared("Minigames/Games") :: typeof(require("../../shared/Minigames/Games"))
 local Session = Import.shared("Minigames/Session") :: typeof(require("../../shared/Minigames/Session"))
 local Rng = Import.shared("Util/Rng") :: typeof(require("../../shared/Util/Rng"))
-local Tunables = Import.shared("Config/Tunables") :: typeof(require("../../shared/Config/Tunables"))
 local EconomyRules = Import.shared("Economy/EconomyRules") :: typeof(require("../../shared/Economy/EconomyRules"))
+local Clock = Import.shared("Time/Clock") :: typeof(require("../../shared/Time/Clock"))
 local ServerGame = require("./ServerGame")
 local ServerGames = require("./ServerGames")
 
@@ -144,8 +144,7 @@ local function passOn(charge: (player: any, cents: number, why: string) -> (bool
 		return player
 	end
 	local function daySeconds(): number
-		local secs = Tunables.get("clock.realSecondsPerDay")
-		return if type(secs) == "number" and secs > 0 then secs else 720
+		return Clock.secondsPerDay() -- Tunables clock.realSecondsPerDay
 	end
 	local function spec(): any
 		return EconomyRules.pass(EconomyRules.PASS)
