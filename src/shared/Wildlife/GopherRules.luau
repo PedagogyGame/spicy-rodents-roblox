@@ -4,7 +4,7 @@
 -- always scatter, always just faster than the squirrel. but squirrels can traverse them"). Pure: the server's brains
 -- (Server/Wildlife/GopherService) and the client's drawing (Client/World/GopherView) read the same numbers and the
 -- same legs, so the gopher a player sees is where the server says it is. Studs, seconds, the game clock's hour.
---   * Who: C.perNetwork of them live in each network of Shared/World/BurrowLayout (the network's `gophers`, 2 to 4),
+--   * Who: each network of Shared/World/BurrowLayout keeps its own count (its `gophers`, 2 to 4, 15 in all),
 --     each with that network as its home and the nest (the CozyNest's bed, else the Pantry) as its bed. Never a body
 --     a player can hold: no actor, no slot, no route of their own.
 --   * Day and night (Shared/Time/Clock's hour): by day (C.dayFrom to C.dayTo) a gopher is out C.outByDay of the
