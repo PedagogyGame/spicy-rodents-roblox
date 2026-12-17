@@ -127,15 +127,23 @@ function Backdrop.run(): { [string]: any }
 
 	-- the clock ------------------------------------------------------------------------------------------
 	local DayClock = (require :: any)(server:WaitForChild("Boot"):WaitForChild("DayClock"))
-	for _, a in { "ClockEpoch", "ClockBase", "ClockRate", "ClockRealSecondsPerDay" } do
+	for _, a in { "ClockEpoch", "ClockBase", "ClockRate", "ClockRealSecondsPerDay", "ClockStartHour" } do
 		ReplicatedStorage:SetAttribute(a, nil)
 	end
 	DayClock.publish(ReplicatedStorage)
 	local Clock = (require :: any)(shared:WaitForChild("Time"):WaitForChild("Clock"))
 	local g = Clock.fromEngine(ReplicatedStorage:GetAttribute("ClockRealSecondsPerDay")):game()
-	numbers.clockAtBoot = { day = g.day, hour = g.hour, segment = g.segment, phase = g.phase }
+	-- a server opens at an hour of its own (owner D49: mostly 07:00-09:30, one in five at any hour), published
+	local startHour = ReplicatedStorage:GetAttribute("ClockStartHour")
+	numbers.clockAtBoot = { day = g.day, hour = g.hour, segment = g.segment, phase = g.phase, start = startHour }
+	check(type(startHour) == "number" and startHour >= 0 and startHour < 24, `start hour {startHour}`)
 	check(g.day == DayClock.START_DAY, `clock day {g.day}`)
-	check(math.abs(g.hour - DayClock.START_HOUR) < 0.2, `clock hour {g.hour}`)
+	local off = math.abs(g.hour - (startHour or -99)) % 24
+	check(math.min(off, 24 - off) < 0.2, `clock hour {g.hour} (opened at {startHour})`)
+	check(
+		ReplicatedStorage:GetAttribute("ClockRealSecondsPerDay") == DayClock.REAL_SECONDS_PER_DAY,
+		"the day's length is published"
+	)
 
 	-- the client sky against the real Lighting ------------------------------------------------------------
 	local client = StarterPlayer:WaitForChild("StarterPlayerScripts"):WaitForChild("Client")

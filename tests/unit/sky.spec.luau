@@ -9,6 +9,7 @@ local DayCurve = require("@shared/Time/DayCurve")
 local Clock = require("@shared/Time/Clock")
 local Moon = require("@shared/Time/Moon")
 local DayClock = require("@server/Boot/DayClock")
+local Tunables = require("@shared/Config/Tunables")
 local Sky = require("@client/World/Sky")
 
 local function hex(s: string): { number }
@@ -97,39 +98,49 @@ return function(t)
 		t.near(SkyKeys.illumination(0), 0, 1e-9, "new")
 	end)
 
-	t.test("DayClock: a new server opens on a golden afternoon with a waxing gibbous moon; clients agree", function()
+	t.test("DayClock: a new server opens on day 9 at its hour (a morning by default); clients agree", function()
+		local perDay = DayClock.REAL_SECONDS_PER_DAY
+		-- the one source of the day's length (owner D49: 1014 s, the clock at 71% of the 720 s day's speed)
+		t.eq(perDay, Tunables.get("clock.realSecondsPerDay"))
+		t.eq(perDay, 1014)
 		local base = DayClock.base()
 		local now = 1000
 		local function fakeTime(): number
 			return now
 		end
-		local perDay = DayClock.REAL_SECONDS_PER_DAY
 		local a = Clock.new({ serverTime = fakeTime, epoch = 500, base = base, realSecondsPerDay = perDay })
 		local b = Clock.new({ serverTime = fakeTime, epoch = 500, base = base, realSecondsPerDay = perDay })
 		now = 500
 		local g = a:game()
 		t.eq(g.day, DayClock.START_DAY)
 		t.near(g.hour, DayClock.START_HOUR, 1e-6)
-		t.eq(g.segment, "goldenPm")
-		t.eq(g.phase, "waxing gibbous")
+		t.eq(g.segment, "goldenAm")
+		t.truthy(SkyKeys.illumination(Moon.phase(g.day + g.dayFrac)) > 0.6, "a bright moon for the first night")
 		now = 500 + 123.4
 		t.deepEq(a:game(), b:game())
-		-- one in-game day is 12 real minutes (owner 2026-11-10), and dawn and dusk are slow: the sun
-		-- takes over a minute to rise and to set, with over a minute of golden light either side
-		t.eq(perDay, 1014) -- owner D49 (was 720)
+		-- dawn and dusk are slow: the sun takes over a minute and a half to rise and to set, with two minutes of
+		-- golden light either side (owner D49: "too strange seeing the sunset like that and sunrise like that")
 		for _, seg in { "sunrise", "sunset", "goldenAm", "goldenPm" } do
 			t.truthy(
-				DayCurve.DEFAULT_SHARES[seg] * perDay >= 70,
+				DayCurve.DEFAULT_SHARES[seg] * perDay >= 100,
 				`{seg} lasts {DayCurve.DEFAULT_SHARES[seg] * perDay} s`
 			)
 		end
+		-- a server opened on a golden afternoon (16:45, the old fixed start) is still in the sunset at the same
+		-- point of the day as before: 140 s in at a 720 s day, so 140 * 1014 / 720 s in now
+		local pm = Clock.new({
+			serverTime = fakeTime,
+			epoch = 500,
+			base = DayClock.base(nil, 16.75),
+			realSecondsPerDay = perDay,
+		})
 		now = 500 + 140 * perDay / 720
-		t.eq(a:game().segment, "sunset", "over two minutes in, the sun is still setting")
-		t.eq(a:game().day, DayClock.START_DAY)
+		t.eq(pm:game().segment, "sunset", "the sun is still setting")
+		t.eq(pm:game().day, DayClock.START_DAY)
 		now = 500 + perDay
 		t.near(a:game().hour, DayClock.START_HOUR, 1e-6)
 		t.eq(a:game().day, DayClock.START_DAY + 1)
-		-- before the server publishes, the client shows the same opening moment
+		-- before the server publishes, the client shows the typical opening moment
 		t.eq(Sky.FALLBACK_DAY, DayClock.START_DAY)
 		t.eq(Sky.FALLBACK_HOUR, DayClock.START_HOUR)
 	end)
