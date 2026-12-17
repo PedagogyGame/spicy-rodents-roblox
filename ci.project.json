@@ -45,7 +45,7 @@
     "Players": {
       "$properties": {
         "CharacterAutoLoads": false,
-        "MaxPlayers": 49
+        "MaxPlayers": 53
       }
     },
 

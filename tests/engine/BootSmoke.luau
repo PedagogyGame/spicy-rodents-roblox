@@ -89,10 +89,16 @@ local function checkProperties(): ({ [string]: boolean }, { string }, { [string]
 		{
 			-- Players.MaxPlayers in the place file is overridden at runtime by the Place's serverSize
 			-- (Creator Hub "Max players" / cloud v2 PATCH), so a mismatch is a warning, not a failure.
-			name = "MaxPlayers49",
+			name = "MaxPlayers",
 			warnOnly = true,
 			read = function()
-				return players.MaxPlayers == 49
+				local Ladder = (require :: any)(
+					game:GetService("ReplicatedStorage")
+						:WaitForChild("Shared")
+						:WaitForChild("Roles")
+						:WaitForChild("Ladder")
+				)
+				return players.MaxPlayers == Ladder.server.maxPlayers -- 53 since D52
 			end,
 		},
 		{

@@ -1,11 +1,11 @@
 {
   "$schema": "../tools/compile/schema/population.schema.json",
-  "src": "BUILD_PLAN §1.5 rev-4 body budget table; brief v2 §4-§5 (police floor 6, hospital floor 10, ambulance crews on top); Addendum B4; Addendum D50 amendment (every FRB post's standing count up 10%, rounded up: 72 -> 82; the FRB hard cap 90 -> 92, the 82 standing plus the unchanged reserve of 10; the W3c column is not yet re-planned). Player-slot counts live only in src/shared/Roles/Ladder.luau (invariant 13); the compiler reads them from there for invariants 11 and 20.",
+  "src": "BUILD_PLAN §1.5 rev-4 body budget table; brief v2 §4-§5 (police floor 6, hospital floor 10, ambulance crews on top); Addendum B4; Addendum D50 amendment (every FRB post's standing count up 10%, rounded up: 72 -> 82; the FRB hard cap 90 -> 92, the 82 standing plus the unchanged reserve of 10; the W3c column is not yet re-planned); Addendum D52 (53 player slots, 40 of them human: invariant 11 needs the W3c standing bodies >= 40 + 46 floors, so the W3c townspeople 30 -> 32 and the W3c hard cap 90 -> 92; the squirrel float 10-14 -> 13-17 so the 10 player squirrels still leave the brief's 3-7 of the computer's). Player-slot counts live only in src/shared/Roles/Ladder.luau (invariant 13); the compiler reads them from there for invariants 11 and 20.",
   "phases": ["frb", "w3c"],
-  "hardCap": { "frb": 92, "w3c": 90 },
+  "hardCap": { "frb": 92, "w3c": 92 },
   "reserve": { "frb": 10, "w3c": 6 },
   "posts": [
-    { "id": "townsperson", "species": "human", "standing": { "frb": 32, "w3c": 30 }, "floor": { "frb": 8, "w3c": 8 }, "fullFloor": { "frb": 4, "w3c": 4 }, "neverCut": false, "site": "street", "infectedAtStart": 6, "note": "walkers and residents; the street floor is cut first at a full server; FRB 32 (D50 amendment: 29 + 10% rounded up; was 34 until five went to the bowling alley's employees, attraction_staff); each one lives in a home of their own (owner D49)" },
+    { "id": "townsperson", "species": "human", "standing": { "frb": 32, "w3c": 32 }, "floor": { "frb": 8, "w3c": 8 }, "fullFloor": { "frb": 4, "w3c": 4 }, "neverCut": false, "site": "street", "infectedAtStart": 6, "note": "walkers and residents; the street floor is cut first at a full server; FRB 32 (D50 amendment: 29 + 10% rounded up; was 34 until five went to the bowling alley's employees, attraction_staff); each one lives in a home of their own (owner D49); W3c 30 -> 32 for D52's 40 human slots" },
     { "id": "shop_worker", "species": "human", "standing": { "frb": 7, "w3c": 12 }, "floor": { "frb": 6, "w3c": 12 }, "fullFloor": { "frb": 6, "w3c": 8 }, "neverCut": false, "site": "shops", "note": "shared rota over open businesses; the furthest show 'Back soon' at a full server (W3c)" },
     { "id": "hospital_staff", "species": "human", "standing": { "frb": 16, "w3c": 14 }, "floor": { "frb": 10, "w3c": 10 }, "fullFloor": { "frb": 10, "w3c": 10 }, "neverCut": true, "site": "hospital_main", "note": "brief v2 §5: at least 10 NPC hospital staff" },
     { "id": "ambulance_crew", "species": "human", "standing": { "frb": 4, "w3c": 3 }, "floor": { "frb": 2, "w3c": 2 }, "fullFloor": { "frb": 2, "w3c": 2 }, "neverCut": true, "site": "hosp_ambulance_bay", "note": "its own post; does not count toward the hospital floor" },
@@ -15,7 +15,7 @@
   "nonHumanoid": { "noveltyRiders": 6, "motorcyclists": 2, "note": "decision 21: AI-only rigs, never possessed" },
   "borrowed": { "paintballBotsMax": 16, "note": "paintball bots and fender-bender drivers borrow bodies above their floors (D25, D29); never extra Humanoids" },
   "animals": {
-    "squirrel": { "min": 10, "max": 14, "autumn": 14, "reentryPerDay": 1 },
+    "squirrel": { "min": 13, "max": 17, "autumn": 17, "reentryPerDay": 1 },
     "rodent": { "bodies": 1 },
     "deer": { "bodies": 6 },
     "fox": { "bodies": 1 }

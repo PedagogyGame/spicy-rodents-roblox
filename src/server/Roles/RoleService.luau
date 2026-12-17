@@ -76,7 +76,7 @@ export type JoinResult = "admitted" | "possessed" | "kicked"
 export type Deps = {
 	possession: any, -- Server/Actors/Possession Service (possess, release, swap)
 	pickBody: (player: any, rung: string?) -> any?, -- an Actor for the rung, or nil when none is free
-	maxPlayers: number?, -- test override; default Ladder.server.maxPlayers (49)
+	maxPlayers: number?, -- test override; default Ladder.server.maxPlayers (53)
 	kick: ((player: any, message: string) -> ())?, -- default player:Kick(message)
 	now: (() -> number)?, -- seconds (default os.clock)
 	notify: ((player: any, kind: string, data: any) -> ())?, -- offers, idle warnings, toasts

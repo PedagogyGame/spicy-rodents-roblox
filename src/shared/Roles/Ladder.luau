@@ -24,18 +24,21 @@ local GigRules = require("../Gigs/GigRules")
 
 local Ladder = {}
 
--- Addendum B4: the place stays at 50; admit turns the 50th arrival away before any body or profile.
-Ladder.server = table.freeze({ maxPlayers = 49, liveServerSize = 50 })
-Ladder.FULL_MESSAGE = "This town is full (49 players). Please try another server."
--- brief v2 §5: 35 human-species player slots INCLUDING hospital and police (decision 28).
-Ladder.humanSlots = table.freeze({ total = 35 })
+-- Addendum D52 (was B4's 49 on a place of 50): 53 players, and the place's Max Players goes to 53 too (the owner sets it
+-- at publish; liveServerSize is that setting). admit still turns away any arrival past maxPlayers before any body or
+-- profile (a safety net while the place is larger, or not yet raised).
+Ladder.server = table.freeze({ maxPlayers = 53, liveServerSize = 53 })
+Ladder.FULL_MESSAGE = "This town is full (53 players). Please try another server."
+-- brief v2 §5: human-species player slots INCLUDING hospital and police (decision 28); 35 until D52 (the 4 deer slots
+-- that went, plus 1: 40).
+Ladder.humanSlots = table.freeze({ total = 40 })
 
 -- stylua: ignore start
 Ladder.rungs = table.freeze({
 	human    = { tier = 1, species = "human", playerSlots = "humanSlots - tier2Held", label = "Townsperson" },
 	hospital = { tier = 2, species = "human", playerSlots = 5, prestige = 2.1, label = "Hospital staff" },
 	police   = { tier = 2, species = "human", playerSlots = { start = 5, max = 8 }, prestige = 2.0, label = "Police" },
-	squirrel = { tier = 3, species = "squirrel", playerSlots = 7, label = "Squirrel" },
+	squirrel = { tier = 3, species = "squirrel", playerSlots = 10, label = "Squirrel" },  -- D52: 7 -> 10
 	rodent   = { tier = 4, species = "squirrel", variant = "spicy", playerSlots = 1, aiWhenUnheld = true, label = "Spicy rodent" },
 })
 Ladder.subroles = table.freeze({
@@ -49,10 +52,10 @@ Ladder.subroles = table.freeze({
 -- the subrole each gives. (The police drone stays a subrole for the police later; it is no longer a menu choice.)
 Ladder.menuRungs = table.freeze({ hospital = "doctor" }) :: { [string]: string }
 Ladder.sideExits = table.freeze({
-	deer = { species = "deer", playerSlots = 5, label = "Deer" },                -- brief v2 §5
+	deer = { species = "deer", playerSlots = 1, label = "Deer" },                -- brief v2 §5; D52: 5 -> 1
 	fox  = { species = "fox", playerSlots = 1, hidden = true, label = "Fox" },   -- Easter egg
 })
--- 35 + 7 + 1 + 5 + 1 = 49 = maxPlayers (brief v2 §5).
+-- 40 + 10 + 1 + 1 + 1 = 53 = maxPlayers (D52; brief v2 §5's 35 + 7 + 1 + 5 + 1 = 49 before).
 
 Ladder.params = {
 	w = { money = 0.01, reputation = 1.0, time = 0.25, entourage = 3.0, kick = 15, quest = 1.0 }, -- human queue (§13a, §6, A2); money 1.0 -> 0.01 with owner D31's money x100, to keep the old balance
@@ -198,7 +201,7 @@ export type Transition = {
 
 local P = Ladder.params
 
--- The brief's arithmetic: 35 + 7 + 1 + 5 + 1.
+-- The brief's arithmetic as D52 left it: 40 + 10 + 1 + 1 + 1.
 function Ladder.total(): number
 	return Ladder.humanSlots.total
 		+ Ladder.rungs.squirrel.playerSlots
@@ -207,7 +210,7 @@ function Ladder.total(): number
 		+ Ladder.sideExits.fox.playerSlots
 end
 
--- Rule "admit": true while fewer than maxPlayers are admitted (the 50th arrival is turned away).
+-- Rule "admit": true while fewer than maxPlayers are admitted (the 54th arrival is turned away).
 function Ladder.admits(admitted: number): boolean
 	return admitted < Ladder.server.maxPlayers
 end

@@ -28,16 +28,16 @@ export type Ctx = {
 
 -- Player-slot arithmetic comes from Roles/Ladder (invariant 13: the only place it is stated). Until
 -- Track A lands Ladder.server, the BUILD_PLAN §3.7 values are used here (tools/ is outside the scan).
-local function ladderNumbers(warnings: { string }): (number, number)
+local function ladderNumbers(warnings: { string }): (number, number, number)
 	local ok, Ladder = pcall(require, "../../../src/shared/Roles/Ladder")
 	if ok and type(Ladder) == "table" and type(Ladder.server) == "table" and type(Ladder.humanSlots) == "table" then
-		return Ladder.server.maxPlayers, Ladder.humanSlots.total
+		return Ladder.server.maxPlayers, Ladder.humanSlots.total, Ladder.rungs.squirrel.playerSlots
 	end
 	table.insert(
 		warnings,
-		"Roles/Ladder has no server/humanSlots yet (Track A W1 #4): invariants 11/20 use BUILD_PLAN §3.7 (49 players, 35 human slots)"
+		"Roles/Ladder has no server/humanSlots yet (Track A W1 #4): invariants 11/20 use BUILD_PLAN §3.7 (49 players, 35 human slots, 7 squirrel slots)"
 	)
-	return 49, 35
+	return 49, 35, 7
 end
 
 local function onEdge(rect: { number }, x: number, z: number): boolean
@@ -278,7 +278,7 @@ function W1.compile(ctx: Ctx): { modules: { Module } }
 
 	-- population: invariants 11 and 20 (rev 4: check sums, not stated totals)
 	local pop = load("data/population.json", "population")
-	local maxPlayers, humanSlots = ladderNumbers(ctx.warnings)
+	local maxPlayers, humanSlots, squirrelSlots = ladderNumbers(ctx.warnings)
 	for _, phase in pop.phases do
 		local standing, floor, full = 0, 0, 0
 		for _, p in pop.posts do
@@ -317,7 +317,11 @@ function W1.compile(ctx: Ctx): { modules: { Module } }
 		pol ~= nil and (pol.officerFloor or 0) >= 6 and pol.floor.frb >= 6
 	)
 	ctx.invariant("inv 11: ambulance crew on a separate post", amb ~= nil and amb.floor.frb > 0)
-	ctx.invariant("inv 11: squirrel float 10-14", pop.animals.squirrel.min == 10 and pop.animals.squirrel.max == 14)
+	-- brief v2 §5's float of 10-14 held 7 player squirrels (3-7 of the computer's); D52 moves it with the slots
+	ctx.invariant(
+		`inv 11: squirrel float {squirrelSlots + 3}-{squirrelSlots + 7} (10-14 for 7 player squirrels, D52)`,
+		pop.animals.squirrel.min == squirrelSlots + 3 and pop.animals.squirrel.max == squirrelSlots + 7
+	)
 	ctx.invariant("inv 11: deer bodies >= 5", pop.animals.deer.bodies >= 5)
 	for _, p in pop.posts do
 		local site = p.site
