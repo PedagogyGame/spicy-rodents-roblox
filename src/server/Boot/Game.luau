@@ -72,7 +72,8 @@
 --   the bowling alley's MinigameService; nil without Workspace.Attractions), infection (Infection/
 --   InfectionService; nil when it could not start), sewers (World/SewerService: the storm drains' carve, cover
 --   and the police at the grate; nil when it could not start), skylift (Rides/SkyLiftService; nil when it could
---   not start), balloon (Rides/BalloonService: the hot air balloons, owner D48; nil when it could not start),
+--   not start), balloon (Rides/BalloonService: the hot air balloons, owner D48; nil when it could not start), tram
+--   (Rides/TramService: people riding the trolley, owner D52; nil when it could not start),
 --   rafters (Attractions/RafterService; nil when it could not start), overhead (Stealth/OverheadService:
 --   the town's people looking up at a squirrel overhead; nil when it could not start), townSquirrels (Wildlife/
 --   TownSquirrels: the people and the ordinary squirrels, owner D21; nil when it could not start), roadSquirrels
@@ -137,6 +138,7 @@ local ForageRules = Import.shared("Foraging/ForageRules") :: typeof(require("../
 local Tunables = Import.shared("Config/Tunables") :: typeof(require("../../shared/Config/Tunables"))
 local SkyLiftService = require("../Rides/SkyLiftService")
 local BalloonService = require("../Rides/BalloonService")
+local TramService = require("../Rides/TramService")
 local RafterService = require("../Attractions/RafterService")
 local OverheadService = require("../Stealth/OverheadService")
 local SpeechRules = Import.shared("Speech/SpeechRules") :: typeof(require("../../shared/Speech/SpeechRules"))
@@ -637,6 +639,7 @@ function Game.start(opts: Opts?): any
 	end
 	local skylift: any = nil -- the sky lift (section 6 below): riders are refused a new body, a car and a game
 	local balloon: any = nil -- the hot air balloons (section 6' below): the same for their riders
+	local tram: any = nil -- the trolley's riders (section 6'' below, owner D52): the same
 	local rafters: any = nil -- the people under the alley's rafters (section 6b below), stepped from step(dt)
 	local overhead: any = nil -- the town's people looking up at a squirrel overhead (section 6b'' below), the same
 	local townSquirrels: any = nil -- the people and the ordinary squirrels (section 6b-3 below), the same
@@ -1391,6 +1394,9 @@ function Game.start(opts: Opts?): any
 		if riding == nil and balloon then
 			riding = balloon:refusal(player, "pick")
 		end
+		if riding == nil and tram then
+			riding = tram:refusal(player, "pick")
+		end
 		if riding then
 			fire(player, { kind = "refused", text = riding })
 			return false, "riding"
@@ -1739,7 +1745,8 @@ function Game.start(opts: Opts?): any
 				-- AICarMotor's `hospital` flag: the emergency vehicles do not stop for the hospital's
 				-- own people or for anyone at a scene; a patient out of sight is nobody's hazard
 				rec.hospital = infection ~= nil and infection:trafficFlags(a.id)
-				rec.visible = (a.lift or 0) == 0
+				-- (a rider on the trolley is in no vehicle's way: not its own, nor the boulevard's beside its windows)
+				rec.visible = (a.lift or 0) == 0 and not (tram ~= nil and actor ~= nil and tram:carries(actor.body))
 			elseif isSquirrelFamily(actor) and (actor.mode ~= "ai" or a.crossing) then
 				table.insert(squirrels, { id = actor.id, x = a.x, y = a.y - a.hip, z = a.z })
 			end
@@ -2429,6 +2436,9 @@ function Game.start(opts: Opts?): any
 				if lift == nil and balloon then
 					lift = balloon:refusal(player, "play")
 				end
+				if lift == nil and tram then
+					lift = tram:refusal(player, "play")
+				end
 				if lift then
 					return false, lift
 				end
@@ -2578,6 +2588,35 @@ function Game.start(opts: Opts?): any
 	if balloon and devices then
 		-- E in a basket: no car from the balloon
 		devices.interact = balloon:guardInteract(devices.interact, function(player: any, text: string)
+			fire(player, { kind = "refused", text = text })
+		end)
+	end
+
+	-- 6''. the trolley's riders (owner D52; people only, free): it keeps the fleet's timetable, they get on and off at
+	-- its three stops
+	local okTram, errTram = pcall(function()
+		tram = TramService.start({
+			game = {
+				possession = possession,
+				runtime = rt,
+				devices = devices,
+				fire = fire,
+				attractions = function(): any
+					return attractions
+				end,
+				skylift = skylift,
+				balloon = balloon,
+			},
+			traffic = traffic,
+			heartbeat = o.heartbeat ~= false,
+		})
+	end)
+	if not okTram then
+		warn(`[SpicyRodents] trolley rides failed to start: {errTram}`)
+	end
+	if tram and devices then
+		-- E on the trolley: no car from a seat
+		devices.interact = tram:guardInteract(devices.interact, function(player: any, text: string)
 			fire(player, { kind = "refused", text = text })
 		end)
 	end
@@ -3197,6 +3236,9 @@ function Game.start(opts: Opts?): any
 			if balloon and o.heartbeat == false then
 				balloon:step(dt)
 			end
+			if tram and o.heartbeat == false then
+				tram:step(dt)
+			end
 			if lounge and o.heartbeat == false then
 				lounge:step(dt)
 			end
@@ -3220,6 +3262,7 @@ function Game.start(opts: Opts?): any
 		forage = forage,
 		skylift = skylift,
 		balloon = balloon,
+		tram = tram,
 		rafters = rafters,
 		overhead = overhead,
 		townSquirrels = townSquirrels,
@@ -3255,6 +3298,9 @@ function Game.start(opts: Opts?): any
 			end
 			if balloon then
 				balloon:stop()
+			end
+			if tram then
+				tram:stop()
 			end
 			if rafters then
 				rafters:stop()

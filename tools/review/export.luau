@@ -35,7 +35,9 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
+local Data = require("../../src/shared/Data")
 local Height = require("../../src/shared/World/Height")
+local Yards = require("../../src/shared/World/Yards")
 
 local out = "build/review/scene.json"
 local step = 4
@@ -395,7 +397,8 @@ end
 lineup.ground = { y = 0, minX = r4(cursorX - 4), maxX = 4, minZ = -14, maxZ = 14 } :: any
 
 -- Terrain heightfield at the TerrainBake column centres (WorldTerrain.write: grass, mud under the river
--- water, axis roads painted, D32 extension sand). Colours: WorldTerrain MATERIAL_COLORS.
+-- water, axis roads painted, D32 extension sand; D52 the yards' ground from World/Yards: l LeafyGrass, e Ground,
+-- m Mud). Colours: WorldTerrain MATERIAL_COLORS.
 local terrain: any = nil
 if withTerrain then
 	local ROAD_MATERIAL = { asphalt = "a", concrete = "c", cobble = "k", path = "p" }
@@ -414,6 +417,8 @@ if withTerrain then
 	end
 	local spu = Height.STUDS_PER_UNIT
 	local P = Height.PLAYABLE_U
+	local yards = Yards.fromData(Data.default(), generated("Roads"), town)
+	local YARD_LETTER = { LeafyGrass = "l", Ground = "e", Mud = "m" }
 	local function grid(x0: number, x1: number, z0: number, z1: number, st: number, fine: boolean): any
 		x0, z0 = math.floor(x0 / st) * st, math.floor(z0 / st) * st
 		x1, z1 = math.ceil(x1 / st) * st, math.ceil(z1 / st) * st
@@ -431,6 +436,10 @@ if withTerrain then
 				table.insert(hs, r2(h))
 				local wet = Height.insideRiverWater(x, z) and h < Height.WATER_Y
 				local m = if Height.insideRiverWater(x, z) then "m" else "g"
+				if fine and m == "g" then
+					local y = Yards.material(yards, x, z)
+					m = if y then YARD_LETTER[y] or "g" else "g"
+				end
 				if Height.extensionMaterial(x, z) == "Sand" then
 					m = "s"
 				end
@@ -470,6 +479,8 @@ if withTerrain then
 			k = { 196, 189, 171 },
 			p = { 181, 168, 136 },
 			w = { 64, 112, 120 },
+			l = { 122, 148, 88 },
+			e = { 140, 122, 93 },
 		},
 		fine = grid(P.minX * spu, P.maxX * spu, P.minZ * spu, P.maxZ * spu, step, true),
 		coarse = grid(clamp.minX, clamp.maxX, clamp.minZ, clamp.maxZ, 20, false),

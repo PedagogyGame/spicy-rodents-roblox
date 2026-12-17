@@ -12,7 +12,9 @@
 --            along -3.5..16), trafficVehicleAhead (9 + 0.65 v, half width 1.2), the 3.1 hard stop, wrap.
 --   heavy    updateHeavyTraffic (§5.5): approach (3.2 up, 10 down), seesHazard 10 + tVA 11, wrap.
 --   van      the ice cream FSM (§5.3): stops at 0.16 and 0.59 of the loop, dwell 5.8 + (n mod 3).
---   trolley  the trolley FSM (§5.4): the schedule, braking profile, dwell 2.3 / 4.2, fixed yaw.
+--   trolley  the trolley FSM (§5.4): the schedule, braking profile, dwell 2.3 at the termini, fixed yaw; at its three
+--            stops it dwells TROLLEY_DWELL seconds (D52: people get on and off there, Server/Rides/TramService; v5.4's
+--            4.2 s left no time to walk to the doors) and `v.atStop` names the stop's HTML x while it stands there.
 --   patrol   the patrol beat (§5.7) ping-pong; obeys traffic law and yields like heavy (brief v2 §15 dec 14).
 --   motorcycle (§5.12): appears after a wait, rides to the lane end, hides; not fatal; hard stop only.
 --   legacy_ambulance (§5.8): wait 18, drive, stop dead within 5 of a person, park 16, wait 145.
@@ -79,6 +81,7 @@ export type Vehicle = {
 	away: boolean?, -- a rider that has left its home lane on this ride (its next pass of the bay ends it)
 	tour: LaneMath.Lane?, -- the arterial ambulance's round: a bay route (the service builds it)
 	blocked: number?, -- seconds an emergency vehicle has been stopped for a person in its way
+	atStop: number?, -- the trolley: the HTML x of the stop it stands at (dwelling there), else nil
 }
 
 export type Ctx = {
@@ -101,6 +104,10 @@ AICarMotor.CLASSES =
 local BASE_LIFT = st(0.04) -- y = terrain + 0.04 (§5.1)
 local R_HUMAN, R_SQUIRREL = st(0.4), st(0.56)
 local TROLLEY_SCHEDULE = { 310, 465, 616, 657, 616, 465, 310, 283 } -- §5.4, HTML x
+AICarMotor.TROLLEY_SCHEDULE = table.freeze(table.clone(TROLLEY_SCHEDULE))
+AICarMotor.TROLLEY_TERMINI = table.freeze({ [283] = true, [657] = true }) -- HTML x: the turn-backs, no stop pad
+AICarMotor.TROLLEY_DWELL = 8 -- seconds at a stop (D52; real seconds: the fleet ticks on the server's clock)
+AICarMotor.TROLLEY_TURN = 2.3 -- seconds at a terminus (§5.4)
 local VAN_STOPS = { 0.16, 0.59 } -- §5.3, fraction of the loop
 
 AICarMotor.BLOCK_PATIENCE = 4 -- s an emergency vehicle waits for a person in its way before edging on
@@ -760,6 +767,7 @@ stepClass.trolley = function(v, ctx, dt, events)
 		v.speed = 0
 		if v.timer <= 0 then
 			v.phase = "drive"
+			v.atStop = nil
 		end
 	else
 		local destX = st(TROLLEY_SCHEDULE[v.n])
@@ -778,7 +786,9 @@ stepClass.trolley = function(v, ctx, dt, events)
 			v.speed = 0
 			v.phase = "dwell"
 			local hx = TROLLEY_SCHEDULE[v.n]
-			v.timer = if hx == 283 or hx == 657 then 2.3 else 4.2
+			local terminus = AICarMotor.TROLLEY_TERMINI[hx] == true
+			v.timer = if terminus then AICarMotor.TROLLEY_TURN else AICarMotor.TROLLEY_DWELL
+			v.atStop = if terminus then nil else hx
 			v.n = (v.n % #TROLLEY_SCHEDULE) + 1
 			table.insert(events, "bell")
 		end
