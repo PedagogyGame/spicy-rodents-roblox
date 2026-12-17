@@ -4,6 +4,7 @@
 local Calendar = require("@shared/Time/Calendar")
 local Clock = require("@shared/Time/Clock")
 local DayCurve = require("@shared/Time/DayCurve")
+local Tunables = require("@shared/Config/Tunables")
 
 return function(t)
 	t.test("DayCurve: spans sum to 24 h, shares to 1; midnight at frac 0", function()
@@ -42,7 +43,11 @@ return function(t)
 		t.eq(DayCurve.segmentAt(DayCurve.dayFracAt(2)), "night")
 	end)
 
-	t.test("Clock: 72 s days, weeks, winter, raid week, moon", function()
+	t.test("Clock: the day is Tunables clock.realSecondsPerDay by default; weeks, winter, raid week, moon", function()
+		local perDay = Tunables.get("clock.realSecondsPerDay") :: number
+		t.eq(Clock.secondsPerDay(), perDay, "one source for the day's length")
+		t.eq(perDay, 1014, "owner D49: the clock at 71% of the 720 s day's speed")
+		t.near(720 / perDay, 0.71, 0.001)
 		local now = 1000
 		local c = Clock.new({
 			serverTime = function()
@@ -53,7 +58,8 @@ return function(t)
 		local g = c:game()
 		t.eq(g.day, 0)
 		t.eq(g.week, 1)
-		now = 1000 + 72 * 36 -- day 36: week 6 of the cycle = winter
+		t.eq(c.realSecondsPerDay, perDay)
+		now = 1000 + perDay * 36 -- day 36: week 6 of the cycle = winter
 		g = c:game()
 		t.eq(g.day, 36)
 		t.eq(g.week, 6)

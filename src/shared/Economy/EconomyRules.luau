@@ -9,7 +9,7 @@
 -- off); pass("paintball") is the one pass the arena and both lounges read (brief v2 §13: "20 spicy cents
 -- buys five in-game days of access, which also unlocks five days in the lounges"; S$2.00 since owner D31), with
 -- the paintball contract's own words; passLeftWords says how long a pass has left in in-game days AND real minutes (a
--- five-day pass is one real hour at a 12-minute day).
+-- five-day pass is 85 real minutes at owner D49's 16.9-minute day: the pass is in game days, so it rolls with the day).
 -- The pass has ONE price and ONE length: Tunables economy.paintballPassCents and economy.paintballPassDays.
 -- pass("paintball") reads them every time, its `offer` is the sentence a door or a desk shows, and
 -- price("paintball_pass") reads the same number: there is no second copy to fall out of step.
@@ -37,7 +37,8 @@ local Products = require("./Products")
 local EconomyRules = {}
 
 -- economy/wages.json defaults (cents per in-game hour)
--- (owner D31: jobs pay about S$5 an in-game hour, which is 30 real seconds; the minimum is S$3)
+-- (owner D31: jobs pay about S$5 an in-game hour; the minimum is S$3. An in-game hour is 1/24 of Tunables
+-- clock.realSecondsPerDay: 42 real seconds at owner D49's 1014 s day, was 30 at 720; the pay is per in-game hour)
 EconomyRules.WAGES = table.freeze({
 	minimum = 300,
 	jobs = table.freeze({

@@ -27,8 +27,8 @@ export type Spot = { id: string, kind: string, x: number, z: number, near: strin
 export type Kind = { stock: number, regrowDays: number }
 
 NutSpots.KINDS = table.freeze({
-	tree = table.freeze({ stock = 3, regrowDays = 1 / 3 }), -- a nut every 4 real minutes (a game day is 12)
-	yard = table.freeze({ stock = 2, regrowDays = 1 / 2 }), -- every 6
+	tree = table.freeze({ stock = 3, regrowDays = 1 / 3 }), -- a nut every third of a game day (5.6 real minutes)
+	yard = table.freeze({ stock = 2, regrowDays = 1 / 2 }), -- every half a game day
 	park = table.freeze({ stock = 2, regrowDays = 1 / 3 }),
 	premium = table.freeze({ stock = 6, regrowDays = 7 / 6 }), -- the whole pile again in a game week
 } :: { [string]: Kind })

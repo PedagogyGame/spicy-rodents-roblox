@@ -16,6 +16,7 @@ local EconomyRules = require("@shared/Economy/EconomyRules")
 local BalloonService = require("@server/Rides/BalloonService")
 local Bank = require("@shared/Economy/Bank")
 local FakeEngine = require("@tests/lib/FakeEngine")
+local Clock = require("@shared/Time/Clock")
 
 local EPOCH = 1000
 local PRICE = EconomyRules.PRICES.balloon_ride
@@ -454,7 +455,7 @@ return function(t)
 				-- the real Bank behind the Town's wallet (Credits' buy, refund and pocket over it)
 				local bank = Bank.new({
 					pocket = 2500,
-					daySeconds = 720,
+					daySeconds = Clock.secondsPerDay(),
 					now = function(): number
 						return 0
 					end,

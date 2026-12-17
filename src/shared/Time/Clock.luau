@@ -5,12 +5,18 @@
 -- (1 normally; the outbreak cinematic raises it, D31); a rate change re-anchors the epoch so game time
 -- is continuous. Pure: the engine passes workspace:GetServerTimeNow and the epoch/rate attributes
 -- (fromEngine); Lune passes a fake clock.
+-- The length of a day has ONE source: Tunables clock.realSecondsPerDay (owner D49: 1014 real seconds, the clock at
+-- 71% of the old 720 s day's speed). secondsPerDay() reads it; publishedSecondsPerDay() reads what this server
+-- published (ReplicatedStorage ClockRealSecondsPerDay, Server/Boot/DayClock) and falls back to it. Nothing else
+-- writes the number down: everything "per in-game day / hour" derives from the clock.
 -- Interface: new(opts) -> Clock; Clock:now() (server seconds); Clock:gameSeconds(); Clock:game() ->
 --            { day, dayFrac, hour, segment, week, isWinter, lunarAge, phase, raidWeek }; Clock:setRate(mult, at?);
 --            Clock:anchor() -> { epoch, base, rate } (what the server replicates); Clock.raidWeek(day);
+--            Clock.secondsPerDay() (pure); Clock.publishedSecondsPerDay(rs?) (engine read);
 --            Clock.fromEngine(realSecondsPerDay?)
 
 local Calendar = require("./Calendar")
+local Tunables = require("../Config/Tunables")
 local DayCurve = require("./DayCurve")
 local Moon = require("./Moon")
 
@@ -31,7 +37,7 @@ export type Options = {
 	epoch: number?, -- server time at which game time was `base`
 	base: number?, -- game seconds at the epoch (default 0)
 	rate: number?, -- game seconds per real second (default 1)
-	realSecondsPerDay: number?, -- default 72 (Tunables clock.realSecondsPerDay)
+	realSecondsPerDay: number?, -- default Clock.secondsPerDay() (Tunables clock.realSecondsPerDay)
 	shares: DayCurve.Shares?,
 }
 
@@ -51,6 +57,28 @@ export type Clock = {
 
 local Clock = {}
 
+local DAY_PATH = "clock.realSecondsPerDay"
+
+-- Real seconds in an in-game day: Tunables clock.realSecondsPerDay (its authored default if a value is unusable).
+function Clock.secondsPerDay(): number
+	local v = Tunables.get(DAY_PATH)
+	if type(v) == "number" and v > 0 then
+		return v
+	end
+	return Tunables.meta(DAY_PATH).default :: number
+end
+
+-- Real seconds in an in-game day as this server published it (ReplicatedStorage attribute ClockRealSecondsPerDay,
+-- Server/Boot/DayClock), else secondsPerDay(). `rs` defaults to ReplicatedStorage (engine only).
+function Clock.publishedSecondsPerDay(rs: any?): number
+	local holder = rs or game:GetService("ReplicatedStorage")
+	local v = holder:GetAttribute("ClockRealSecondsPerDay")
+	if type(v) == "number" and v > 0 then
+		return v
+	end
+	return Clock.secondsPerDay()
+end
+
 function Clock.raidWeek(day: number): number
 	return Calendar.raidWeek(day)
 end
@@ -61,7 +89,7 @@ function Clock.new(opts: Options): Clock
 		epoch = opts.epoch or opts.serverTime(),
 		base = opts.base or 0,
 		rate = opts.rate or 1,
-		realSecondsPerDay = opts.realSecondsPerDay or 72,
+		realSecondsPerDay = opts.realSecondsPerDay or Clock.secondsPerDay(),
 		shares = opts.shares,
 	} :: Clock
 
@@ -106,7 +134,8 @@ function Clock.new(opts: Options): Clock
 end
 
 -- Engine constructor: reads ReplicatedStorage attributes ClockEpoch / ClockBase / ClockRate (the
--- server writes them once at boot and on every setRate). Never called on require.
+-- server writes them once at boot and on every setRate) and, unless given, the day length it published
+-- (publishedSecondsPerDay). Never called on require.
 function Clock.fromEngine(realSecondsPerDay: number?): Clock
 	local rs = game:GetService("ReplicatedStorage")
 	local function serverTime(): number
@@ -117,7 +146,7 @@ function Clock.fromEngine(realSecondsPerDay: number?): Clock
 		epoch = rs:GetAttribute("ClockEpoch") or serverTime(),
 		base = rs:GetAttribute("ClockBase") or 0,
 		rate = rs:GetAttribute("ClockRate") or 1,
-		realSecondsPerDay = realSecondsPerDay,
+		realSecondsPerDay = realSecondsPerDay or Clock.publishedSecondsPerDay(rs),
 	})
 end
 

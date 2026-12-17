@@ -9,12 +9,13 @@ local EconomyRules = require("@shared/Economy/EconomyRules")
 local Tunables = require("@shared/Config/Tunables")
 local Rng = require("@shared/Util/Rng")
 
-local DAY = 720
+local DAY = Tunables.get("clock.realSecondsPerDay") :: number -- the game's day (owner D49: 1014 s)
+local OPEN = 9 * DAY -- the clock as a server opens (Boot/DayClock.START_DAY)
 
 type World = { bank: Bank.Bank, t: number, wall: number, seen: { Bank.Entry }, passed: { any }, faults: { string } }
 
 local function world(pocket: number?): World
-	local w = { t = 6480, wall = 1000000, seen = {}, passed = {}, faults = {} } :: World
+	local w = { t = OPEN, wall = 1000000, seen = {}, passed = {}, faults = {} } :: World
 	w.bank = Bank.new({
 		now = function(): number
 			return w.t
@@ -50,7 +51,7 @@ return function(t)
 			t.eq(given, 2500)
 			t.eq(w.bank:balance(7), 2500)
 			t.truthy(a.open and a.pocket == 2500)
-			t.deepEq(w.seen, { { id = 7, delta = 2500, why = "pocket money", balance = 2500, at = 6480, seq = 1 } })
+			t.deepEq(w.seen, { { id = 7, delta = 2500, why = "pocket money", balance = 2500, at = OPEN, seq = 1 } })
 			-- a second join without a leave gives nothing, even after spending
 			t.truthy(w.bank:spend(7, 2110, "the whole corner store"))
 			local _, again = w.bank:join(7)
@@ -342,8 +343,8 @@ return function(t)
 		w.bank:buyPass(1, PASS)
 		local want = {
 			-- (seq: each account's own count of changes, for a screen that was shown only the last of several)
-			{ id = 1, delta = 300, why = "pocket money", balance = 300, at = 6480, seq = 1 },
-			{ id = 2, delta = 300, why = "pocket money", balance = 300, at = 6480, seq = 1 },
+			{ id = 1, delta = 300, why = "pocket money", balance = 300, at = OPEN, seq = 1 },
+			{ id = 2, delta = 300, why = "pocket money", balance = 300, at = OPEN, seq = 1 },
 			{ id = 1, delta = -12, why = "coffee", balance = 288, at = 6500, seq = 2 },
 			{ id = 2, delta = 4, why = "a tip", balance = 304, at = 6500, seq = 2 },
 			{ id = 1, delta = -200, why = "a paintball pass", balance = 88, at = 6500, seq = 3 }, -- owner D31: S$2.00
@@ -448,7 +449,7 @@ return function(t)
 		t.truthy(w3.bank:spend(1, 7, "a frisbee"))
 		t.deepEq(
 			w3.bank.entries[#w3.bank.entries - 1],
-			{ id = 1, delta = 7, why = "refund: a kite", balance = 10, at = 6480, seq = 3 }
+			{ id = 1, delta = 7, why = "refund: a kite", balance = 10, at = OPEN, seq = 3 }
 		)
 	end)
 
@@ -726,8 +727,8 @@ return function(t)
 			t.eq(w.bank:balance(1), 2800)
 			t.truthy(w.bank:hasPass(1, "paintball"))
 			t.eq(w.bank:passLeft(1, "paintball"), 5)
-			t.eq(w.bank:passUntil(1, "paintball"), 6480 + 5 * DAY)
-			t.deepEq(w.passed, { { 1, "paintball", 6480 + 5 * DAY } })
+			t.eq(w.bank:passUntil(1, "paintball"), OPEN + 5 * DAY)
+			t.deepEq(w.passed, { { 1, "paintball", OPEN + 5 * DAY } })
 			-- a holder is never sold a second one, and is not charged for asking
 			t.deepEq({ w.bank:buyPass(1, PASS) }, { false, PASS.has })
 			t.eq(w.bank:balance(1), 2800)
@@ -778,7 +779,7 @@ return function(t)
 			local w = world(3000) -- owner D31: two S$2.00 passes
 			w.bank:join(1)
 			t.truthy(w.bank:buyPass(1, PASS))
-			local ends = 6480 + 5 * DAY
+			local ends = OPEN + 5 * DAY
 			-- with a day or more left: "You already have a pass.", and nothing taken
 			w.t = ends - DAY
 			t.deepEq({ w.bank:buyPass(1, PASS) }, { false, PASS.has })
@@ -802,7 +803,7 @@ return function(t)
 			t.truthy(poor.bank:buyPass(2, PASS))
 			poor.t += 4.5 * DAY
 			t.deepEq({ poor.bank:buyPass(2, PASS) }, { false, "You need S$2.00; you have 50c." })
-			t.eq(poor.bank:passUntil(2, "paintball"), 6480 + 5 * DAY)
+			t.eq(poor.bank:passUntil(2, "paintball"), OPEN + 5 * DAY)
 		end
 	)
 
@@ -840,9 +841,9 @@ return function(t)
 	end)
 
 	t.test("how long a pass has left, in words: in-game days and real minutes", function()
-		t.eq(EconomyRules.passLeftWords(5, DAY), "5.0 in-game days left (about 60 minutes)")
-		t.eq(EconomyRules.passLeftWords(3.52, DAY), "3.5 in-game days left (about 43 minutes)")
-		t.eq(EconomyRules.passLeftWords(0.5, DAY), "12 in-game hours left (about 6 minutes)")
+		t.eq(EconomyRules.passLeftWords(5, DAY), "5.0 in-game days left (about 85 minutes)")
+		t.eq(EconomyRules.passLeftWords(3.52, DAY), "3.5 in-game days left (about 60 minutes)")
+		t.eq(EconomyRules.passLeftWords(0.5, DAY), "12 in-game hours left (about 9 minutes)")
 		t.eq(EconomyRules.passLeftWords(0.01, DAY), "1 in-game hour left (about a minute)")
 		t.eq(EconomyRules.passLeftWords(0, DAY), "No pass")
 		t.eq(EconomyRules.passLeftWords(-1, DAY), "No pass")

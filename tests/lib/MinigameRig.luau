@@ -42,6 +42,7 @@ local Data = require("@shared/Data")
 local Schema = require("@shared/Util/Schema")
 local Sites = require("@shared/Minigames/Sites")
 local Credits = require("@server/Economy/Credits")
+local Clock = require("@shared/Time/Clock")
 local MinigameService = require("@server/Minigames/MinigameService")
 local CameraRig = require("@client/Camera/CameraRig")
 local InputMap = require("@client/Input/InputMap")
@@ -212,9 +213,9 @@ local function build(opts: Opts?): World
 	-- the town's wallet, on a game clock that runs with the rig's frames (it opens on day 9, as the game does)
 	w.wallet = Credits.new({
 		gameSeconds = function(): number
-			return 9 * 720 + w.frames / 60
+			return 9 * Clock.secondsPerDay() + w.frames / 60
 		end,
-		daySeconds = 720,
+		daySeconds = Clock.secondsPerDay(),
 		log = function() end,
 	})
 	w.wallet.join(player)
