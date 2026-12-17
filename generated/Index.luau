@@ -25,6 +25,10 @@ return {
 			count = 1,
 			chunks = { "Buildings" },
 		},
+		Burrows = {
+			count = 1,
+			chunks = { "Burrows" },
+		},
 		Cast = {
 			count = 87,
 			chunks = { "Cast" },

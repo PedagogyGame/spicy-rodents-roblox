@@ -1,0 +1,614 @@
+{
+  "$schema": "../tools/compile/schema/burrows.schema.json",
+  "src": "BRIEF_ADDENDUM D53 (the owner: \"make the underground tunnels and rooms of all styles and variieties around the map and big enough for the squirrels and for the players view, make the gophers always scatter, always just faster than the squirrel. but squirrels can traverse them\"); his kit docs/reference/sea_shack/burrows_v2 (CONNECTION_GUIDE: pieces join socket to socket). Compiled by tools/compile (lib/Burrows) through Shared/World/BurrowLayout.build into generated/Burrows.luau. Units: STUDS, world space, y up.",
+  "units": "studs",
+  "scale": 3.0,
+  "routeIds": [
+    9601,
+    9699
+  ],
+  "note": "Each network: its first piece at `at` on floorY, the rest joined to it socket to socket; an entrance comes down to floorY through sloped straights (Ramp30-45: the Straight sheared 3 to 4.5 studs over its 9), its mouth on the ground. The scale (3 studs a metre) makes every bore 4.6 wide and 4.4 high inside for the 1.6 x 1.7 squirrel and the tunnel camera 3.2 behind it.",
+  "networks": [
+    {
+      "id": "sycamore_roots",
+      "name": "Sycamore Roots",
+      "site": "roots",
+      "where": "Sycamore Park's west lawn, under the old sycamore at (-555, 890); clear of the pond, the paths and the hospital",
+      "floorY": -2.8,
+      "gophers": 3,
+      "pieces": [
+        {
+          "id": "y",
+          "module": "YJunction",
+          "at": [
+            -540,
+            925
+          ],
+          "yaw": 180
+        },
+        {
+          "id": "wig",
+          "module": "RootWiggle",
+          "on": [
+            "y",
+            1
+          ],
+          "socket": 1
+        },
+        {
+          "id": "nest",
+          "module": "CozyNest",
+          "on": [
+            "wig",
+            2
+          ],
+          "socket": 1
+        },
+        {
+          "id": "west_r1",
+          "module": "Ramp45",
+          "on": [
+            "y",
+            2
+          ],
+          "socket": 2
+        },
+        {
+          "id": "west_r2",
+          "module": "Ramp45",
+          "on": [
+            "west_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "west",
+          "module": "RootsideEntrance",
+          "on": [
+            "west_r2",
+            1
+          ],
+          "socket": 1,
+          "name": "the sycamore's roots"
+        },
+        {
+          "id": "east_r1",
+          "module": "Ramp45",
+          "on": [
+            "y",
+            3
+          ],
+          "socket": 2
+        },
+        {
+          "id": "east_r2",
+          "module": "Ramp45",
+          "on": [
+            "east_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "east",
+          "module": "RootsideEntrance",
+          "on": [
+            "east_r2",
+            1
+          ],
+          "socket": 1,
+          "name": "the sycamore's far roots"
+        }
+      ]
+    },
+    {
+      "id": "tabasco_garden",
+      "name": "Tabasco Garden",
+      "site": "pebbles",
+      "where": "Sycamore Park's east end beside the Tabasco community garden; clear of the softball diamond, the paths and the road",
+      "floorY": 4.0,
+      "gophers": 3,
+      "pieces": [
+        {
+          "id": "y",
+          "module": "YJunction",
+          "at": [
+            310,
+            975
+          ],
+          "yaw": 0
+        },
+        {
+          "id": "hang",
+          "module": "Hangout",
+          "on": [
+            "y",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "s1",
+          "module": "Straight",
+          "on": [
+            "hang",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "garden_r1",
+          "module": "Ramp30",
+          "on": [
+            "s1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "garden_r2",
+          "module": "Ramp35",
+          "on": [
+            "garden_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "garden_r3",
+          "module": "Ramp40",
+          "on": [
+            "garden_r2",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "garden",
+          "module": "PebbleGardenEntrance",
+          "on": [
+            "garden_r3",
+            1
+          ],
+          "socket": 1,
+          "name": "the garden's pebbles"
+        },
+        {
+          "id": "path_r1",
+          "module": "Ramp30",
+          "on": [
+            "y",
+            2
+          ],
+          "socket": 2
+        },
+        {
+          "id": "path_r2",
+          "module": "Ramp35",
+          "on": [
+            "path_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "path_r3",
+          "module": "Ramp40",
+          "on": [
+            "path_r2",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "path",
+          "module": "PebbleGardenEntrance",
+          "on": [
+            "path_r3",
+            1
+          ],
+          "socket": 1,
+          "name": "the stepping stones"
+        },
+        {
+          "id": "pantry",
+          "module": "Pantry",
+          "on": [
+            "y",
+            3
+          ],
+          "socket": 1
+        }
+      ]
+    },
+    {
+      "id": "kite_dunes",
+      "name": "Kite Beach Dunes",
+      "site": "dunes",
+      "where": "the sand of Kite Beach east of the pier; clear of the kite-beach balloon pad and the water",
+      "floorY": -6.3,
+      "gophers": 4,
+      "pieces": [
+        {
+          "id": "y1",
+          "module": "YJunction",
+          "at": [
+            480,
+            1310
+          ],
+          "yaw": 0
+        },
+        {
+          "id": "s1",
+          "module": "Straight",
+          "on": [
+            "y1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "south_r1",
+          "module": "Ramp30",
+          "on": [
+            "s1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "south_r2",
+          "module": "Ramp35",
+          "on": [
+            "south_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "south_r3",
+          "module": "Ramp35",
+          "on": [
+            "south_r2",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "south",
+          "module": "SandDuneExit",
+          "on": [
+            "south_r3",
+            1
+          ],
+          "socket": 1,
+          "name": "the dune by the grass"
+        },
+        {
+          "id": "hang",
+          "module": "Hangout",
+          "on": [
+            "y1",
+            2
+          ],
+          "socket": 1
+        },
+        {
+          "id": "sea_r1",
+          "module": "Ramp45",
+          "on": [
+            "hang",
+            2
+          ],
+          "socket": 2
+        },
+        {
+          "id": "sea_r2",
+          "module": "Ramp45",
+          "on": [
+            "sea_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "sea",
+          "module": "SandDuneExit",
+          "on": [
+            "sea_r2",
+            1
+          ],
+          "socket": 1,
+          "name": "the dune by the sea"
+        },
+        {
+          "id": "s2",
+          "module": "Straight",
+          "on": [
+            "y1",
+            3
+          ],
+          "socket": 1
+        },
+        {
+          "id": "y2",
+          "module": "YJunction",
+          "on": [
+            "s2",
+            2
+          ],
+          "socket": 1
+        },
+        {
+          "id": "nest",
+          "module": "CozyNest",
+          "on": [
+            "y2",
+            2
+          ],
+          "socket": 1
+        },
+        {
+          "id": "c1",
+          "module": "Curve",
+          "on": [
+            "y2",
+            3
+          ],
+          "socket": 2
+        },
+        {
+          "id": "east_r1",
+          "module": "Ramp30",
+          "on": [
+            "c1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "east_r2",
+          "module": "Ramp30",
+          "on": [
+            "east_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "east_r3",
+          "module": "Ramp35",
+          "on": [
+            "east_r2",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "east",
+          "module": "SandDuneExit",
+          "on": [
+            "east_r3",
+            1
+          ],
+          "socket": 1,
+          "name": "the dune toward the pier"
+        }
+      ]
+    },
+    {
+      "id": "estates_lawn",
+      "name": "Estates Lawn",
+      "site": "lawn",
+      "where": "the open lawn south of the two estates; clear of the parcels, their pools and the Estates Lawn balloon pad",
+      "floorY": -2.2,
+      "gophers": 3,
+      "pieces": [
+        {
+          "id": "y",
+          "module": "YJunction",
+          "at": [
+            270,
+            -1430
+          ],
+          "yaw": 0
+        },
+        {
+          "id": "c1",
+          "module": "Curve",
+          "on": [
+            "y",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "west_r1",
+          "module": "Ramp45",
+          "on": [
+            "c1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "west_r2",
+          "module": "Ramp45",
+          "on": [
+            "west_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "west",
+          "module": "MeadowMound",
+          "on": [
+            "west_r2",
+            1
+          ],
+          "socket": 1,
+          "name": "the mound on the lawn"
+        },
+        {
+          "id": "s1",
+          "module": "Straight",
+          "on": [
+            "y",
+            2
+          ],
+          "socket": 1
+        },
+        {
+          "id": "east_r1",
+          "module": "Ramp30",
+          "on": [
+            "s1",
+            2
+          ],
+          "socket": 2
+        },
+        {
+          "id": "east_r2",
+          "module": "Ramp35",
+          "on": [
+            "east_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "east_r3",
+          "module": "Ramp35",
+          "on": [
+            "east_r2",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "east",
+          "module": "MeadowMound",
+          "on": [
+            "east_r3",
+            1
+          ],
+          "socket": 1,
+          "name": "the mound by the hedge"
+        },
+        {
+          "id": "pantry",
+          "module": "Pantry",
+          "on": [
+            "y",
+            3
+          ],
+          "socket": 1
+        }
+      ]
+    },
+    {
+      "id": "west_meadow",
+      "name": "Westfield Meadow",
+      "site": "lawn",
+      "where": "the open meadow west of the Estates and south of the Westside houses; clear of the parcels and the hill road",
+      "floorY": -1.2,
+      "gophers": 2,
+      "pieces": [
+        {
+          "id": "y",
+          "module": "YJunction",
+          "at": [
+            -830,
+            -1110
+          ],
+          "yaw": 90
+        },
+        {
+          "id": "s1",
+          "module": "Straight",
+          "on": [
+            "y",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "nest",
+          "module": "CozyNest",
+          "on": [
+            "s1",
+            1
+          ],
+          "socket": 1
+        },
+        {
+          "id": "north_r1",
+          "module": "Ramp45",
+          "on": [
+            "y",
+            2
+          ],
+          "socket": 2
+        },
+        {
+          "id": "north_r2",
+          "module": "Ramp45",
+          "on": [
+            "north_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "north",
+          "module": "MeadowMound",
+          "on": [
+            "north_r2",
+            1
+          ],
+          "socket": 1,
+          "name": "the mound in the long grass"
+        },
+        {
+          "id": "c1",
+          "module": "Curve",
+          "on": [
+            "y",
+            3
+          ],
+          "socket": 2
+        },
+        {
+          "id": "south_r1",
+          "module": "Ramp45",
+          "on": [
+            "c1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "south_r2",
+          "module": "Ramp45",
+          "on": [
+            "south_r1",
+            1
+          ],
+          "socket": 2
+        },
+        {
+          "id": "south",
+          "module": "MeadowMound",
+          "on": [
+            "south_r2",
+            1
+          ],
+          "socket": 1,
+          "name": "the mound by the hill"
+        }
+      ]
+    }
+  ]
+}

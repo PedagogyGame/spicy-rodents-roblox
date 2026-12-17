@@ -190,6 +190,13 @@ function Data.new(loader: Loader): Data
 					return if l and l.routes then l.routes else {}
 				end)
 			end
+			-- the D53 gopher burrows (data/burrows.json, Shared/World/BurrowLayout): enclosed runs 9601-9699
+			if self:index().modules.Burrows then
+				table.insert(loaders, function()
+					local b = loadName(self, "Burrows")
+					return if b and b.routes then b.routes else {}
+				end)
+			end
 			-- the D34 branch nooks, hangouts and spurs (Shared/World/BranchNooks, planned over every route above): 30001-
 			local nookRoutes = self:index().modules.BranchNookRoutes
 			if nookRoutes then
