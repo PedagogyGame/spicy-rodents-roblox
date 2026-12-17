@@ -181,11 +181,17 @@ end
 
 -- Ground plates (lawns, plazas, pools, courts): colour, material, transparency.
 local GRASS = hex("#819762")
+-- a pool's water (D54): clear blue over the pale tiled floor (WorldGen/Builders/Ground, tools/bake/yards/Water)
+Palette.POOL_WATER = hex("#4fb4d8")
+Palette.POOL_TRANSPARENCY = 0.42
+-- the coin fountain's basin (D54, WorldGen/Plan): a little greener and deeper than a pool
+Palette.FOUNTAIN_WATER = hex("#4a9fb4")
+Palette.FOUNTAIN_TRANSPARENCY = 0.38
 function Palette.plate(lotType: string, style: string?): (Rgb, string, number)
 	local s = style or ""
 	local hs = Palette.hexes(s)
 	if lotType == "estate_pool" or lotType == "backyard_pool" then
-		return hex("#63c3d0"), "Glass", 0.15
+		return Palette.POOL_WATER, "Glass", Palette.POOL_TRANSPARENCY
 	elseif lotType == "river" or lotType == "stream" or lotType == "pond" then
 		return hex("#4f9fae"), "Glass", 0.25
 	elseif lotType == "tennis_court" then

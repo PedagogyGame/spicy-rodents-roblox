@@ -77,8 +77,10 @@ return function(t)
 		-- the same day: the radio mast and the cell tower are a mast and a pole (Builders/Fixtures), so
 		-- the far skyline's two towers are slim; re-pinned 2026-11-18: the hollow log lot is an invisible marker
 		-- (Server/World/HollowShell draws the log), so its far massing box is its sunk foundation only; re-pinned
-		-- 2026-11-30: the condominium's far massing box (owner D45, Builders/Condo; no lamp moved)
-		t.eq(Bake.fnv(table.concat(sky, "\n")), "07d297c7c7af01b9", "Skyline or lamps moved: re-pin only on purpose")
+		-- 2026-11-30: the condominium's far massing box (owner D45, Builders/Condo; no lamp moved); re-pinned 2026-12-17:
+		-- the coin fountain's box is its basin water (D54, WorldGen/Plan), so its far massing box takes the water's
+		-- colour (nothing moved; no lamp changed)
+		t.eq(Bake.fnv(table.concat(sky, "\n")), "41128122cdd5f858", "Skyline or lamps moved: re-pin only on purpose")
 		-- re-pinned 2026-11-11: the police station stands on a level site (World/Height.SITES), which
 		-- flattened the one segment of its slab road that tilted (rd_114_police_slab Seg003)
 		-- re-pinned 2026-11-21: the trees' leaf sprays are baked leaf green, not the importer's grey (owner: "make sure
@@ -88,9 +90,12 @@ return function(t)
 		-- and the invisible bark proxies under a tree mesh in pieces of up to 24 studs (Builders/Trees.PROXY_PIECE)
 		-- re-pinned 2026-11-30: the storage units stand on a level site (owner D44: an inside for every building;
 		-- World/Height.SITES), which flattened five segments of their slab road by up to 0.1 st
+		-- re-pinned 2026-12-17: the core back-yard pool's glass plate no longer covers its whole lot (D54: the plate is
+		-- the pool's water now, World/WaterSpots), so the yard fence across that lot (Fence_13 Panel_1) stands on the
+		-- ground, 0.11 st lower, instead of on the plate
 		t.eq(
 			Bake.fnv(table.concat(props, "\n")),
-			"d6c77136d417df94",
+			"9c9363309ae85db6",
 			"props or roads moved: re-pin only on purpose (D41: the start tree keeps 5 boughs)"
 		)
 	end)

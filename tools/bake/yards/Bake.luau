@@ -12,6 +12,8 @@
 --     Birdbath      a stone pedestal and bowl (solid) with a still pool of water
 --     HoseReel      a green reel on its stand by the back corner of the house
 --     Gnome         a small garden gnome (sage coat, terracotta hat, white beard) by the bed's end, in some yards
+--   Water_<lot id> (Atomic, D54) the pools' tiles, walls and lane lines, the pond's rocks and lily pads, the brook's
+--     stepping stones and its culvert into the storm drain (tools/bake/yards/Water; shapes from World/WaterSpots)
 --   Small things (flowers, the hose reel, the gnome) collide with nothing; the planters, hedges and birdbaths are solid
 --   (a squirrel may climb them; the town's walkers step past: none stands on a walk, a road or a door's path).
 -- Needs build/Town.rbxm (lune run tools/bake/main.luau): the houses' front doors and everything standing in the town.
@@ -25,6 +27,8 @@ local Height = require("../../../src/shared/World/Height")
 local Yards = require("../../../src/shared/World/Yards")
 local TerrainExtensions = require("../../../generated/TerrainExtensions")
 local Roads = require("../../../generated/Roads")
+local WaterLook = require("../../../src/shared/World/WaterLook")
+local Water = require("./Water")
 
 Height.configure(TerrainExtensions :: any)
 
@@ -42,7 +46,7 @@ Bake.COLOURS = table.freeze({
 	pot = { 176, 96, 66 },
 	shrub = { 66, 104, 54 },
 	stone = { 196, 192, 180 },
-	water = { 92, 138, 156 },
+	water = WaterLook.hex(WaterLook.DAY.color), -- D54: the birdbaths take the water's day colour
 	reel = { 54, 116, 64 },
 	stand = { 70, 74, 70 },
 	coat = { 112, 136, 104 },
@@ -299,6 +303,12 @@ function Bake.build(lib: Lib): (any, { [string]: any })
 		report.models[`Yard_{id}`] = n
 		report.total += n
 	end
+	-- the pools, the pond and the brook (D54)
+	local water = Water.build(lib, folder)
+	for name, n in water.models do
+		report.models[name] = n
+	end
+	report.total += water.total
 	folder:SetAttribute("Parts", report.total)
 	return folder, report
 end
