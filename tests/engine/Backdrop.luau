@@ -2,7 +2,8 @@
 -- ServerStorage.EngineTests.Backdrop (CI place only; run by tools/cloud/tasks/backdrop_smoke.luau)
 -- The backdrop and the day cycle in the real engine (BUILD_PLAN W6 #1; brief v2 §3 Backdrop, §15):
 --   * WorldGen/BackdropTerrain after WorldTerrain: timing, and a voxel read-back (sea water over a sandy floor
---     beyond the beach, grass in the band beyond the clamp, the beach sand at the waterline);
+--     beyond the beach, grass in the band beyond the clamp, the beach sand at the waterline); then WorldGen/
+--     WaterTerrain (D54): water over a mud bed in the North Park pond and the old-town brook;
 --   * Workspace.Backdrop (build/Backdrop.rbxm): Persistent models, parts within 2048 st, anchored, far scenery
 --     out of collision and queries, the tower Beacon on the sunset azimuth, fog cards with a SurfaceGui gradient;
 --   * Boot/DayClock publishes the clock; Shared/Time/Clock.fromEngine reads the start hour back;
@@ -75,6 +76,19 @@ function Backdrop.run(): { [string]: any }
 	-- the server's day values (World/WaterLook.DAY, D54); each client blends toward the night look on its own
 	check(math.abs(workspace.Terrain.WaterTransparency - 0.45) < 1e-3, "water look not set")
 	check(math.abs(workspace.Terrain.WaterWaveSpeed - 9) < 1e-3, "water wave speed not the day's")
+	-- the North Park pond and the old-town brook in their dips (WorldGen/WaterTerrain, D54): water over a mud bed
+	local tw = os.clock()
+	local WaterTerrain = (require :: any)(worldGen:WaitForChild("WaterTerrain"))
+	local ws = WaterTerrain.write(workspace.Terrain)
+	numbers.waterTerrainSeconds = os.clock() - tw
+	numbers.waterTerrain = ws
+	check(ws.spots == 2 and ws.columns > 150, `pond and brook terrain: {ws.spots} spots, {ws.columns} columns`)
+	local pond = probe(-395, 922, -8, 16)
+	local brook = probe(-345, 214, -12, 8)
+	numbers.probe.pond = table.concat(pond, " ")
+	numbers.probe.brook = table.concat(brook, " ")
+	check(has(pond, "Water") and has(pond, "Mud"), "no pond water over a mud bed at (-395, 922)")
+	check(has(brook, "Water") and has(brook, "Mud"), "no brook water over a mud bed at (-345, 214)")
 
 	-- the baked model ------------------------------------------------------------------------------------
 	local root = workspace:FindFirstChild("Backdrop")

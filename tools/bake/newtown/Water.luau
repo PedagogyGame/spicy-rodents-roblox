@@ -202,13 +202,14 @@ function Water.build(roblox: any, root: any, seatY: number?): (any, number)
 				speed = { 19, 21 },
 				spread = 3,
 				gravity = 38,
-				life = { 1.1, 1.3 },
+				life = { 0.8, 0.9 }, -- (about 10 st out and down to the water: gone as it lands)
 				size = { { 0, 0.22 }, { 1, 0.42 } },
 				transparency = { { 0, 0.3 }, { 0.8, 0.5 }, { 1, 1 } },
 			})
 		end
 		local fl = F.floor
-		part(m, "Floor", CFrame.new(x, fl - 0.1, z), { 2 * h - 0.4, 0.2, 2 * h - 0.4 }, COL.tiles, "CeramicTiles")
+		-- (under the basin wall at its edges: no strip of the lawn under the water)
+		part(m, "Floor", CFrame.new(x, fl - 0.1, z), { 2 * h - 0.2, 0.2, 2 * h - 0.2 }, COL.tiles, "CeramicTiles")
 		local t1, t2 = F.tiers[1], F.tiers[2]
 		local ped = (t1.y - t1.h / 2) - fl
 		part(m, "Pedestal", CFrame.new(x, fl + ped / 2, z) * UP, { ped, 3, 3 }, COL.stone, "Limestone", {
