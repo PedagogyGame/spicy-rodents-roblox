@@ -116,14 +116,14 @@ return function(t)
 		t.deepEq(a:game(), b:game())
 		-- one in-game day is 12 real minutes (owner 2026-11-10), and dawn and dusk are slow: the sun
 		-- takes over a minute to rise and to set, with over a minute of golden light either side
-		t.eq(perDay, 720)
+		t.eq(perDay, 1014) -- owner D49 (was 720)
 		for _, seg in { "sunrise", "sunset", "goldenAm", "goldenPm" } do
 			t.truthy(
 				DayCurve.DEFAULT_SHARES[seg] * perDay >= 70,
 				`{seg} lasts {DayCurve.DEFAULT_SHARES[seg] * perDay} s`
 			)
 		end
-		now = 500 + 140
+		now = 500 + 140 * perDay / 720
 		t.eq(a:game().segment, "sunset", "over two minutes in, the sun is still setting")
 		t.eq(a:game().day, DayClock.START_DAY)
 		now = 500 + perDay

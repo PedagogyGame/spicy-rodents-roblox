@@ -5,7 +5,7 @@
 -- phases"; §15 decision 10; worldgen_districts_art §14.3-14.4; BUILD_PLAN §1.4 Client/World/Sky, W6).
 -- Time: the server publishes the clock once (Server/Boot/DayClock: ClockEpoch, ClockBase, ClockRate attributes);
 -- here Shared/Time/Clock turns workspace:GetServerTimeNow() into game time, so every client shows the same moment
--- with no per-frame traffic. 12 real minutes per in-game day; Time/DayCurve holds sunrise and sunset longer.
+-- with no per-frame traffic. Tunables clock.realSecondsPerDay per in-game day; Time/DayCurve holds sunrise and sunset longer.
 -- Every frame (lighting at 30 Hz):
 --   * Lighting: ClockTime through SkyKeys' warp (the sun is on the horizon inside the sunrise and sunset moments),
 --     Brightness, colour shifts, ambients, exposure, Atmosphere, ColorCorrection "Grade", Bloom, SunRays and the
@@ -374,8 +374,7 @@ function Sky.start(): () -> ()
 
 	local clock: any
 	local function rebuild()
-		local rspd = ReplicatedStorage:GetAttribute("ClockRealSecondsPerDay")
-		local perDay = if type(rspd) == "number" then rspd else 720
+		local perDay = Clock.publishedSecondsPerDay(ReplicatedStorage) -- (Tunables until the server publishes)
 		if type(ReplicatedStorage:GetAttribute("ClockEpoch")) == "number" then
 			clock = Clock.fromEngine(perDay)
 		else

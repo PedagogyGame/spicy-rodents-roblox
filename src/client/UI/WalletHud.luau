@@ -57,11 +57,12 @@
 local Import = require("../Import")
 local Wallet = Import.shared("Economy/Wallet") :: typeof(require("../../shared/Economy/Wallet"))
 local Conduct = Import.shared("Reputation/Conduct") :: typeof(require("../../shared/Reputation/Conduct"))
+local Clock = Import.shared("Time/Clock") :: typeof(require("../../shared/Time/Clock"))
 
 export type Opts = {
 	player: any?, -- default Players.LocalPlayer
 	now: (() -> number)?, -- game seconds (default: the day clock's attributes and workspace:GetServerTimeNow)
-	daySeconds: number?, -- default the ClockRealSecondsPerDay attribute, else 720
+	daySeconds: number?, -- default the ClockRealSecondsPerDay attribute, else Tunables (Time/Clock.publishedSecondsPerDay)
 	touch: boolean?, -- a touch device (default: UserInputService says touch and no keyboard)
 }
 
@@ -217,8 +218,10 @@ function WalletHud.start(opts: Opts?): WalletHud
 			+ (workspace:GetServerTimeNow() - epoch) * (if type(rate) == "number" then rate else 1)
 	end
 	local function daySeconds(): number
-		local perDay = o.daySeconds or ReplicatedStorage:GetAttribute("ClockRealSecondsPerDay")
-		return if type(perDay) == "number" and perDay > 0 then perDay else 720
+		local perDay = o.daySeconds
+		return if type(perDay) == "number" and perDay > 0
+			then perDay
+			else Clock.publishedSecondsPerDay(ReplicatedStorage)
 	end
 
 	local gui = Instance.new("ScreenGui")
