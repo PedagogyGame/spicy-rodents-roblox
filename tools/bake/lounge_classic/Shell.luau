@@ -24,8 +24,11 @@ function Shell.build(kit: Kit.Kit, root: any, venue: any): any
 	local top = Style.PARAPET
 	local base = venue.ground.min - venue.floorY - 1 -- below the lowest ground under the footprint
 
-	-- the plinth (the alcove's steps stand in its notch) and the walnut floor
-	for i, r in kit:holes(-OX, OX, F, B, { { -AX, AX, F, DD } }) do
+	-- the plinth (the alcove's steps stand in its notch) and the walnut floor. The plinth stands PROUD of the brick
+	-- by PROUD on the sides and back (owner D52: its faces lay on the walls' outer planes, and the limestone and the
+	-- brick flickered against each other on the east side, the side seen from the stone bridge).
+	local PROUD = 0.25
+	for i, r in kit:holes(-OX - PROUD, OX + PROUD, F, B + PROUD, { { -AX, AX, F, DD } }) do
 		kit:box(m, `Plinth{i}`, r[1], r[2], base, -0.2, r[3], r[4], Style.STONE, "Limestone", SOLID)
 	end
 	for i, r in kit:holes(-IX, IX, F + W, IB, { { -AX - W, AX + W, F + W, DD + W } }) do

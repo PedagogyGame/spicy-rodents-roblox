@@ -304,10 +304,12 @@ function Building.sign(ctx: Spec.LotCtx, text: string, y: number, width: number?
 	local w = math.min(width or ctx.W * 0.6, 24)
 	local pal = Building.look(ctx)
 	-- proud of the cornice (0.3 out): a face on the cornice's own plane flickers against it
-	-- (its back 0.04 off the wall: on the wall's plane it shared a face with the cornice's back)
-	ctx.list:add(ctx.frame, "SignBoard", 0, y, -ctx.D / 2 - 0.22, w, 2.2, 0.36, {
+	-- (its back 0.04 off the wall: on the wall's plane it shared a face with the cornice's back); its face 0.6 out,
+	-- clear of the fascia band's (0.36 out: at 0.4 the two fought from across the river, owner D52)
+	ctx.list:add(ctx.frame, "SignBoard", 0, y, -ctx.D / 2 - 0.42, w, 2.2, 0.36, {
 		color = if pal.timber then pal.accent else SIGN,
 		canCollide = false,
+		canQuery = false, -- (over 0.5 out of the walls: a ground ray must not land on it)
 		role = "Sign",
 		attrs = { SignText = text } :: Spec.Attrs,
 	})

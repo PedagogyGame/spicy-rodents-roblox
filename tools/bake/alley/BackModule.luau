@@ -348,13 +348,13 @@ local function rearAlley(kit: any, root: any, m: any)
 	-- asphalt paving at ALLEY_Y, thick enough to meet the ground on the low side
 	kit:box(o, "AlleyPaving", ax0, ax1, ay - 4.6, ay, D1, L.ALLEY_D1, C.asphalt, "Asphalt")
 	kit:box(o, "AlleyKerb", ax0, ax1, ay - 4.6, ay + 0.35, L.ALLEY_D1, L.ALLEY_D1 + 0.6, C.concrete, "Concrete")
-	kit:box(o, "Puddle", 4, 8.5, ay, ay + 0.012, 92, 95.5, { 40, 44, 50 }, "Glass", {
+	kit:box(o, "Puddle", 4, 8.5, ay, ay + 0.08, 92, 95.5, { 40, 44, 50 }, "Glass", {
 		collide = false,
 		reflectance = 0.25,
 		shadow = false,
 	})
 	for _, dx in { 20, 70 } do
-		kit:box(o, "Drain", dx, dx + 1.2, ay, ay + 0.02, 94, 95.2, { 50, 50, 52 }, "DiamondPlate", { collide = false })
+		kit:box(o, "Drain", dx, dx + 1.2, ay, ay + 0.08, 94, 95.2, { 50, 50, 52 }, "DiamondPlate", { collide = false })
 	end
 	-- the terrain is cut well below the paving (the voxel ground stands up to a stud above its computed height)
 	kit:box(carve, "Alley", ax0, ax1, ay - 2.2, ay + 10, D1, L.ALLEY_D1 + 0.6, { 255, 0, 0 }, "SmoothPlastic", HIDDEN)
@@ -422,7 +422,10 @@ local function rearAlley(kit: any, root: any, m: any)
 	for k = 1, st.steps do
 		local top = -k * rise
 		local sd = D1 + st.depth + (k - 1) * st.tread
-		kit:box(o, "StoopStep", sx0, sx1, ay - 1, top, sd, sd + st.tread, C.concrete, "Concrete")
+		-- the last step's top lay on the paving's (a flicker, owner D52): steps at the paving's height are left out
+		if top > ay + 0.05 then
+			kit:box(o, "StoopStep", sx0, sx1, ay - 1, top, sd, sd + st.tread, C.concrete, "Concrete")
+		end
 	end
 	for _, rx in { sx0 + 0.15, sx1 - 0.15 } do
 		local p0d, p1d = D1 + 0.4, D1 + st.depth + st.steps * st.tread - 0.3

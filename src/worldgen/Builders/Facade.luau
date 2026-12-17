@@ -461,7 +461,11 @@ function Facade.windowGrid(
 end
 
 -- The windows of `grid`: casing board, glass, glazing bars, sill or sill course, lintel, shutters,
--- flower boxes; display panes on a stall riser with a transom bar.
+-- flower boxes; display panes on a stall riser with a transom bar. Each layer stands 0.12 proud of the one it lies on
+-- (casing 0.12, glass 0.24, rail and transom 0.36; the mullion 0.42, under the sill's 0.5, crosses the rail only in
+-- a square too small to show): the glass was 0.06 over its casing and the bars 0.06 over each other, and from across
+-- the river (300+ st) a depth buffer cannot order faces that close: the windows seen from the stone bridge flickered
+-- (owner D52).
 function Facade.windows(ctx: Spec.LotCtx, grid: { Win }, style: Style)
 	local pal = look(ctx)
 	local faces = Facade.faces(ctx)
@@ -481,24 +485,24 @@ function Facade.windows(ctx: Spec.LotCtx, grid: { Win }, style: Style)
 		end
 		if w.kind == "display" then
 			board(ctx, f, "Frame" .. id, w.c, w.y, w.w + 0.8, w.h + 0.8, 0.12, pal.trim, nil, win)
-			board(ctx, f, "Win" .. id, w.c, w.y, w.w, w.h, 0.18, pal.window, "Glass", glass, 0.02)
+			board(ctx, f, "Win" .. id, w.c, w.y, w.w, w.h, 0.24, pal.window, "Glass", glass, 0.02)
 			local low = w.y - w.h / 2 - 0.4
 			if low - 1.2 > 0.2 then
 				-- the stall riser, from the plinth top to the pane
 				board(ctx, f, "Stall" .. id, w.c, (low + 1.2) / 2, w.w + 0.8, low - 1.2, 0.28, pal.accent)
 			end
-			board(ctx, f, "Transom" .. id, w.c, w.y + w.h * 0.27, w.w, 0.22, 0.32, pal.trim)
+			board(ctx, f, "Transom" .. id, w.c, w.y + w.h * 0.27, w.w, 0.22, 0.36, pal.trim)
 			if w.w > 5 then
-				board(ctx, f, "Mull" .. id, w.c, w.y, 0.2, w.h, 0.26, pal.trim)
+				board(ctx, f, "Mull" .. id, w.c, w.y, 0.2, w.h, 0.42, pal.trim)
 			end
 		else
 			board(ctx, f, "Frame" .. id, w.c, w.y, w.w + 0.7, w.h + 0.7, 0.12, pal.trim, nil, win)
-			board(ctx, f, "Win" .. id, w.c, w.y, w.w, w.h, 0.18, pal.window, "Glass", glass, 0.02)
+			board(ctx, f, "Win" .. id, w.c, w.y, w.w, w.h, 0.24, pal.window, "Glass", glass, 0.02)
 			if knobs.mullions == "all" or w.face ~= "B" then
-				board(ctx, f, "Mull" .. id, w.c, w.y, 0.18, w.h, 0.3, pal.trim)
+				board(ctx, f, "Mull" .. id, w.c, w.y, 0.18, w.h, 0.42, pal.trim)
 			end
 			if style.rail and (knobs.rails == "all" or (knobs.rails == "front" and w.face == "F")) then
-				board(ctx, f, "Rail" .. id, w.c, w.y, w.w, 0.18, 0.24, pal.trim)
+				board(ctx, f, "Rail" .. id, w.c, w.y, w.w, 0.18, 0.36, pal.trim)
 			end
 			if style.courses and w.floor > 1 then
 				local key = `{w.face}{w.floor}`
@@ -598,8 +602,9 @@ function Facade.entrance(ctx: Spec.LotCtx, d: Door, style: Style)
 				attrs = follow,
 			})
 		end
+		-- the panels' faces 0.12 over the leaf's (0.06 flickered from afar, owner D52)
 		local t = 0.1
-		local px, pz = outPoint(f, d.c, d.proud + 0.06 - t / 2)
+		local px, pz = outPoint(f, d.c, d.proud + 0.12 - t / 2)
 		local function panel(
 			name: string,
 			c: number,
@@ -609,7 +614,7 @@ function Facade.entrance(ctx: Spec.LotCtx, d: Door, style: Style)
 			color: { number },
 			material: string?
 		)
-			local ax, az = outPoint(f, c, d.proud + 0.06 - t / 2)
+			local ax, az = outPoint(f, c, d.proud + 0.12 - t / 2)
 			if f.alongX then
 				deco(ctx, name, ax, y, pz, w, h, t, color, material, { attrs = table.clone(follow) })
 			else

@@ -9,7 +9,8 @@
 --   terrain     the TerrainCarve boxes (Server/Attractions/AttractionService carves them to air at boot) are
 --               applied to the fine and coarse heightfields: columns inside a box (grown by one step) are lowered
 --               to the box's floor, as the boot terrain is after the carve
---   expansions  every build/Expansion_F*.rbxm (tools/bake/skylift.luau writes F4: the sky lift and the Lookout)
+--   expansions  every build/Expansion_F*.rbxm (tools/bake/skylift.luau writes F4: the sky lift and the Lookout) and
+--               build/Expansion_NewTown.rbxm (tools/bake/newtown.luau: the new town's street life, owner D52)
 --               the same way, merged into the same group, lights, texts and carves. A cabin template (a Model
 --               with Template = true, parked under the station floor) is not drawn: CABINS posed copies of it
 --               stand on the line at lift time SKYLIFT_T (env, default 40 s), doors as Shared/Rides/SkyLift has
@@ -418,7 +419,7 @@ return function(scene: any, path: string?)
 	if fs.isDir("build") then
 		local found = {}
 		for _, name in fs.readDir("build") do
-			if string.match(name, "^Expansion_F%d+%.rbxm$") then
+			if string.match(name, "^Expansion_F%d+%.rbxm$") or name == "Expansion_NewTown.rbxm" then
 				table.insert(found, `build/{name}`)
 			end
 		end

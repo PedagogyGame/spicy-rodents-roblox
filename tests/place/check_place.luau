@@ -297,6 +297,17 @@ if string.find(projectPath, "build%.project%.json$") then
 	)
 end
 
+-- ... and the new town's street life with the stone bridge's cycle lane (Workspace.Expansion.NewTown, owner D52).
+if string.find(projectPath, "build%.project%.json$") then
+	local slot = instanceAt({ "Workspace", "Expansion", "NewTown" })
+	local parts = slot and tonumber(slot:GetAttribute("Parts")) or 0
+	local budget = slot and tonumber(slot:GetAttribute("PartBudget")) or 0
+	check(
+		slot ~= nil and slot:FindFirstChild("CycleLane") ~= nil and parts > 0 and parts <= budget,
+		`Workspace.Expansion.NewTown has no baked new town within its budget ({parts} of {budget} parts): run lune run tools/bake/newtown.luau first`
+	)
+end
+
 print(`place test: {placePath} against {projectPath}: {total} instances, {checks} checks, {#failures} failure(s)`)
 for _, f in failures do
 	print("  FAIL " .. f)

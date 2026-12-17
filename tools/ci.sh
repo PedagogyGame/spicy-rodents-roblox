@@ -87,6 +87,11 @@ step "bake the sky lift and the Lookout (tools/bake/skylift.luau -> build/Expans
 lune run tools/bake/skylift.luau
 done_step
 
+# The new town's street life and the stone bridge's cycle lane (Workspace.Expansion.NewTown, owner D52) too.
+step "bake the new town's street life (tools/bake/newtown.luau -> build/Expansion_NewTown.rbxm)"
+lune run tools/bake/newtown.luau
+done_step
+
 step "lune tests (Lune $(lune --version | awk '{print $2}'))"
 # (PAINTBALL_JOINED=1: paintball's four lanes are joined, so a joined case whose other half is missing fails)
 PAINTBALL_JOINED=1 lune run tests/run.luau
