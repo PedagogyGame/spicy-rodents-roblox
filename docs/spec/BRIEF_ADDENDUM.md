@@ -241,3 +241,8 @@ Decisions:
 
 D50 amendment (2026-12-17), owner verbatim: "there should be even more npcs in the game, by 10%"
 - Every NPC group's standing count up 10% (rounded up), with the hard cap, reserve and per-frame cost checked so player slots and server cost still hold; the D49 homebody routines and scatter apply to the new townspeople too.
+
+## D51 (2026-12-17): more frightened lines
+
+Owner, verbatim: "why do the people not occaisionally say, oh no, its that squirrel, oh my, and what in the world, everybody run, watch out, look out, its that crazy squirrel, no, zombie squirrel, it's going to get us all! etc, one of eight approximate individuals??"
+- The lines exist as speech bubbles when a townsperson spots the Spicy Rodent or an infected squirrel (InfectionService.onSpotted, 70% of spotters, paced by SpeechRules). The owner's new lines are added to the spotting and fleeing pools. Open: whether the owner sees no bubbles at all, or wants them spoken aloud (voice needs uploads).

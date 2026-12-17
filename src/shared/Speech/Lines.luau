@@ -38,6 +38,13 @@ Lines.GROUPS = table.freeze({
 		"I told you about those squirrels!",
 		"What is WRONG with that squirrel?!",
 		"Everybody watch your ankles!",
+		-- owner D51 (2026-12-17): "oh no, its that squirrel, oh my, and what in the world, ... its that crazy
+		-- squirrel, no, zombie squirrel"
+		"Oh no, it's that squirrel!",
+		"Oh my!",
+		"What in the world?!",
+		"Look out! It's that crazy squirrel!",
+		"No! Zombie squirrel!",
 	}),
 	fleeing = table.freeze({
 		"Run! Get inside!",
@@ -45,6 +52,10 @@ Lines.GROUPS = table.freeze({
 		"Not today, squirrel!",
 		"Stay away from me!",
 		"Somebody do something!",
+		-- owner D51: "everybody run, watch out, ... it's going to get us all!"
+		"Everybody run!",
+		"Watch out!",
+		"It's going to get us all!",
 	}),
 	bitten = table.freeze({
 		"Ow! Get off me!",
