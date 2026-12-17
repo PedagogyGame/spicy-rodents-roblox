@@ -23,11 +23,14 @@
 --     and a hose reel in the back garden, now and then a garden gnome. Each keeps CLEAR of roads, lots, houses,
 --     trees, poles and fences.
 -- Interface:
---   Yards.build(input) -> Layout        input { lots, roads, trees = { {x, z, r} }?, posts = { {x, z, r} }?,
---                                       fences = { { {x, z} } }? } (studs; roads as generated/Roads)
---   Yards.fromData(data, roads) -> Layout   the same from Shared/Data (lots, the trunk and fence routes)
+--   Yards.build(input) -> Layout        input { lots, roads (as generated/Roads), posts = { {x, z, r} }? (trunks and
+--                                       poles), fences = { { {x, z} } }?, doors = { [lotId]: {x, z} }? (front doors),
+--                                       solids = { {x0, x1, z0, z1} }? (what stands in the town: props keep clear) }
+--   Yards.fromTown(town, heightAt?, solids?) -> (doors, solids)   from the town as baked (Workspace.Town / Town.rbxm)
+--   Yards.fromData(data, roads, town?, heightAt?) -> Layout   from Shared/Data (lots, the trunk and fence routes) and
+--                                       the town (its doors; with heightAt, what stands in it)
 --   Yards.material(layout, x, z) -> string?   "LeafyGrass" | "Ground" | "Mud" | nil (plain Grass)
---   Yards.props(layout) -> { Prop }    Prop { yard, kind, x, z, yaw, x0, x1, z0, z1 (its plan box), len? }
+--   Yards.props(layout) -> { Prop }    Prop { yard, kind, x, z, yaw, x0, x1, z0, z1 (its plan box), len?, variant }
 --   Yards.yards(layout) -> { Yard };  Yards.COLOURS (terrain colours the town sets for the new materials)
 -- Pure; studs, world axes (a lot's footprint w along X, d along Z whatever its facing).
 
@@ -52,7 +55,7 @@ Yards.TREE_MIN_R = 1.5 -- a post this thick is a tree (thinner: a telephone pole
 Yards.FENCE_EDGE = 3.5
 Yards.PATH_EDGE = 2.5
 Yards.VERGE = 3
-Yards.PATCH = table.freeze({ scale = 70, leafy = 0.2, dryScale = 29, dry = -0.45 })
+Yards.PATCH = table.freeze({ scale = 70, leafy = 0.2, dryScale = 23, dry = -0.53 })
 Yards.CLEAR = 1.5 -- studs a prop keeps from roads, lots, houses, trunks, poles and fences
 Yards.SOLID_CLEAR = 0.5 -- studs a prop keeps from anything standing in the town as baked (input.solids)
 Yards.EAST_LIMIT = 1700 -- studs: no props east of here (the Quay and the new town over the bridge)

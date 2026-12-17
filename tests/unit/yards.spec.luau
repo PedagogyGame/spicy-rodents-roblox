@@ -176,7 +176,7 @@ return function(t)
 		)
 		t.truthy(pct("Grass") > 55, "most of the town is still plain grass")
 		t.truthy(pct("LeafyGrass") > 15 and pct("LeafyGrass") < 40, "darker grass in patches, stripes and shade")
-		t.truthy(pct("Ground") > 1 and pct("Ground") < 6, "worn paths, bare feet, dry spots: a little")
+		t.truthy(pct("Ground") > 0.5 and pct("Ground") < 6, "worn paths, bare feet, dry spots: a little")
 		t.truthy((counts.Mud or 0) >= #L.yards * 6, "a flower bed at every house")
 	end)
 
