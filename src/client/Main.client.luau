@@ -17,7 +17,8 @@
 -- Inside a storm drain World/SewerAmbience gives the look, the lamps and the key hints, and rewords the
 -- controls' refusals (every PossessionClient toast passes through its filter); World/SewerArt draws the
 -- owner's modules near the body. Above ground World/TownAmbience plays the neighbourhood and nature ambience by the
--- clock hour and the place (owner D50), silent while SewerAmbience has the body in a drain.
+-- clock hour and the place (owner D50), silent while SewerAmbience has the body in a drain; World/TownVoices speaks
+-- each townsperson's line aloud from their body (owner D51, Roblox's text-to-speech).
 -- The sky lift (Client/Rides/SkyLiftView: the six cabins drawn from the shared clock) and the Lookout's telescope
 -- (Client/Rides/Telescope, entered on the server's "telescope" event) start after the minigames.
 -- The S2 test place runs its own S2Client and this script steps aside there.
@@ -59,6 +60,7 @@ local Spinners = require("./World/Spinners")
 local CameraRig = require("./Camera/CameraRig")
 local SewerAmbience = require("./World/SewerAmbience")
 local TownAmbience = require("./World/TownAmbience")
+local TownVoices = require("./World/TownVoices")
 local LoungeMusic = require("./World/LoungeMusic")
 local SeatGetUp = require("./World/SeatGetUp")
 local BranchNookClient = require("./World/BranchNookClient")
@@ -284,6 +286,12 @@ local okTown, townErr = pcall(TownAmbience.start, {
 })
 if not okTown then
 	warn(`Client: TownAmbience failed: {townErr}`)
+end
+-- what townspeople say, also spoken aloud from their bodies (World/TownVoices, owner D51: Roblox's text-to-speech, no
+-- uploads; silent where this client or the account cannot have it; never from the body this player drives)
+local okVoices, voicesErr = pcall(TownVoices.start, { bodies = bodies :: Instance, current = client.current })
+if not okVoices then
+	warn(`Client: TownVoices failed: {voicesErr}`)
 end
 -- inside a storm drain: the owner's modules near the body, the parts lining hidden here only (World/SewerArt)
 local okArt, artErr = pcall(SewerArt.start, { current = client.current })
