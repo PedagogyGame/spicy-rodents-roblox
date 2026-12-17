@@ -37,13 +37,14 @@
         "reach": { "type": "number", "exclusiveMinimum": 0 },
         "rise": { "type": "number", "minimum": 0 } } },
     "route": { "type": "object", "required": ["id", "name", "from", "to", "side"], "additionalProperties": false,
-      "description": "One enclosed run: from a mouth (t = 0) along the walkway line through `via` [x, z, walkway] to a mouth or the pipe's junction (t = 1). `side`: the walkway is on that side of the passage axis looking from `from`.",
+      "description": "One enclosed run: from a mouth or one of the network's junctions (t = 0) along the walkway line through `via` [x, z, walkway] to a mouth, P1's junction (\"junction\"), a network junction, or a dead end (\"end\": the last `via` point) (t = 1). `side`: the walkway is on that side of the passage axis looking from `from`. `section`: the passage's section where it is not its pipe's (a network mixes brick drains and concrete culverts). A sharp bend is a right angle.",
       "properties": {
         "id": { "type": "integer" },
         "name": { "type": "string" },
         "from": { "type": "string" },
         "to": { "type": "string" },
         "side": { "enum": ["left", "right"] },
+        "section": { "type": "string" },
         "wFrom": { "type": "number" },
         "wTo": { "type": "number" },
         "via": { "type": "array", "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } } } } },
@@ -52,6 +53,15 @@
       "properties": {
         "from": { "type": "string" }, "to": { "type": "string" },
         "points": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/xz" } },
+        "note": { "type": "string" } } },
+    "netJunction": { "type": "object", "required": ["id", "name", "centre", "at", "walkway"], "additionalProperties": false,
+      "description": "A network junction: the module's centre, `at` the crossing of its arms' walkway lines (each arm's axis runs through the centre square to the world: a concrete culvert's walkway on it, a brick drain's a routeOffset off it), the floor's walkway height.",
+      "properties": {
+        "id": { "type": "string", "pattern": "^P\\d\\.J\\d$" },
+        "name": { "type": "string" },
+        "centre": { "$ref": "#/$defs/xz" },
+        "at": { "$ref": "#/$defs/xz" },
+        "walkway": { "type": "number" },
         "note": { "type": "string" } } },
     "pipe": { "type": "object", "required": ["id", "name", "space", "sign", "section", "walkway", "mouths", "routes", "surface"], "additionalProperties": false,
       "properties": {
@@ -63,6 +73,8 @@
         "walkway": { "type": "number", "description": "the walkway top the route runs on (unless a route says wFrom, wTo, via)" },
         "note": { "type": "string" },
         "mouths": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/mouth" } },
+        "junctions": { "type": "array", "items": { "$ref": "#/$defs/netJunction" },
+          "description": "A network's chambers (the owner's four-way module, square to the world): its routes run between them, the street mouths and dead ends." },
         "junction": { "type": "object", "required": ["at", "straight"], "additionalProperties": false,
           "description": "Where the arms' walkway lines cross (the routes' t = 1) and which arms run straight on into each other.",
           "properties": {
