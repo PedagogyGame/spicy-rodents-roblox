@@ -201,7 +201,7 @@ function TownAmbience.start(ctx: Context): Handle
 	end
 
 	-- the beds
-	local beds: { [string]: { sound: Sound, at: Attachment?, level: number } } = {}
+	local beds: { [string]: { sound: Sound, at: Attachment?, pos: Vector3?, level: number } } = {}
 	for _, name in Ambience.ORDER do
 		local c = Ambience.CUES[name]
 		if c.kind == "bed" then
@@ -221,7 +221,7 @@ function TownAmbience.start(ctx: Context): Handle
 			else
 				table.insert(owned, s)
 			end
-			beds[name] = { sound = s, at = at, level = 0 }
+			beds[name] = { sound = s, at = at, pos = nil, level = 0 }
 		end
 	end
 
