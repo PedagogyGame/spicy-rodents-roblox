@@ -1,0 +1,2971 @@
+{
+ "$schema": "art/burrow_modules v1",
+ "src": "tools/blender/burrows (export_modules.py: the owner's burrow GLBs as FBX in studs, scaled up; publish.py: the uploads) and tools/blender/gophers/export_rig.py (the gopher rig and its clips).",
+ "placement": "InsertService:LoadAsset(assetId):GetChildren()[1] is a Model whose pivot is the FBX origin: the module's floor centre (Y up, the floor at 0; a ramp's floor falls `drop` studs toward +Z). Pivot it to a slot's ArtPivot (Workspace.Burrows.<network>.Art.<slot>). Every part is visual only: the bake's Lining parts carry the collision and the camera's walls; the client hides them locally.",
+ "studsPerMetre": 3.0,
+ "modules": {
+  "Straight": {
+   "assetId": "109831338874493",
+   "moderation": "Approved",
+   "displayName": "SR burrow Straight",
+   "sha": "40a63545dfeb5e4b",
+   "source": "SeaShack_Gopher_Straight_01",
+   "category": "Tunnel",
+   "drop": null,
+   "fbxBytes": 368092,
+   "tris": 8022,
+   "bounds": [
+    [
+     -3.2907,
+     -0.3,
+     -4.5
+    ],
+    [
+     3.2907,
+     5.6317,
+     4.5
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "at": [
+      -0.0195,
+      0.0,
+      4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": null,
+   "routes": [
+    [
+     [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     [
+      -0.0195,
+      0.0,
+      4.5
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6643,
+    "ceiling": 4.4771
+   },
+   "meshes": [
+    {
+     "name": "Straight_Earth",
+     "centre": [
+      0.0,
+      2.6659,
+      0.0
+     ],
+     "size": [
+      6.5814,
+      5.9317,
+      9.0
+     ],
+     "tris": 7374,
+     "material": "SeaShack_Gopher_Straight_01_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_03"
+    },
+    {
+     "name": "Straight_Soil",
+     "centre": [
+      -0.0045,
+      -0.0075,
+      -0.0425
+     ],
+     "size": [
+      4.14,
+      0.015,
+      8.6911
+     ],
+     "tris": 648,
+     "material": "SeaShack_Gopher_Straight_01_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_06"
+    }
+   ]
+  },
+  "Curve": {
+   "assetId": "75285189973621",
+   "moderation": "Approved",
+   "displayName": "SR burrow Curve",
+   "sha": "913847c1c2add380",
+   "source": "SeaShack_Gopher_Curve_02",
+   "category": "Tunnel",
+   "drop": null,
+   "fbxBytes": 418524,
+   "tris": 9468,
+   "bounds": [
+    [
+     -4.6498,
+     -0.3,
+     -4.6452
+    ],
+    [
+     4.6498,
+     5.6035,
+     4.6452
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      -1.3502,
+      0.0,
+      -4.6452
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "at": [
+      4.6498,
+      0.0,
+      1.3548
+     ],
+     "outward": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": null,
+   "routes": [
+    [
+     [
+      -1.3502,
+      0.0,
+      -4.6452
+     ],
+     [
+      -1.3502,
+      0.0,
+      -2.8452
+     ],
+     [
+      -1.3385,
+      0.0,
+      -2.5314
+     ],
+     [
+      -1.3033,
+      0.0,
+      -2.2193
+     ],
+     [
+      -1.2449,
+      0.0,
+      -1.9106
+     ],
+     [
+      -1.1636,
+      0.0,
+      -1.6073
+     ],
+     [
+      -1.0599,
+      0.0,
+      -1.3108
+     ],
+     [
+      -0.9343,
+      0.0,
+      -1.0229
+     ],
+     [
+      -0.7875,
+      0.0,
+      -0.7452
+     ],
+     [
+      -0.6204,
+      0.0,
+      -0.4793
+     ],
+     [
+      -0.4339,
+      0.0,
+      -0.2266
+     ],
+     [
+      -0.2291,
+      0.0,
+      0.0115
+     ],
+     [
+      -0.007,
+      0.0,
+      0.2336
+     ],
+     [
+      0.2311,
+      0.0,
+      0.4385
+     ],
+     [
+      0.4838,
+      0.0,
+      0.625
+     ],
+     [
+      0.7498,
+      0.0,
+      0.7921
+     ],
+     [
+      1.0274,
+      0.0,
+      0.9388
+     ],
+     [
+      1.3153,
+      0.0,
+      1.0644
+     ],
+     [
+      1.6118,
+      0.0,
+      1.1682
+     ],
+     [
+      1.9152,
+      0.0,
+      1.2495
+     ],
+     [
+      2.2238,
+      0.0,
+      1.3079
+     ],
+     [
+      2.5359,
+      0.0,
+      1.343
+     ],
+     [
+      2.8498,
+      0.0,
+      1.3548
+     ],
+     [
+      4.6498,
+      0.0,
+      1.3548
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.666,
+    "ceiling": 4.4445
+   },
+   "meshes": [
+    {
+     "name": "Curve_Earth",
+     "centre": [
+      0.0,
+      2.6518,
+      0.0
+     ],
+     "size": [
+      9.2996,
+      5.9035,
+      9.2904
+     ],
+     "tris": 8696,
+     "material": "SeaShack_Gopher_Curve_02_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_Curve_02_images_03"
+    },
+    {
+     "name": "Curve_Soil",
+     "centre": [
+      0.5588,
+      0.0374,
+      -0.5542
+     ],
+     "size": [
+      7.958,
+      0.1049,
+      7.958
+     ],
+     "tris": 772,
+     "material": "SeaShack_Gopher_Curve_02_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_Curve_02_images_06"
+    }
+   ]
+  },
+  "YJunction": {
+   "assetId": "85068119054487",
+   "moderation": "Approved",
+   "displayName": "SR burrow YJunction",
+   "sha": "9466baae46cbcebb",
+   "source": "SeaShack_Gopher_YJunction_03",
+   "category": "Tunnel",
+   "drop": null,
+   "fbxBytes": 591948,
+   "tris": 14936,
+   "bounds": [
+    [
+     -6.7062,
+     -0.3,
+     -6.3781
+    ],
+    [
+     6.7062,
+     5.6295,
+     6.3781
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      -6.3781
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "at": [
+      4.5,
+      0.0,
+      4.1219
+     ],
+     "outward": [
+      0.7071,
+      0.0,
+      0.7071
+     ]
+    },
+    {
+     "at": [
+      -4.5,
+      0.0,
+      4.1219
+     ],
+     "outward": [
+      -0.7071,
+      0.0,
+      0.7071
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": null,
+   "routes": [
+    [
+     [
+      0.0,
+      0.0,
+      -6.3781
+     ],
+     [
+      0.0,
+      0.0,
+      -1.5781
+     ],
+     [
+      3.0,
+      0.0,
+      2.6219
+     ],
+     [
+      4.5,
+      0.0,
+      4.1219
+     ]
+    ],
+    [
+     [
+      0.0,
+      0.0,
+      -6.3781
+     ],
+     [
+      0.0,
+      0.0,
+      -1.5781
+     ],
+     [
+      -3.0,
+      0.0,
+      2.6219
+     ],
+     [
+      -4.5,
+      0.0,
+      4.1219
+     ]
+    ],
+    [
+     [
+      4.5,
+      0.0,
+      4.1219
+     ],
+     [
+      3.0,
+      0.0,
+      2.6219
+     ],
+     [
+      0.0,
+      0.0,
+      -1.5781
+     ],
+     [
+      -3.0,
+      0.0,
+      2.6219
+     ],
+     [
+      -4.5,
+      0.0,
+      4.1219
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     },
+     {
+      "route": 1,
+      "clear": true,
+      "blockedSegments": []
+     },
+     {
+      "route": 2,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6649,
+    "ceiling": 4.4419
+   },
+   "meshes": [
+    {
+     "name": "YJunction_Earth",
+     "centre": [
+      0.0,
+      2.6648,
+      0.0
+     ],
+     "size": [
+      13.4124,
+      5.9295,
+      12.7562
+     ],
+     "tris": 13598,
+     "material": "SeaShack_Gopher_YJunction_03_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_YJunction_03_images_03"
+    },
+    {
+     "name": "YJunction_Soil",
+     "centre": [
+      0.12,
+      0.0336,
+      -0.2171
+     ],
+     "size": [
+      12.42,
+      0.0971,
+      12.098
+     ],
+     "tris": 1338,
+     "material": "SeaShack_Gopher_YJunction_03_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_YJunction_03_images_06"
+    }
+   ]
+  },
+  "RootWiggle": {
+   "assetId": "128042365074819",
+   "moderation": "Approved",
+   "displayName": "SR burrow RootWiggle",
+   "sha": "9df485c03537aa73",
+   "source": "SeaShack_Gopher_RootWiggle_04",
+   "category": "Tunnel",
+   "drop": null,
+   "fbxBytes": 669452,
+   "tris": 10126,
+   "bounds": [
+    [
+     -3.7641,
+     -0.3,
+     -5.25
+    ],
+    [
+     3.7641,
+     5.6931,
+     5.25
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      0.0037,
+      0.0,
+      -5.25
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "at": [
+      0.0037,
+      0.0,
+      5.25
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": null,
+   "routes": [
+    [
+     [
+      0.0037,
+      0.0,
+      -5.25
+     ],
+     [
+      0.001,
+      0.0,
+      -4.8611
+     ],
+     [
+      -0.0164,
+      0.0,
+      -4.4722
+     ],
+     [
+      -0.0595,
+      0.0,
+      -4.0833
+     ],
+     [
+      -0.1321,
+      0.0,
+      -3.6944
+     ],
+     [
+      -0.2293,
+      0.0,
+      -3.3056
+     ],
+     [
+      -0.3381,
+      0.0,
+      -2.9167
+     ],
+     [
+      -0.44,
+      0.0,
+      -2.5278
+     ],
+     [
+      -0.5141,
+      0.0,
+      -2.1389
+     ],
+     [
+      -0.5419,
+      0.0,
+      -1.75
+     ],
+     [
+      -0.5115,
+      0.0,
+      -1.3611
+     ],
+     [
+      -0.42,
+      0.0,
+      -0.9722
+     ],
+     [
+      -0.275,
+      0.0,
+      -0.5833
+     ],
+     [
+      -0.0935,
+      0.0,
+      -0.1944
+     ],
+     [
+      0.1008,
+      0.0,
+      0.1944
+     ],
+     [
+      0.2823,
+      0.0,
+      0.5833
+     ],
+     [
+      0.4273,
+      0.0,
+      0.9722
+     ],
+     [
+      0.5188,
+      0.0,
+      1.3611
+     ],
+     [
+      0.5492,
+      0.0,
+      1.75
+     ],
+     [
+      0.5214,
+      0.0,
+      2.1389
+     ],
+     [
+      0.4473,
+      0.0,
+      2.5278
+     ],
+     [
+      0.3454,
+      0.0,
+      2.9167
+     ],
+     [
+      0.2366,
+      0.0,
+      3.3056
+     ],
+     [
+      0.1394,
+      0.0,
+      3.6944
+     ],
+     [
+      0.0668,
+      0.0,
+      4.0833
+     ],
+     [
+      0.0237,
+      0.0,
+      4.4722
+     ],
+     [
+      0.0063,
+      0.0,
+      4.8611
+     ],
+     [
+      0.0037,
+      0.0,
+      5.25
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6154,
+    "ceiling": 4.4854
+   },
+   "meshes": [
+    {
+     "name": "RootWiggle_Earth",
+     "centre": [
+      0.0,
+      2.6966,
+      0.0
+     ],
+     "size": [
+      7.5282,
+      5.9931,
+      10.5
+     ],
+     "tris": 8972,
+     "material": "SeaShack_Gopher_RootWiggle_04_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_RootWiggle_04_images_03"
+    },
+    {
+     "name": "RootWiggle_Root",
+     "centre": [
+      0.0052,
+      3.1904,
+      0.1506
+     ],
+     "size": [
+      4.8263,
+      1.8668,
+      5.5922
+     ],
+     "tris": 336,
+     "material": "SeaShack_Gopher_RootWiggle_04_Root",
+     "colour": [
+      148,
+      101,
+      48
+     ],
+     "texture": "SeaShack_Gopher_RootWiggle_04_images_06"
+    },
+    {
+     "name": "RootWiggle_Soil",
+     "centre": [
+      -0.0713,
+      0.0434,
+      0.0202
+     ],
+     "size": [
+      5.52,
+      0.1168,
+      10.1085
+     ],
+     "tris": 818,
+     "material": "SeaShack_Gopher_RootWiggle_04_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_RootWiggle_04_images_09"
+    }
+   ]
+  },
+  "CozyNest": {
+   "assetId": "109215291954900",
+   "moderation": "Approved",
+   "displayName": "SR burrow CozyNest",
+   "sha": "1d1f540fa239abe7",
+   "source": "SeaShack_Gopher_CozyNest_05",
+   "category": "Headquarters",
+   "drop": null,
+   "fbxBytes": 1007148,
+   "tris": 19464,
+   "bounds": [
+    [
+     -6.6291,
+     -0.3,
+     -6.9332
+    ],
+    [
+     6.6291,
+     6.0778,
+     6.9332
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      0.0404,
+      0.0,
+      -6.9332
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": [
+    0.0404,
+    0.0,
+    3.2668
+   ],
+   "routes": [
+    [
+     [
+      0.0404,
+      0.0,
+      -6.9332
+     ],
+     [
+      0.0404,
+      0.0,
+      -1.2332
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [
+     {
+      "at": [
+       0.0404,
+       0.0,
+       -1.2332
+      ],
+      "clear": true
+     }
+    ],
+    "width": 4.6786,
+    "ceiling": 4.459
+   },
+   "meshes": [
+    {
+     "name": "CozyNest_Earth",
+     "centre": [
+      0.0,
+      2.8889,
+      0.0
+     ],
+     "size": [
+      13.2582,
+      6.3778,
+      13.8664
+     ],
+     "tris": 14873,
+     "material": "SeaShack_Gopher_CozyNest_05_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_CozyNest_05_images_03"
+    },
+    {
+     "name": "CozyNest_Leaf",
+     "centre": [
+      0.9773,
+      0.5175,
+      1.16
+     ],
+     "size": [
+      7.9662,
+      0.975,
+      5.1086
+     ],
+     "tris": 1396,
+     "material": "SeaShack_Gopher_CozyNest_05_Leaf",
+     "colour": [
+      104,
+      128,
+      65
+     ],
+     "texture": "SeaShack_Gopher_CozyNest_05_images_06"
+    },
+    {
+     "name": "CozyNest_Root",
+     "centre": [
+      0.532,
+      0.4104,
+      1.9084
+     ],
+     "size": [
+      8.5373,
+      0.8208,
+      3.433
+     ],
+     "tris": 1512,
+     "material": "SeaShack_Gopher_CozyNest_05_Root",
+     "colour": [
+      148,
+      101,
+      48
+     ],
+     "texture": "SeaShack_Gopher_CozyNest_05_images_09"
+    },
+    {
+     "name": "CozyNest_Soil",
+     "centre": [
+      0.1004,
+      0.0341,
+      -0.4272
+     ],
+     "size": [
+      11.04,
+      0.0982,
+      12.788
+     ],
+     "tris": 1683,
+     "material": "SeaShack_Gopher_CozyNest_05_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_CozyNest_05_images_12"
+    }
+   ]
+  },
+  "Pantry": {
+   "assetId": "114585618867615",
+   "moderation": "Approved",
+   "displayName": "SR burrow Pantry",
+   "sha": "a3c6c5f885ac5232",
+   "source": "SeaShack_Gopher_Pantry_06",
+   "category": "Headquarters",
+   "drop": null,
+   "fbxBytes": 866732,
+   "tris": 21418,
+   "bounds": [
+    [
+     -7.0088,
+     -0.3,
+     -6.9158
+    ],
+    [
+     7.0088,
+     5.9944,
+     6.9158
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      -0.0092,
+      0.0,
+      -6.9158
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": [
+    -0.0092,
+    0.0,
+    3.2842
+   ],
+   "routes": [
+    [
+     [
+      -0.0092,
+      0.0,
+      -6.9158
+     ],
+     [
+      -0.0092,
+      0.0,
+      -0.4158
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [
+     {
+      "at": [
+       -0.0092,
+       0.0,
+       -0.4158
+      ],
+      "clear": true
+     }
+    ],
+    "width": 4.6786,
+    "ceiling": 4.4475
+   },
+   "meshes": [
+    {
+     "name": "Pantry_Accent",
+     "centre": [
+      -0.3467,
+      0.57,
+      1.3028
+     ],
+     "size": [
+      8.145,
+      1.2,
+      3.8971
+     ],
+     "tris": 1340,
+     "material": "SeaShack_Gopher_Pantry_06_Accent",
+     "colour": [
+      214,
+      141,
+      48
+     ],
+     "texture": "SeaShack_Gopher_Pantry_06_images_03"
+    },
+    {
+     "name": "Pantry_Earth",
+     "centre": [
+      0.0,
+      2.8472,
+      0.0
+     ],
+     "size": [
+      14.0176,
+      6.2944,
+      13.8316
+     ],
+     "tris": 15485,
+     "material": "SeaShack_Gopher_Pantry_06_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_Pantry_06_images_06"
+    },
+    {
+     "name": "Pantry_Leaf",
+     "centre": [
+      -0.1878,
+      0.3375,
+      3.2571
+     ],
+     "size": [
+      7.4971,
+      0.495,
+      1.8658
+     ],
+     "tris": 1500,
+     "material": "SeaShack_Gopher_Pantry_06_Leaf",
+     "colour": [
+      104,
+      128,
+      65
+     ],
+     "texture": "SeaShack_Gopher_Pantry_06_images_09"
+    },
+    {
+     "name": "Pantry_Soil",
+     "centre": [
+      -0.0167,
+      0.5625,
+      -0.4098
+     ],
+     "size": [
+      12.075,
+      1.155,
+      12.788
+     ],
+     "tris": 3093,
+     "material": "SeaShack_Gopher_Pantry_06_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_Pantry_06_images_12"
+    }
+   ]
+  },
+  "Hangout": {
+   "assetId": "116841105563215",
+   "moderation": "Approved",
+   "displayName": "SR burrow Hangout",
+   "sha": "1af6b9f69a023f7f",
+   "source": "SeaShack_Gopher_Hangout_07",
+   "category": "Headquarters",
+   "drop": null,
+   "fbxBytes": 1090956,
+   "tris": 22528,
+   "bounds": [
+    [
+     -7.1428,
+     -0.3,
+     -8.25
+    ],
+    [
+     7.1428,
+     6.3126,
+     8.25
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      0.0047,
+      0.0,
+      -8.25
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "at": [
+      0.0047,
+      0.0,
+      8.25
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": null,
+   "routes": [
+    [
+     [
+      0.0047,
+      0.0,
+      -8.25
+     ],
+     [
+      0.0047,
+      0.0,
+      0.0
+     ],
+     [
+      0.0047,
+      0.0,
+      8.25
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6553,
+    "ceiling": 4.4668
+   },
+   "meshes": [
+    {
+     "name": "Hangout_Earth",
+     "centre": [
+      0.0,
+      3.0063,
+      0.0
+     ],
+     "size": [
+      14.2856,
+      6.6126,
+      16.5
+     ],
+     "tris": 17828,
+     "material": "SeaShack_Gopher_Hangout_07_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_Hangout_07_images_03"
+    },
+    {
+     "name": "Hangout_Leaf",
+     "centre": [
+      -0.5184,
+      0.963,
+      0.6305
+     ],
+     "size": [
+      8.7263,
+      1.506,
+      5.1594
+     ],
+     "tris": 800,
+     "material": "SeaShack_Gopher_Hangout_07_Leaf",
+     "colour": [
+      104,
+      128,
+      65
+     ],
+     "texture": "SeaShack_Gopher_Hangout_07_images_06"
+    },
+    {
+     "name": "Hangout_Root",
+     "centre": [
+      -0.5188,
+      0.795,
+      0.5108
+     ],
+     "size": [
+      9.093,
+      1.65,
+      5.5185
+     ],
+     "tris": 1992,
+     "material": "SeaShack_Gopher_Hangout_07_Root",
+     "colour": [
+      148,
+      101,
+      48
+     ],
+     "texture": "SeaShack_Gopher_Hangout_07_images_09"
+    },
+    {
+     "name": "Hangout_Soil",
+     "centre": [
+      0.0197,
+      0.0459,
+      -0.0067
+     ],
+     "size": [
+      12.42,
+      0.1218,
+      16.2626
+     ],
+     "tris": 1908,
+     "material": "SeaShack_Gopher_Hangout_07_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_Hangout_07_images_12"
+    }
+   ]
+  },
+  "MeadowMound": {
+   "assetId": "112621821721250",
+   "moderation": "Approved",
+   "displayName": "SR burrow MeadowMound",
+   "sha": "90b6bd8bd2df3270",
+   "source": "SeaShack_MeadowMound",
+   "category": "Entrance",
+   "drop": null,
+   "fbxBytes": 392364,
+   "tris": 3578,
+   "bounds": [
+    [
+     -5.7317,
+     -0.3,
+     -5.3587
+    ],
+    [
+     5.7317,
+     7.1146,
+     5.3587
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      0.0629,
+      0.0,
+      5.3587
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": [
+    0.0629,
+    0.0,
+    -0.6413
+   ],
+   "nest": null,
+   "routes": [
+    [
+     [
+      0.0629,
+      0.0,
+      -0.6413
+     ],
+     [
+      0.0629,
+      0.0,
+      5.3587
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6799,
+    "ceiling": 4.5
+   },
+   "meshes": [
+    {
+     "name": "MeadowMound_Earth",
+     "centre": [
+      -0.0777,
+      3.0031,
+      2.061
+     ],
+     "size": [
+      9.8486,
+      6.3062,
+      6.5955
+     ],
+     "tris": 2104,
+     "material": "SeaShack_MeadowMound_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_MeadowMound_images_03"
+    },
+    {
+     "name": "MeadowMound_Grass",
+     "centre": [
+      0.0759,
+      3.5573,
+      0.1999
+     ],
+     "size": [
+      10.8882,
+      7.1146,
+      9.4311
+     ],
+     "tris": 1188,
+     "material": "SeaShack_MeadowMound_Grass",
+     "colour": [
+      99,
+      144,
+      58
+     ],
+     "texture": "SeaShack_MeadowMound_images_06"
+    },
+    {
+     "name": "MeadowMound_Soil",
+     "centre": [
+      0.0,
+      -0.15,
+      0.0
+     ],
+     "size": [
+      11.4634,
+      0.3,
+      10.7174
+     ],
+     "tris": 286,
+     "material": "SeaShack_MeadowMound_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_MeadowMound_images_09"
+    }
+   ]
+  },
+  "RootsideEntrance": {
+   "assetId": "91940566164150",
+   "moderation": "Approved",
+   "displayName": "SR burrow RootsideEntrance",
+   "sha": "e504359bc7abb442",
+   "source": "SeaShack_RootsideEntrance",
+   "category": "Entrance",
+   "drop": null,
+   "fbxBytes": 640732,
+   "tris": 3890,
+   "bounds": [
+    [
+     -5.7317,
+     -0.3,
+     -5.3587
+    ],
+    [
+     5.7317,
+     6.873,
+     5.3587
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      0.0629,
+      0.0,
+      5.3587
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": [
+    0.0629,
+    0.0,
+    -0.6413
+   ],
+   "nest": null,
+   "routes": [
+    [
+     [
+      0.0629,
+      0.0,
+      -0.6413
+     ],
+     [
+      0.0629,
+      0.0,
+      5.3587
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6799,
+    "ceiling": 4.5
+   },
+   "meshes": [
+    {
+     "name": "RootsideEntrance_Earth",
+     "centre": [
+      -0.0777,
+      3.0781,
+      2.3587
+     ],
+     "size": [
+      9.8486,
+      6.1562,
+      6.0
+     ],
+     "tris": 1504,
+     "material": "SeaShack_RootsideEntrance_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_RootsideEntrance_images_03"
+    },
+    {
+     "name": "RootsideEntrance_Grass",
+     "centre": [
+      0.1124,
+      3.4365,
+      0.3539
+     ],
+     "size": [
+      10.6457,
+      6.873,
+      9.0162
+     ],
+     "tris": 1232,
+     "material": "SeaShack_RootsideEntrance_Grass",
+     "colour": [
+      99,
+      144,
+      58
+     ],
+     "texture": "SeaShack_RootsideEntrance_images_06"
+    },
+    {
+     "name": "RootsideEntrance_Root",
+     "centre": [
+      0.133,
+      3.0421,
+      0.4712
+     ],
+     "size": [
+      10.1064,
+      6.2152,
+      6.9821
+     ],
+     "tris": 868,
+     "material": "SeaShack_RootsideEntrance_Root",
+     "colour": [
+      148,
+      101,
+      48
+     ],
+     "texture": "SeaShack_RootsideEntrance_images_09"
+    },
+    {
+     "name": "RootsideEntrance_Soil",
+     "centre": [
+      0.0,
+      -0.15,
+      0.0
+     ],
+     "size": [
+      11.4634,
+      0.3,
+      10.7174
+     ],
+     "tris": 286,
+     "material": "SeaShack_RootsideEntrance_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_RootsideEntrance_images_12"
+    }
+   ]
+  },
+  "PebbleGardenEntrance": {
+   "assetId": "82882815313838",
+   "moderation": "Approved",
+   "displayName": "SR burrow PebbleGardenEntrance",
+   "sha": "89ebdf5006e5c413",
+   "source": "SeaShack_PebbleGardenEntrance",
+   "category": "Entrance",
+   "drop": null,
+   "fbxBytes": 461388,
+   "tris": 3656,
+   "bounds": [
+    [
+     -5.7474,
+     -0.3,
+     -5.3587
+    ],
+    [
+     5.7474,
+     6.9843,
+     5.3587
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      0.0472,
+      0.0,
+      5.3587
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": [
+    0.0472,
+    0.0,
+    -0.6413
+   ],
+   "nest": null,
+   "routes": [
+    [
+     [
+      0.0472,
+      0.0,
+      -0.6413
+     ],
+     [
+      0.0472,
+      0.0,
+      5.3587
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6799,
+    "ceiling": 4.5
+   },
+   "meshes": [
+    {
+     "name": "PebbleGardenEntrance_Earth",
+     "centre": [
+      -0.0934,
+      3.0781,
+      2.3587
+     ],
+     "size": [
+      9.8485,
+      6.1562,
+      6.0
+     ],
+     "tris": 1504,
+     "material": "SeaShack_PebbleGardenEntrance_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_PebbleGardenEntrance_images_03"
+    },
+    {
+     "name": "PebbleGardenEntrance_Grass",
+     "centre": [
+      0.2573,
+      3.4922,
+      0.0584
+     ],
+     "size": [
+      10.9801,
+      6.9843,
+      8.908
+     ],
+     "tris": 1166,
+     "material": "SeaShack_PebbleGardenEntrance_Grass",
+     "colour": [
+      99,
+      144,
+      58
+     ],
+     "texture": "SeaShack_PebbleGardenEntrance_images_06"
+    },
+    {
+     "name": "PebbleGardenEntrance_Soil",
+     "centre": [
+      -0.0157,
+      -0.15,
+      0.0
+     ],
+     "size": [
+      11.4634,
+      0.3,
+      10.7174
+     ],
+     "tris": 286,
+     "material": "SeaShack_PebbleGardenEntrance_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_PebbleGardenEntrance_images_09"
+    },
+    {
+     "name": "PebbleGardenEntrance_Stone",
+     "centre": [
+      0.0332,
+      0.2202,
+      0.4851
+     ],
+     "size": [
+      10.485,
+      0.8345,
+      9.6438
+     ],
+     "tris": 700,
+     "material": "SeaShack_PebbleGardenEntrance_Stone",
+     "colour": [
+      147,
+      143,
+      122
+     ],
+     "texture": "SeaShack_PebbleGardenEntrance_images_12"
+    }
+   ]
+  },
+  "SandDuneExit": {
+   "assetId": "121315535378007",
+   "moderation": "Approved",
+   "displayName": "SR burrow SandDuneExit",
+   "sha": "e0c07d11efd67ba7",
+   "source": "SeaShack_SandDuneExit",
+   "category": "Entrance",
+   "drop": null,
+   "fbxBytes": 361116,
+   "tris": 2696,
+   "bounds": [
+    [
+     -6.25,
+     -0.3,
+     -5.5805
+    ],
+    [
+     6.25,
+     6.735,
+     5.5805
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      0.0686,
+      0.0,
+      5.5805
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": [
+    0.0686,
+    0.0,
+    -0.4195
+   ],
+   "nest": null,
+   "routes": [
+    [
+     [
+      0.0686,
+      0.0,
+      -0.4195
+     ],
+     [
+      0.0686,
+      0.0,
+      5.5805
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6799,
+    "ceiling": 4.5
+   },
+   "meshes": [
+    {
+     "name": "SandDuneExit_Grass",
+     "centre": [
+      0.0634,
+      3.3675,
+      0.5174
+     ],
+     "size": [
+      10.3042,
+      6.735,
+      7.5743
+     ],
+     "tris": 506,
+     "material": "SeaShack_SandDuneExit_Grass",
+     "colour": [
+      99,
+      144,
+      58
+     ],
+     "texture": "SeaShack_SandDuneExit_images_03"
+    },
+    {
+     "name": "SandDuneExit_Sand",
+     "centre": [
+      0.0,
+      2.8835,
+      0.0
+     ],
+     "size": [
+      12.5,
+      6.367,
+      11.161
+     ],
+     "tris": 1790,
+     "material": "SeaShack_SandDuneExit_Sand",
+     "colour": [
+      225,
+      201,
+      150
+     ],
+     "texture": "SeaShack_SandDuneExit_images_06"
+    },
+    {
+     "name": "SandDuneExit_Stone",
+     "centre": [
+      0.2802,
+      0.1051,
+      0.8295
+     ],
+     "size": [
+      10.5278,
+      0.4554,
+      6.6335
+     ],
+     "tris": 400,
+     "material": "SeaShack_SandDuneExit_Stone",
+     "colour": [
+      147,
+      143,
+      122
+     ],
+     "texture": "SeaShack_SandDuneExit_images_09"
+    }
+   ]
+  },
+  "Ramp30": {
+   "assetId": "103904947274597",
+   "moderation": "Approved",
+   "displayName": "SR burrow Ramp30",
+   "sha": "5338a7c4a5fbc603",
+   "source": "SeaShack_Gopher_Straight_01",
+   "category": "Ramp",
+   "drop": 3.0,
+   "fbxBytes": 378428,
+   "tris": 8022,
+   "bounds": [
+    [
+     -3.2907,
+     -3.211,
+     -4.5
+    ],
+    [
+     3.2907,
+     5.458,
+     4.5
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "at": [
+      -0.0195,
+      -3.0,
+      4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": null,
+   "routes": [
+    [
+     [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     [
+      -0.0195,
+      -3.0,
+      4.5
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6639,
+    "ceiling": 4.4773
+   },
+   "meshes": [
+    {
+     "name": "Ramp30_Earth",
+     "centre": [
+      0.0,
+      1.1235,
+      0.0
+     ],
+     "size": [
+      6.5814,
+      8.669,
+      9.0
+     ],
+     "tris": 7374,
+     "material": "SeaShack_Gopher_Straight_01_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_03"
+    },
+    {
+     "name": "Ramp30_Soil",
+     "centre": [
+      -0.0045,
+      -1.4972,
+      -0.0425
+     ],
+     "size": [
+      4.14,
+      2.9044,
+      8.6911
+     ],
+     "tris": 648,
+     "material": "SeaShack_Gopher_Straight_01_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_06"
+    }
+   ]
+  },
+  "Ramp35": {
+   "assetId": "93929305176164",
+   "moderation": "Approved",
+   "displayName": "SR burrow Ramp35",
+   "sha": "80db876a4ac5df6c",
+   "source": "SeaShack_Gopher_Straight_01",
+   "category": "Ramp",
+   "drop": 3.5,
+   "fbxBytes": 380108,
+   "tris": 8022,
+   "bounds": [
+    [
+     -3.2907,
+     -3.6977,
+     -4.5
+    ],
+    [
+     3.2907,
+     5.4505,
+     4.5
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "at": [
+      -0.0195,
+      -3.5,
+      4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": null,
+   "routes": [
+    [
+     [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     [
+      -0.0195,
+      -3.5,
+      4.5
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6639,
+    "ceiling": 4.4773
+   },
+   "meshes": [
+    {
+     "name": "Ramp35_Earth",
+     "centre": [
+      0.0,
+      0.8764,
+      0.0
+     ],
+     "size": [
+      6.5814,
+      9.1482,
+      9.0
+     ],
+     "tris": 7374,
+     "material": "SeaShack_Gopher_Straight_01_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_03"
+    },
+    {
+     "name": "Ramp35_Soil",
+     "centre": [
+      -0.0045,
+      -1.7455,
+      -0.0425
+     ],
+     "size": [
+      4.14,
+      3.3859,
+      8.6911
+     ],
+     "tris": 648,
+     "material": "SeaShack_Gopher_Straight_01_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_06"
+    }
+   ]
+  },
+  "Ramp40": {
+   "assetId": "106190780879559",
+   "moderation": "Approved",
+   "displayName": "SR burrow Ramp40",
+   "sha": "171d9817dc43a908",
+   "source": "SeaShack_Gopher_Straight_01",
+   "category": "Ramp",
+   "drop": 4.0,
+   "fbxBytes": 379532,
+   "tris": 8022,
+   "bounds": [
+    [
+     -3.2907,
+     -4.1843,
+     -4.5
+    ],
+    [
+     3.2907,
+     5.443,
+     4.5
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "at": [
+      -0.0195,
+      -4.0,
+      4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": null,
+   "routes": [
+    [
+     [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     [
+      -0.0195,
+      -4.0,
+      4.5
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6638,
+    "ceiling": 4.4775
+   },
+   "meshes": [
+    {
+     "name": "Ramp40_Earth",
+     "centre": [
+      0.0,
+      0.6293,
+      0.0
+     ],
+     "size": [
+      6.5814,
+      9.6273,
+      9.0
+     ],
+     "tris": 7374,
+     "material": "SeaShack_Gopher_Straight_01_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_03"
+    },
+    {
+     "name": "Ramp40_Soil",
+     "centre": [
+      -0.0045,
+      -1.9938,
+      -0.0425
+     ],
+     "size": [
+      4.14,
+      3.8675,
+      8.6911
+     ],
+     "tris": 648,
+     "material": "SeaShack_Gopher_Straight_01_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_06"
+    }
+   ]
+  },
+  "Ramp45": {
+   "assetId": "127401906747710",
+   "moderation": "Approved",
+   "displayName": "SR burrow Ramp45",
+   "sha": "6aa0234a96ce8eea",
+   "source": "SeaShack_Gopher_Straight_01",
+   "category": "Ramp",
+   "drop": 4.5,
+   "fbxBytes": 378492,
+   "tris": 8022,
+   "bounds": [
+    [
+     -3.2907,
+     -4.671,
+     -4.5
+    ],
+    [
+     3.2907,
+     5.4355,
+     4.5
+    ]
+   ],
+   "sockets": [
+    {
+     "at": [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      -1.0
+     ]
+    },
+    {
+     "at": [
+      -0.0195,
+      -4.5,
+      4.5
+     ],
+     "outward": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "mouth": null,
+   "nest": null,
+   "routes": [
+    [
+     [
+      -0.0195,
+      0.0,
+      -4.5
+     ],
+     [
+      -0.0195,
+      -4.5,
+      4.5
+     ]
+    ]
+   ],
+   "clearance": {
+    "body": [
+     {
+      "route": 0,
+      "clear": true,
+      "blockedSegments": []
+     }
+    ],
+    "turn": [],
+    "width": 4.6638,
+    "ceiling": 4.4775
+   },
+   "meshes": [
+    {
+     "name": "Ramp45_Earth",
+     "centre": [
+      0.0,
+      0.3822,
+      0.0
+     ],
+     "size": [
+      6.5814,
+      10.1065,
+      9.0
+     ],
+     "tris": 7374,
+     "material": "SeaShack_Gopher_Straight_01_Earth",
+     "colour": [
+      174,
+      119,
+      66
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_03"
+    },
+    {
+     "name": "Ramp45_Soil",
+     "centre": [
+      -0.0045,
+      -2.242,
+      -0.0425
+     ],
+     "size": [
+      4.14,
+      4.3491,
+      8.6911
+     ],
+     "tris": 648,
+     "material": "SeaShack_Gopher_Straight_01_Soil",
+     "colour": [
+      112,
+      76,
+      43
+     ],
+     "texture": "SeaShack_Gopher_Straight_01_images_06"
+    }
+   ]
+  }
+ },
+ "gopher": {
+  "assetId": "75675371914625",
+  "moderation": "Approved",
+  "displayName": "SR gopher rig",
+  "sha": "7c99bd7bbd791ae4",
+  "source": "docs/reference/sea_shack/gopher/SeaShack_Gopher_Rig.glb",
+  "scale": 2.0,
+  "tris": 17086,
+  "size": [
+   1.75268,
+   2.2356,
+   1.24781
+  ],
+  "bones": [
+   {
+    "name": "Root",
+    "parent": null,
+    "head": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "name": "Hips",
+    "parent": "Root",
+    "head": [
+     0.0,
+     0.54,
+     0.06
+    ]
+   },
+   {
+    "name": "Spine",
+    "parent": "Hips",
+    "head": [
+     0.0,
+     0.84,
+     0.06
+    ]
+   },
+   {
+    "name": "Belly",
+    "parent": "Spine",
+    "head": [
+     0.0,
+     0.72,
+     -0.04
+    ]
+   },
+   {
+    "name": "Chest",
+    "parent": "Spine",
+    "head": [
+     0.0,
+     1.1,
+     0.03
+    ]
+   },
+   {
+    "name": "Neck",
+    "parent": "Chest",
+    "head": [
+     0.0,
+     1.36,
+     0.0
+    ]
+   },
+   {
+    "name": "Head",
+    "parent": "Neck",
+    "head": [
+     0.0,
+     1.52,
+     -0.02
+    ]
+   },
+   {
+    "name": "Brow.L",
+    "parent": "Head",
+    "head": [
+     -0.15552,
+     2.04013,
+     -0.13587
+    ]
+   },
+   {
+    "name": "Brow.R",
+    "parent": "Head",
+    "head": [
+     0.15552,
+     2.04013,
+     -0.13587
+    ]
+   },
+   {
+    "name": "Cheek.L",
+    "parent": "Head",
+    "head": [
+     -0.12,
+     1.52,
+     -0.2
+    ]
+   },
+   {
+    "name": "Whiskers.L",
+    "parent": "Cheek.L",
+    "head": [
+     -0.27,
+     1.51,
+     -0.34
+    ]
+   },
+   {
+    "name": "Cheek.R",
+    "parent": "Head",
+    "head": [
+     0.12,
+     1.52,
+     -0.2
+    ]
+   },
+   {
+    "name": "Whiskers.R",
+    "parent": "Cheek.R",
+    "head": [
+     0.27,
+     1.51,
+     -0.34
+    ]
+   },
+   {
+    "name": "Ear.L",
+    "parent": "Head",
+    "head": [
+     -0.24957,
+     2.01397,
+     0.0283
+    ]
+   },
+   {
+    "name": "Ear.R",
+    "parent": "Head",
+    "head": [
+     0.24957,
+     2.01397,
+     0.0283
+    ]
+   },
+   {
+    "name": "Eye.L",
+    "parent": "Head",
+    "head": [
+     -0.148,
+     1.87,
+     -0.31187
+    ]
+   },
+   {
+    "name": "Eye.R",
+    "parent": "Head",
+    "head": [
+     0.148,
+     1.87,
+     -0.31187
+    ]
+   },
+   {
+    "name": "Jaw",
+    "parent": "Head",
+    "head": [
+     0.0,
+     1.46,
+     -0.08
+    ]
+   },
+   {
+    "name": "Lid.L",
+    "parent": "Head",
+    "head": [
+     -0.148,
+     1.8702,
+     -0.31187
+    ]
+   },
+   {
+    "name": "Lid.R",
+    "parent": "Head",
+    "head": [
+     0.148,
+     1.8702,
+     -0.31187
+    ]
+   },
+   {
+    "name": "LowerLid.L",
+    "parent": "Head",
+    "head": [
+     -0.148,
+     1.8698,
+     -0.31187
+    ]
+   },
+   {
+    "name": "LowerLid.R",
+    "parent": "Head",
+    "head": [
+     0.148,
+     1.8698,
+     -0.31187
+    ]
+   },
+   {
+    "name": "Nose",
+    "parent": "Head",
+    "head": [
+     0.0,
+     1.664,
+     -0.38861
+    ]
+   },
+   {
+    "name": "Tuft",
+    "parent": "Head",
+    "head": [
+     0.0,
+     2.08694,
+     -0.07
+    ]
+   },
+   {
+    "name": "Shoulder.L",
+    "parent": "Chest",
+    "head": [
+     -0.08,
+     1.26,
+     0.0
+    ]
+   },
+   {
+    "name": "UpperArm.L",
+    "parent": "Shoulder.L",
+    "head": [
+     -0.33,
+     1.24,
+     -0.02
+    ]
+   },
+   {
+    "name": "LowerArm.L",
+    "parent": "UpperArm.L",
+    "head": [
+     -0.51,
+     1.07,
+     0.0
+    ]
+   },
+   {
+    "name": "Hand.L",
+    "parent": "LowerArm.L",
+    "head": [
+     -0.65,
+     0.91,
+     -0.17
+    ]
+   },
+   {
+    "name": "Finger1.L",
+    "parent": "Hand.L",
+    "head": [
+     -0.67414,
+     0.76093,
+     -0.27242
+    ]
+   },
+   {
+    "name": "Claw1.L",
+    "parent": "Finger1.L",
+    "head": [
+     -0.68752,
+     0.71601,
+     -0.31674
+    ]
+   },
+   {
+    "name": "Finger2.L",
+    "parent": "Hand.L",
+    "head": [
+     -0.73435,
+     0.81361,
+     -0.27242
+    ]
+   },
+   {
+    "name": "Claw2.L",
+    "parent": "Finger2.L",
+    "head": [
+     -0.76397,
+     0.77975,
+     -0.31864
+    ]
+   },
+   {
+    "name": "Finger3.L",
+    "parent": "Hand.L",
+    "head": [
+     -0.79455,
+     0.86629,
+     -0.27242
+    ]
+   },
+   {
+    "name": "Claw3.L",
+    "parent": "Finger3.L",
+    "head": [
+     -0.83729,
+     0.84706,
+     -0.31673
+    ]
+   },
+   {
+    "name": "Shoulder.R",
+    "parent": "Chest",
+    "head": [
+     0.08,
+     1.26,
+     0.0
+    ]
+   },
+   {
+    "name": "UpperArm.R",
+    "parent": "Shoulder.R",
+    "head": [
+     0.33,
+     1.24,
+     -0.02
+    ]
+   },
+   {
+    "name": "LowerArm.R",
+    "parent": "UpperArm.R",
+    "head": [
+     0.51,
+     1.07,
+     0.0
+    ]
+   },
+   {
+    "name": "Hand.R",
+    "parent": "LowerArm.R",
+    "head": [
+     0.65,
+     0.91,
+     -0.17
+    ]
+   },
+   {
+    "name": "Finger1.R",
+    "parent": "Hand.R",
+    "head": [
+     0.67414,
+     0.76093,
+     -0.27242
+    ]
+   },
+   {
+    "name": "Claw1.R",
+    "parent": "Finger1.R",
+    "head": [
+     0.68752,
+     0.71601,
+     -0.31674
+    ]
+   },
+   {
+    "name": "Finger2.R",
+    "parent": "Hand.R",
+    "head": [
+     0.73435,
+     0.81361,
+     -0.27242
+    ]
+   },
+   {
+    "name": "Claw2.R",
+    "parent": "Finger2.R",
+    "head": [
+     0.76397,
+     0.77975,
+     -0.31864
+    ]
+   },
+   {
+    "name": "Finger3.R",
+    "parent": "Hand.R",
+    "head": [
+     0.79455,
+     0.86629,
+     -0.27242
+    ]
+   },
+   {
+    "name": "Claw3.R",
+    "parent": "Finger3.R",
+    "head": [
+     0.83729,
+     0.84706,
+     -0.31673
+    ]
+   },
+   {
+    "name": "Tail1",
+    "parent": "Hips",
+    "head": [
+     0.0,
+     0.43,
+     0.38
+    ]
+   },
+   {
+    "name": "Tail2",
+    "parent": "Tail1",
+    "head": [
+     0.0,
+     0.38,
+     0.45
+    ]
+   },
+   {
+    "name": "Tail3",
+    "parent": "Tail2",
+    "head": [
+     0.0,
+     0.324,
+     0.52
+    ]
+   },
+   {
+    "name": "Thigh.L",
+    "parent": "Hips",
+    "head": [
+     -0.23,
+     0.58,
+     0.06
+    ]
+   },
+   {
+    "name": "Shin.L",
+    "parent": "Thigh.L",
+    "head": [
+     -0.28,
+     0.31,
+     -0.07
+    ]
+   },
+   {
+    "name": "Foot.L",
+    "parent": "Shin.L",
+    "head": [
+     -0.26,
+     0.15,
+     0.0
+    ]
+   },
+   {
+    "name": "Toes.L",
+    "parent": "Foot.L",
+    "head": [
+     -0.25,
+     0.07,
+     -0.24
+    ]
+   },
+   {
+    "name": "Thigh.R",
+    "parent": "Hips",
+    "head": [
+     0.23,
+     0.58,
+     0.06
+    ]
+   },
+   {
+    "name": "Shin.R",
+    "parent": "Thigh.R",
+    "head": [
+     0.28,
+     0.31,
+     -0.07
+    ]
+   },
+   {
+    "name": "Foot.R",
+    "parent": "Shin.R",
+    "head": [
+     0.26,
+     0.15,
+     0.0
+    ]
+   },
+   {
+    "name": "Toes.R",
+    "parent": "Foot.R",
+    "head": [
+     0.25,
+     0.07,
+     -0.24
+    ]
+   }
+  ],
+  "clips": {
+   "Chatter": {
+    "length": 0.53333,
+    "frames": 13,
+    "bones": 16
+   },
+   "Dig": {
+    "length": 0.8,
+    "frames": 19,
+    "bones": 29
+   },
+   "Idle": {
+    "length": 2.0,
+    "frames": 24,
+    "bones": 18
+   },
+   "Run": {
+    "length": 0.6,
+    "frames": 14,
+    "bones": 27
+   }
+  }
+ },
+ "sources": {
+  "Straight": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_Gopher_Straight_01_v2.glb",
+   "sha256": "88b9d2124f1afe71312dfb171dc878c41e1609750920fbb291d71b04ef1413f7"
+  },
+  "Curve": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_Gopher_Curve_02_v2.glb",
+   "sha256": "1d6c6ba725744f600ceae17a34da42c3ddb3f869964545c1459a0d4ab3d24d44"
+  },
+  "YJunction": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_Gopher_YJunction_03_v2.glb",
+   "sha256": "e3c5f13930c3758b9553a47597cc3f9b442971b6276bb056d572090d343911d0"
+  },
+  "RootWiggle": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_Gopher_RootWiggle_04_v2.glb",
+   "sha256": "a1d1c8dea9ff999c305f285d08e8a6f96d19dcccbba8ec6a6dfd6e0461d120f8"
+  },
+  "CozyNest": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_Gopher_CozyNest_05_v2.glb",
+   "sha256": "83ff87dcebdc81fa044a983a9f4be95d8811468b2849d9faf3518c95fb70a181"
+  },
+  "Pantry": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_Gopher_Pantry_06_v2.glb",
+   "sha256": "524bb751ec83262dee1e88d4f45cee167cd8db51135cc5289ce1a595b9a3ca1a"
+  },
+  "Hangout": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_Gopher_Hangout_07_v2.glb",
+   "sha256": "a9636330b09a172bd785b3e0e8e4c6ae4814a54ed8f66fdc956def8c54a82839"
+  },
+  "MeadowMound": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_MeadowMound_v2.glb",
+   "sha256": "da3ddfaa2419e2d5ac3e5a722212cfeefc7a1c257d0ee667b16cf043941d7f4b"
+  },
+  "RootsideEntrance": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_RootsideEntrance_v2.glb",
+   "sha256": "3612c77d19ed0c2ab45f7db0b87618d4f8e8b2f32a0bc4276137880b2e7d5f6e"
+  },
+  "PebbleGardenEntrance": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_PebbleGardenEntrance_v2.glb",
+   "sha256": "63b8aafcb430051e6fc63ea98e69d97942b7c90087bfff53875941259480d40c"
+  },
+  "SandDuneExit": {
+   "file": "docs/reference/sea_shack/burrows_v2/SeaShack_SandDuneExit_v2.glb",
+   "sha256": "0d4e193a937f663bb2dfbc832989ac34331255bf66b559bfa362fc8a10e645c8"
+  }
+ }
+}
