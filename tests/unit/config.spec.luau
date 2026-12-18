@@ -103,6 +103,10 @@ return function(t)
 			["infection.bystanderRing"] = "u",
 			["infection.bystanderSpeed"] = "u/s",
 			["infection.witnessRadius"] = "u",
+			["infection.deliriumSecs"] = "s",
+			["infection.helperRadius"] = "u",
+			["infection.helperSpeed"] = "u/s",
+			["infection.story"] = "s",
 			["hospital.treatSecs"] = "s",
 			["hospital.beds"] = false,
 			["hospital.admitRadius"] = "u",
@@ -117,8 +121,8 @@ return function(t)
 			local m = Tunables.meta(path)
 			t.eq(m.unit, if unit then unit else nil, path)
 		end
-		-- symptoms on the delayed path never show before 40 s, and both ranges are low-high
-		t.deepEq(Tunables.get("infection.incubateSecs"), { 40, 120 })
+		-- symptoms on the delayed path never show before 15 s (D55: the whole story is 264 s), and both ranges are low-high
+		t.deepEq(Tunables.get("infection.incubateSecs"), { 15, 35 })
 		for _, path in { "infection.collapseAfterSecs", "infection.symptomSecs", "infection.dispatchDelaySecs" } do
 			local r = Tunables.get(path)
 			t.truthy(r[1] > 0 and r[1] <= r[2], path)
