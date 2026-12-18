@@ -6,13 +6,15 @@
 -- tail behind, root before tip, to spring back past the middle; a stop dips the nose, folds the fore legs
 -- under it, throws the tail up, and all of it settles past level; a leap pitches along its flight and its
 -- landing squashes the body; a slope pitches it; breathing quickens with a sprint and when winded; the
--- ordinary squirrel flicks and glances when it stands and the Spicy Rodent keeps to its own twitches; and
+-- squirrel and the Spicy Rodent both go through the idle repertoire when they stand (tests/unit/idle.spec has the
+-- rest of it), the rodent's own twitches on top; and
 -- all of it is bounded whatever comes in, the same at any frame rate, back at rest when the body is, and
 -- the same every time.
 
 local AnimationDriver = require("@client/Animation/AnimationDriver")
 local Creep = require("@client/Animation/Creep")
 local Liveliness = require("@client/Animation/Liveliness")
+local Idle = require("@client/Animation/Idle")
 
 local P = Liveliness.P
 local LIMIT = Liveliness.LIMIT
@@ -79,6 +81,8 @@ local function limitOf(bone: string): { number }?
 		return LIMIT.neck
 	elseif bone == "EarL" or bone == "EarR" then
 		return LIMIT.ear
+	elseif bone == "Jaw" then
+		return LIMIT.jaw
 	elseif string.sub(bone, 1, 4) == "Tail" then
 		return LIMIT.tail
 	elseif string.find(bone, "_") then
@@ -507,41 +511,54 @@ return function(t: any)
 		t.truthy(rodentPant > 0.02)
 	end)
 
-	t.test("standing, the ordinary squirrel flicks ears and tail and glances about; the rodent does not", function()
-		local st = Liveliness.new(6)
-		local total = 240
-		local ears, tips, flags, glances = 0, 0, 0, 0
-		local wasEar, wasTip, wasFlag, wasGlance = false, false, false, false
-		local earL, earR = 0, 0
-		local biggest = 0
-		local lastYaw = 0
-		run(st, 500, total, 60, function(now)
-			return input({ time = now })
-		end, function(_now, pose)
-			checkBounds(t, pose, "idle")
-			local ear = pose.EarL ~= nil or pose.EarR ~= nil
-			earL += if pose.EarL then 1 else 0
-			earR += if pose.EarR then 1 else 0
-			local tip = math.abs(at(pose, "Tail8", 2)) > 0.05
-			local flag = math.abs(at(pose, "Tail1", 1)) > 0.05
-			local yaw = at(pose, "Neck", 2) + at(pose, "Head", 2)
-			local glance = math.abs(yaw) > 0.1
-			ears += if ear and not wasEar then 1 else 0
-			tips += if tip and not wasTip then 1 else 0
-			flags += if flag and not wasFlag then 1 else 0
-			glances += if glance and not wasGlance then 1 else 0
-			wasEar, wasTip, wasFlag, wasGlance = ear, tip, flag, glance
-			biggest = math.max(biggest, math.abs(yaw - lastYaw))
-			lastYaw = yaw
-			t.near(sum(pose, SPINE, 2), 0, 1e-9, "the back does not turn")
-		end)
-		t.truthy(ears >= total / 8 and ears <= total / 1.5, `{ears} ear flicks in {total} s`)
-		t.truthy(earL > 0 and earR > 0, "either ear")
-		t.truthy(tips >= total / 10 and tips <= total / 2, `{tips} flicks of the tail tip`)
-		t.truthy(flags >= total / 40 and flags <= total / 2, `{flags} beats of tail flagging`)
-		t.truthy(glances >= total / 20 and glances <= total / 3, `{glances} glances`)
-		t.truthy(biggest > 0.03 and biggest < 0.2, `a glance is quick, never a jump ({biggest} rad in a frame)`)
-		-- the same on every client: it is the server's clock that decides
+	t.test("standing, both the squirrel and the Spicy Rodent look about, flick ears and tail, and more", function()
+		for _, rig in { "squirrel", "rodent" } do
+			local st = Liveliness.new(6, rig)
+			local total = 240
+			local ears, tips, glances = 0, 0, 0
+			local wasEar, wasTip, wasGlance = false, false, false
+			local earL, earR = 0, 0
+			local biggest = 0
+			local lastYaw = 0
+			local kinds: { [string]: boolean } = {}
+			run(st, 500, total, 60, function(now)
+				return input({ time = now })
+			end, function(_now, pose)
+				checkBounds(t, pose, `idle {rig}`)
+				if st.idle.action then
+					kinds[st.idle.action] = true
+				end
+				local ear = math.abs(at(pose, "EarL", 3)) > 0.1 or math.abs(at(pose, "EarR", 3)) > 0.1
+				earL += if math.abs(at(pose, "EarL", 3)) > 0.1 then 1 else 0
+				earR += if math.abs(at(pose, "EarR", 3)) > 0.1 then 1 else 0
+				local tip = math.abs(sum(pose, TAILS, 2)) > 0.12
+				local yaw = at(pose, "Neck", 2) + at(pose, "Head", 2)
+				local glance = math.abs(yaw) > 0.15
+				ears += if ear and not wasEar then 1 else 0
+				tips += if tip and not wasTip then 1 else 0
+				glances += if glance and not wasGlance then 1 else 0
+				wasEar, wasTip, wasGlance = ear, tip, glance
+				biggest = math.max(biggest, math.abs(yaw - lastYaw))
+				lastYaw = yaw
+				-- a look turns the chest a little after the head, never the hips
+				t.truthy(math.abs(sum(pose, SPINE, 2)) <= P.idle.chest * 0.6 + 1e-9, "the back turns a little at most")
+				t.eq(at(pose, "Hips", 2), 0, "the hips stay")
+			end)
+			t.truthy(ears >= total / 16 and ears <= total / 1.5, `{rig}: {ears} ear flicks in {total} s`)
+			t.truthy(earL > 0 and earR > 0, "either ear")
+			t.truthy(tips >= total / 30 and tips <= total / 2, `{rig}: {tips} swings of the tail`)
+			t.truthy(glances >= total / 30 and glances <= total / 2, `{rig}: {glances} glances`)
+			t.truthy(
+				biggest > 0.01 and biggest < 0.06,
+				`{rig}: a look is quick, never a jump ({biggest} rad in a frame)`
+			)
+			local n = 0
+			for _ in kinds do
+				n += 1
+			end
+			t.truthy(n >= 9, `{rig}: {n} kinds of thing in {total} s`)
+		end
+		-- the same frames, the same pause, at any frame rate (the draws go by the server's clock when it stopped)
 		local a, b = Liveliness.new(6), Liveliness.new(6)
 		run(a, 500, 20, 60, function(now)
 			return input({ time = now })
@@ -549,33 +566,29 @@ return function(t: any)
 		run(b, 500, 20, 144, function(now)
 			return input({ time = now })
 		end)
-		local pa = Liveliness.step(a, input({ time = 520.4 }), 1 / 60)
-		local pb = Liveliness.step(b, input({ time = 520.4 }), 1 / 144)
-		t.near(at(pa, "Head", 2), at(pb, "Head", 2), 1e-3)
-		t.near(at(pa, "Tail8", 2), at(pb, "Tail8", 2), 1e-3)
-		-- on the move there is none of it; the Spicy Rodent has none of it at all (Creep twitches for it)
-		for _, case in { { rig = "squirrel", speed = 18 }, { rig = "rodent", speed = 0 } } do
-			local other = Liveliness.new(6, case.rig)
+		t.eq(a.idle.action, b.idle.action)
+		-- on the move there is none of it
+		for _, rig in { "squirrel", "rodent" } do
+			local other = Liveliness.new(6, rig)
 			run(other, 500, 1, 60, function(now)
-				return input({ time = now, speed = case.speed })
+				return input({ time = now, speed = 18 })
 			end)
 			run(other, 501, 60, 60, function(now)
-				return input({ time = now, speed = case.speed })
+				return input({ time = now, speed = 18 })
 			end, function(_now, pose)
-				t.eq(pose.EarL, nil, case.rig)
-				t.eq(pose.EarR, nil, case.rig)
-				t.near(at(pose, "Head", 2), 0, 1e-6, case.rig)
-				if case.speed == 0 then
-					t.near(sum(pose, TAILS, 2), 0, 1e-6, case.rig)
-				end
+				t.eq(pose.EarL, nil, rig)
+				t.eq(pose.EarR, nil, rig)
+				t.eq(pose.Jaw, nil, rig)
+				t.near(at(pose, "Head", 2), 0, 1e-6, rig)
 			end)
 		end
-		-- stalking it stands quieter: no flagging
+		-- stalking it stands quieter: nothing big, no flicks of the tail
 		local stalk = Liveliness.new(6)
 		run(stalk, 500, 120, 60, function(now)
 			return input({ time = now, stalk = true })
-		end, function(_now, pose)
-			t.truthy(math.abs(at(pose, "Tail1", 1)) < 0.03, "no flagging in a stalk")
+		end, function(_now, _pose)
+			local act = stalk.idle.action
+			t.truthy(act == nil or Idle.weight("stalk", act) > 0, `{act} in a stalk`)
 		end)
 	end)
 
@@ -611,21 +624,20 @@ return function(t: any)
 			Liveliness.step(st, input({ yawRate = 1 }), 0)
 			t.eq(st.bend, before)
 			-- and it comes back to rest from anything
-			local last: Liveliness.Pose = {}
 			run(st, 0, 14, 60, function(_now)
 				return input()
 			end, function(_now, pose)
-				last = pose
+				checkBounds(t, pose, `{rig} coming to rest`)
 			end)
-			if rig == "rodent" then
-				for bone, r in last do
-					for k, v in r do
-						t.near(v, 0, 2e-3, `{bone}[{k}] at rest`)
-					end
-				end
-			else
-				t.near(at(last, "Root", 1), 0, 2e-3)
-				t.near(sum(last, SPINE, 2), 0, 2e-3)
+			-- (what it does while it pauses goes on: the springs that answer movement are what come back)
+			t.near(st.bend, 0, 2e-3)
+			t.near(st.dip, 0, 2e-3)
+			t.near(st.arch, 0, 2e-3)
+			t.near(st.tilt, 0, 2e-3)
+			t.near(st.heave, 0, 2e-3)
+			for k = 1, 8 do
+				t.near(st.tailYaw[k], 0, 2e-3)
+				t.near(st.tailPitch[k], 0, 2e-3)
 			end
 		end
 	end)

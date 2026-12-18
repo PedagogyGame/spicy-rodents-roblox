@@ -72,8 +72,12 @@
 --   held body (KinematicPose trick, trickLeft) and from the server's AirTrick / AirTrickAt attributes for every other;
 --   trickOf(kin?, kind, at, now) -> (kind, elapsed)? (pure). On a hero rig it is one more layer (heroLayers' `trick`);
 --   on a part-built puppet the roll and the shimmy go on its Root joint. Each move's sound plays once at the body.
---   Every hero body near the camera also gets Animation/Liveliness (how it answers its own movement):
---   liveSample(cf, speed, mode, kin?, time, far) -> Liveliness.Sample (pure).
+--   Every hero body near the camera also gets Animation/Liveliness (how it answers its own movement, and what it
+--   does while it pauses: Animation/Idle): liveSample(cf, speed, mode, kin?, time, far, perch?, stance?) ->
+--   Liveliness.Sample (pure). Where a body pauses (owner D55) is its controller's word for a held body
+--   (KinematicPose.perch) and, for the others near the camera, the route under its feet (Opts.perchAt, a few
+--   times a second while it stands). On a narrow perch the Idle clip is held at its first frame (heroIdle:
+--   centred over its paws, which Liveliness draws in onto the line) and the life comes from the layer.
 --   seated(seatPart, ride) -> boolean (pure); standing(ride) -> boolean (pure: a balloon's rider, owner D48);
 --   seatClip(vehicleKind) -> "sit" | "idle" (pure: the electric scooter's
 --   rider stands, owner D29); medOf(med, tumble) -> the patient's pose shown (pure: a body knocked over by a shared
@@ -86,6 +90,7 @@
 local Gait = require("./Gait")
 local Creep = require("./Creep")
 local Liveliness = require("./Liveliness")
+local Idle = require("./Idle")
 local PeopleMotion = require("./PeopleMotion")
 local KinematicPose = require("../Controllers/KinematicPose")
 local Import = require("../Import")
@@ -118,6 +123,9 @@ export type Opts = {
 	clips: { [string]: ClipSet }?, -- by Species attribute
 	walkAbove: number?, -- studs/s (default 0.4)
 	runAbove: number?, -- studs/s (default 9)
+	-- the kind of route (Routes/Registry.KINDS) a body's feet stand on at this point, if any, and whether it is
+	-- inside a hollow tree: what an idle body not held by this client pauses on (Animation/Idle.contextOf)
+	perchAt: ((x: number, y: number, z: number) -> (string?, boolean?))?,
 }
 
 export type Driver = {
@@ -166,6 +174,10 @@ type Entry = {
 	pickStop: number?, -- os.clock() when the pick-up's dip is let go
 	trickSeen: number?, -- the air trick: the start (server time) of the last move whose sound was played
 	mode: string, -- what a hero body is doing (heroClip's mode), for Animation/Liveliness
+	perch: string?, -- where it pauses (Animation/Idle.contextOf), for the Idle clip and Animation/Liveliness
+	perchKind: string?, -- (a body not held here: the route kind under its feet, Opts.perchAt, as last looked up)
+	perchHollow: boolean?,
+	perchNext: number, -- os.clock() of the next look
 	-- what is layered on a hero's clips (heroLayers: Animation/Liveliness, and the Spicy Rodent's
 	-- Animation/Creep): the bones by name, what the clip last gave each and what was last written to it
 	-- (so an offset is never applied twice)
@@ -235,6 +247,9 @@ AnimationDriver.POSE_RATE = 6 -- 1/s: how fast a patient sinks into (or rises ou
 AnimationDriver.RUN_BAND = 1.5 -- studs/s either side of runAbove in which the walk or run clip is kept
 AnimationDriver.PACE_TAU = 0.3 -- s: the smoothing of the speed that picks walk or run
 AnimationDriver.SWAY_RATE = 3 -- 1/s: how fast the stagger comes on and goes
+-- a body not held by this client: the route under its feet is looked up about `every` seconds while it moves
+-- slower than `below` studs/s near the camera (Opts.perchAt)
+AnimationDriver.PERCH = { every = 0.4, below = 1 }
 -- the R15 joints straightened on a sitting patient (Motor6Ds, or AnimationConstraints on newer rigs)
 AnimationDriver.FLAT_JOINTS = table.freeze({ "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle" })
 
@@ -523,7 +538,8 @@ function AnimationDriver.heroRate(
 	speed: number,
 	cadence: number?,
 	length: number,
-	airSeconds: number?
+	airSeconds: number?,
+	perched: boolean?
 ): number
 	local H = AnimationDriver.HERO
 	local air = H.air[name]
@@ -533,7 +549,7 @@ function AnimationDriver.heroRate(
 			else 1
 	end
 	if name == "Idle" then
-		return 1
+		return if perched then 0 else 1
 	end
 	if (name == "Climb" or name == "Stalk") and speed < H.still then
 		return 0
@@ -545,6 +561,27 @@ function AnimationDriver.heroRate(
 		then cadence / (2 * math.pi)
 		else math.max(speed, 0) / stride
 	return math.clamp(cyclesPerSecond * length, H.minRate, H.maxRate)
+end
+
+-- The Idle clip's playback speed at `time` seconds into it (of `length`), `perched` on a narrow perch (owner D55,
+-- not jerky or weird on a branch or a phone line). Its loop is made for open ground: the body sways a tenth of a
+-- stud from side to side over paws set wide apart, and the head snaps from one look to the next. On a perch it is
+-- held at its first frame, centred over its paws (Animation/Liveliness draws them in onto the line from there,
+-- and gives the body its life); a body that came onto a perch while already standing (rare: the footing only
+-- changes under one that moves) plays on to the end of the loop, which closes on that frame, and is held there.
+-- Off a perch it plays at its own speed.
+AnimationDriver.IDLE_HOLD = 0.04 -- seconds either side of the first frame that count as there
+function AnimationDriver.heroIdle(time: number, length: number, perched: boolean?): number
+	if not perched or length <= 0 then
+		return 1
+	end
+	local t = time % length
+	return if t < AnimationDriver.IDLE_HOLD or length - t < AnimationDriver.IDLE_HOLD then 0 else 1
+end
+
+-- Whether a body pausing in `perch` (Animation/Idle.contextOf) stands on a narrow perch, for heroIdle.
+function AnimationDriver.perched(perch: string?): boolean
+	return perch ~= nil and (Idle.NARROW[perch] or 0) >= 0.5
 end
 
 -- Where a clip starts, seconds into it: a leap or a pounce at its take-off (the body is already in the
@@ -681,7 +718,8 @@ function AnimationDriver.heroLayers(
 		return if live then Liveliness.onto(out, live.pose) else out
 	end
 	-- (at a sprint a head jerk shows less: the run already throws the head about)
-	local pose = Creep.pose(t, seed, if live then Liveliness.twitch(live) else 1)
+	local pose =
+		Creep.pose(t, seed, if live then Liveliness.twitch(live) else 1, if live then Liveliness.hush(live) else 0)
 	out.Head = { pose.head.pitch, pose.head.yaw, pose.head.roll }
 	out.Jaw = { -pose.jaw, 0, 0 } -- the jaw opens about -X (the authored bite)
 	out.EarL = { 0, 0, pose.earL }
@@ -737,15 +775,18 @@ end
 
 -- What Animation/Liveliness is told about a hero body this frame: its root's pose (`cf`, a CFrame), the
 -- speed the animation is told, heroClip's mode, the kinematic controller's pose when the body is held
--- (else the pose arrives in the server's steps), the server's clock, and whether it is too far from the
--- camera to matter. Pure: the offline motion preview builds the same sample.
+-- (else the pose arrives in the server's steps), the server's clock, whether it is too far from the
+-- camera to matter, where it pauses (Animation/Idle.contextOf: the controller's KinematicPose.perch when held)
+-- and how much of the Idle clip shows (its track's weight). Pure: the offline motion preview builds the same.
 function AnimationDriver.liveSample(
 	cf: any,
 	speed: number,
 	mode: string,
 	kin: KinematicPose.Pose?,
 	time: number,
-	far: boolean
+	far: boolean,
+	perch: string?,
+	stance: number?
 ): Liveliness.Sample
 	local pitch, yaw, roll = cf:ToOrientation()
 	return {
@@ -762,6 +803,8 @@ function AnimationDriver.liveSample(
 		coarse = kin == nil,
 		time = time,
 		far = far,
+		perch = if kin and kin.perch then kin.perch else perch,
+		stance = stance,
 	}
 end
 
@@ -960,6 +1003,7 @@ function AnimationDriver.start(opts: Opts): Driver
 			kin = false,
 			hero = hero,
 			mode = "ground",
+			perchNext = 0,
 			creep = nil,
 			med = AnimationDriver.medOf(model:GetAttribute("Med"), model:GetAttribute("Tumble")),
 			medConn = medConn,
@@ -1336,6 +1380,23 @@ function AnimationDriver.start(opts: Opts): Driver
 					elseif math.abs(e.root.CFrame.LookVector.Y) > 0.6 then "trunk"
 					else "ground"
 				e.mode = mode
+				-- where it pauses: its controller says so; for the others standing near the camera, the route
+				-- under its feet, looked up a few times a second (and forgotten when it moves)
+				if kin then
+					e.perch = kin.perch
+				else
+					local perchAt = opts.perchAt
+					if perchAt and mode == "ground" and e.speed < AnimationDriver.PERCH.below then
+						if now >= e.perchNext and (pos - camPos).Magnitude < Liveliness.RANGE then
+							e.perchNext = now + AnimationDriver.PERCH.every * (0.8 + 0.4 * math.random())
+							local feet = pos - e.root.CFrame.UpVector * e.footDrop
+							e.perchKind, e.perchHollow = perchAt(feet.X, feet.Y, feet.Z)
+						end
+					else
+						e.perchKind, e.perchHollow, e.perchNext = nil, nil, 0
+					end
+					e.perch = Idle.contextOf(if e.perchKind then "rail" else mode, e.perchKind, e.perchHollow)
+				end
 				local action = if kin then kin.action else nil
 				local slowing = if kin
 					then (toldBefore - e.speed) / math.max(dt, 1e-3)
@@ -1433,9 +1494,13 @@ function AnimationDriver.start(opts: Opts): Driver
 					continue
 				end
 				local cadence, airSeconds = if kin then kin.cadence else nil, if kin then kin.airSeconds else nil
-				local rate = AnimationDriver.heroRate(want, e.speed, cadence, clip.length, airSeconds)
+				local perched = AnimationDriver.perched(e.perch)
+				local rate = AnimationDriver.heroRate(want, e.speed, cadence, clip.length, airSeconds, perched)
 				if want == e.current then
 					rate = AnimationDriver.heroSettle(want, t.TimePosition, clip.length, e.speed, slowing, rate)
+					if want == "Idle" then
+						rate = AnimationDriver.heroIdle(t.TimePosition, clip.length, perched)
+					end
 				end
 				e.current = AnimationDriver.heroTracks(
 					e.tracks,
@@ -1552,7 +1617,18 @@ function AnimationDriver.start(opts: Opts): Driver
 				local now = workspace:GetServerTimeNow()
 				local cf, camera = e.root.CFrame, workspace.CurrentCamera
 				local far = camera ~= nil and (cf.Position - camera.CFrame.Position).Magnitude > Liveliness.RANGE
-				local sample = AnimationDriver.liveSample(cf, e.speed, e.mode, KinematicPose.get(e.body), now, far)
+				local idleTrack = e.tracks.Idle
+				local stance = if idleTrack then idleTrack.WeightCurrent else 0 -- (fading out too)
+				local sample = AnimationDriver.liveSample(
+					cf,
+					e.speed,
+					e.mode,
+					KinematicPose.get(e.body),
+					now,
+					far,
+					e.perch,
+					stance
+				)
 				local live = if Liveliness.frame(creep.live, sample, dt) then creep.live else nil
 				local trickPose = trickFrame(e, now, far)
 				for name, r in AnimationDriver.heroLayers(creep.rig, now, creep.seed, live, trickPose) do

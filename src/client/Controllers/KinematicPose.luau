@@ -16,6 +16,9 @@ export type Pose = {
 	-- what the body is doing, for a rig that plays clips: "ground" | "trunk" | "rail" | "air"
 	mode: string?,
 	stalk: boolean?, -- creeping (Ctrl)
+	-- where it pauses, for the idle repertoire (Animation/Idle.contextOf: "ground" | "branch" | "wire" | "roof" |
+	-- "hollow" | "trunk"; nil in the air), from the route it is on (owner D55)
+	perch: string?,
 	winded: boolean?, -- out of fumes (the sprint meter ran out)
 	-- how a body in the air left its surface: "leap" | "pounce" (nil: it fell), and the seconds the motor
 	-- expects it to stay up

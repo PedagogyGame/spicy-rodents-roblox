@@ -45,7 +45,9 @@
 --   clamp, rail() -> RailWorld?, ignore(instances), cars }; groundLike(name, sizeY, transparency) -> boolean
 --   (pure); STEP; BODY_HALF; BODY_TOP; BODY_RISE; wallProbe(feetY) -> centreY, radius (pure);
 --   bodyProbe(feetY) -> centreY, sizeX, sizeY, sizeZ (pure); isBough(name, parentName) -> boolean (pure);
---   isTrunk(name, parentName) -> boolean (pure); trunkClear(axisDistance, trunkRadius) -> boolean (pure)
+--   isTrunk(name, parentName) -> boolean (pure); trunkClear(axisDistance, trunkRadius) -> boolean (pure);
+--   perchOn(rail, spaceOf?, x, y, z) -> (kind?, hollow?) (pure) and the instance's perchAt(x, y, z): the route a
+--   body's feet stand on, for Animation/AnimationDriver's idle bodies not held here (owner D55); PERCH
 -- No side effects on require (services are looked up on first get()).
 
 local Import = require("../Import")
@@ -56,6 +58,7 @@ local Data = Import.shared("Data") :: typeof(require("../../shared/Data"))
 local CollisionGroups = Import.shared("World/CollisionGroups") :: typeof(require("../../shared/World/CollisionGroups"))
 local Solid = Import.shared("Traffic/Solid") :: typeof(require("../../shared/Traffic/Solid"))
 local GroundPlate = Import.shared("World/GroundPlate") :: typeof(require("../../shared/World/GroundPlate"))
+local HollowLayout = Import.shared("World/HollowLayout") :: typeof(require("../../shared/World/HollowLayout"))
 
 export type ClientWorld = {
 	groundAt: (x: number, z: number, refY: number) -> number,
@@ -69,12 +72,49 @@ export type ClientWorld = {
 	rail: () -> any?,
 	ignore: (list: { Instance }) -> (),
 	railReady: boolean,
+	perchAt: (x: number, y: number, z: number) -> (string?, boolean?),
 	cars: any, -- the cars this client draws: a Traffic/Solid set (Render/VehicleView fills it every frame; types do not cross Import)
 }
 
 local ClientWorld = {}
 
 local singleton: ClientWorld? = nil
+
+-- Where a route's line may be from the feet of a body standing on it: a body is drawn above the line (a wire's
+-- top 0.08 studs over it, a bough's 1.25: Routes/Motion's visual lifts), never beside it.
+ClientWorld.PERCH = { reach = 2.5, side = 0.6, below = 0.3, above = 1.6 }
+
+-- The kind of route (Routes/Registry.KINDS) the feet at (x, y, z) stand on, and whether that route is inside a
+-- hollow tree (`spaceOf`: World/HollowLayout's), or nil: on no route (the ground, a roof's flat). A trunk is not
+-- stood on. `rail` is a Movement/RailWorld world (nil while it builds). Pure.
+function ClientWorld.perchOn(
+	rail: any?,
+	spaceOf: ((routeId: number) -> string?)?,
+	x: number,
+	y: number,
+	z: number
+): (string?, boolean?)
+	if rail == nil then
+		return nil, nil
+	end
+	local P = ClientWorld.PERCH
+	local hit = rail.index:nearest(x, y - 0.5, z, P.reach)
+	if hit == nil then
+		return nil, nil
+	end
+	local route = rail.registry:get(hit.routeId)
+	local dx, dz, up = hit.x - x, hit.z - z, y - hit.y
+	if
+		route == nil
+		or route.kind == "trunk"
+		or dx * dx + dz * dz > P.side * P.side
+		or up < -P.below
+		or up > P.above
+	then
+		return nil, nil
+	end
+	return route.kind, spaceOf ~= nil and spaceOf(hit.routeId) ~= nil
+end
 
 -- Is a non-colliding part of the town a ground plate worth standing on? (Shared/World/GroundPlate.like: the server's
 -- floor ray takes the same plates, Server/Movement/ValidatorWorld.engineRays)
@@ -296,6 +336,10 @@ function ClientWorld.get(): ClientWorld
 		end,
 		rail = function(): any?
 			return rail
+		end,
+		perchAt = function(x: number, y: number, z: number): (string?, boolean?)
+			local hollows = if rail then HollowLayout.default() else nil
+			return ClientWorld.perchOn(rail, if hollows then hollows.spaceOf else nil, x, y, z)
 		end,
 		ignore = function(list: { Instance })
 			for _, i in list do

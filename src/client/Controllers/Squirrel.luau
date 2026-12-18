@@ -64,7 +64,7 @@
 --   movedFromOutside(gap, speed, frameDt) -> boolean (pure); modeOf(onRoute, climb, grounded, trunk?) ->
 --   string (pure); launch(events, vy) -> action?, airSeconds? (pure); stunned(untilTime, now) -> boolean (pure);
 --   aimOf(yaw0, pitch0, yaw, pitch) -> (aimYaw, aimReach) (pure); AIM_PITCH; holeHint(mouth?) -> string? (pure);
---   HOLE_HINT, TOP_HINT
+--   HOLE_HINT, TOP_HINT; perchOf(mode, route?, hollow?, nook?) -> Animation/Idle context? (pure)
 -- No side effects on require.
 
 local Import = require("../Import")
@@ -86,6 +86,7 @@ local AimMarker = require("../UI/AimMarker")
 local AirTrick = Import.shared("Movement/AirTrick") :: typeof(require("../../shared/Movement/AirTrick"))
 local HollowLayout = Import.shared("World/HollowLayout") :: typeof(require("../../shared/World/HollowLayout"))
 local BranchNookClient = require("../World/BranchNookClient")
+local Idle = require("../Animation/Idle")
 
 local Tunables = Import.shared("Config/Tunables") :: typeof(require("../../shared/Config/Tunables"))
 
@@ -258,6 +259,16 @@ function Squirrel.modeOf(onRoute: boolean, climb: number, grounded: boolean, tru
 		return if trunk or climb > 0.5 then "trunk" else "rail"
 	end
 	return if grounded then "ground" else "air"
+end
+
+-- Where the held body pauses, for the idle repertoire (KinematicPose.perch, owner D55): from its mode (modeOf), the
+-- route it is on (its kind: a wire, a branch, a roof's ridge...), whether that route is inside a hollow tree, and
+-- whether it sits in a branch nook (on the bough: nothing big, nothing that swings it off). Pure.
+function Squirrel.perchOf(mode: string, route: { kind: string }?, hollow: boolean?, nook: boolean?): string?
+	if nook and mode ~= "air" then
+		return "branch"
+	end
+	return Idle.contextOf(mode, if route then route.kind else nil, hollow)
 end
 
 -- How this frame's motor events sent the body into the air, for a rig that plays clips
@@ -548,7 +559,14 @@ function Squirrel.start(
 		-- what is drawn: the eased pose, about the feet point (yaw, then nose-up pitch and lean, then the hip)
 		local snapped = SquirrelVisual.frame(visual, state, motorWorld :: any, dt, world.groundAt)
 		kin.moveSpeed, kin.cadence, kin.climb = visual.moveSpeed, visual.cadence, visual.climb
-		kin.mode = Squirrel.modeOf(state.routeId ~= nil, visual.climb, state.grounded, visual.trunk)
+		local mode = Squirrel.modeOf(state.routeId ~= nil, visual.climb, state.grounded, visual.trunk)
+		kin.mode = mode
+		kin.perch = Squirrel.perchOf(
+			mode,
+			if state.routeId then motorWorld.registry:get(state.routeId) else nil,
+			hollows ~= nil and state.routeId ~= nil and hollows.spaceOf(state.routeId) ~= nil,
+			perched
+		)
 		kin.stalk = state.focus
 		kin.winded = state.winded
 		kin.trick, kin.trickLeft = state.trickKind, state.trickTime

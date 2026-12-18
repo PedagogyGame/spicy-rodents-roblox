@@ -7,7 +7,7 @@
 -- Usage (repo root):
 --   lune run tools/review/motion_path.luau [--variants squirrel,rodent] [--takes walk,sprint,...]
 --     [--out build/motion] [--list] [--set Module.table.name=number,...]
--- Takes: walk, sprint, turn, stop, leap, climb, wire, stalk (all, when --takes is not given).
+-- Takes: walk, sprint, turn, stop, leap, climb, wire, perch, stalk (all, when --takes is not given).
 -- --set tries a number of the game's WITHOUT changing the game: the named field of one of the tables in
 -- TUNABLE below is set for this run only, so the takes show what the game would do with it (give --out
 -- another folder, to keep them apart from the takes of the game as it is). For example:

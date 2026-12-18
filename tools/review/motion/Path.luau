@@ -47,6 +47,7 @@ local roblox = require("@lune/roblox")
 
 local AnimationDriver = require("../../../src/client/Animation/AnimationDriver")
 local Liveliness = require("../../../src/client/Animation/Liveliness")
+local Idle = require("../../../src/client/Animation/Idle")
 local CameraRig = require("../../../src/client/Camera/CameraRig")
 local Squirrel = require("../../../src/client/Controllers/Squirrel")
 local HeroAssets = require("../../../src/shared/Actors/HeroAssets")
@@ -274,6 +275,9 @@ export type TakeDef = {
 	-- a body that stands on end (the side view is then upright); `large`, the seconds of the three frames
 	-- shown larger (a third of the stretch apart when not given)
 	strip: { at: number, count: number, step: number, tall: boolean?, large: { number }? },
+	-- idle actions started at these seconds (Animation/Idle.play), each lasting `length`, in place of the ones the
+	-- body would pick itself: a take that shows each of them at a known moment (between them it picks its own)
+	acts: { { at: number, action: string, length: number } }?,
 }
 
 local function keys(over: { [string]: any }?): Keys
@@ -421,6 +425,45 @@ Path.TAKES = {
 		strip = { at = 1.5, count = 16, step = 1 },
 	},
 	{
+		-- (owner D55: the pause on a phone line; every action allowed there, in turn, each at its fullest in the strip)
+		name = "perch",
+		title = "run onto a wire, stop and stand on it: each idle action a narrow perch allows, in turn",
+		seconds = 30,
+		keys = function(t: number, _i: number): Keys
+			return keys({ fw = if t < 0.8 then 1 else 0 })
+		end,
+		routes = {
+			{
+				id = 2,
+				name = "motion preview wire",
+				kind = "wire",
+				points = WIRE,
+				length = 80,
+				surfaceRadius = 3.375,
+			},
+		},
+		props = { { kind = "wire", routeId = 2, radius = 0.075 } },
+		startOn = { routeId = 2, t = 0.05 },
+		-- twelve actions 2.2 s apart, each begun so that its fullest moment falls on a frame of the strip
+		acts = {
+			{ at = 3.6 - 0.7, action = "look", length = 2 },
+			{ at = 5.8 - 0.2, action = "ear", length = 1 },
+			{ at = 8.0 - 0.45, action = "flick", length = 0.9 },
+			{ at = 10.2 - 1.1, action = "curl", length = 2 },
+			{ at = 12.4 - 0.8, action = "sniff", length = 1.6 },
+			{ at = 14.6 - 1, action = "shift", length = 2 },
+			{ at = 16.8 - 1, action = "peer", length = 2 },
+			{ at = 19.0 - 0.6, action = "freeze", length = 2 },
+			{ at = 21.2 - 1.3, action = "look", length = 2 },
+			{ at = 23.4 - 0.8, action = "sniff", length = 1.6 },
+			{ at = 25.6 - 1.1, action = "curl", length = 2 },
+			{ at = 27.8 - 1, action = "peer", length = 2 },
+		},
+		windows = { stopping = { 0.8, 2 }, idle = { 2.5, 30 } },
+		-- one frame at the fullest of each action, and larger: standing before any, the peer and the freeze
+		strip = { at = 3.6, count = 12, step = 132, large = { 2.5, 16.8, 19 } },
+	},
+	{
 		name = "stalk",
 		title = "stalk straight for 3 s (Ctrl + W)",
 		seconds = 3,
@@ -526,6 +569,10 @@ function Path.simulate(variantName: string, takeName: string): Take
 	-- ... and the driver has been layering Liveliness on it (AnimationDriver's Stepped): what the body is
 	-- told is what Controllers/Squirrel publishes as its KinematicPose
 	local live = Liveliness.new(seed, variant.rig)
+	local acts = def.acts or {}
+	local function perchOf(mode: string): string?
+		return Squirrel.perchOf(mode, if state.routeId then world.registry:get(state.routeId) else nil, false, false)
+	end
 	local function enliven(i: number, mode: string, stalk: boolean)
 		local kin = {
 			moveSpeed = visual.moveSpeed,
@@ -534,9 +581,19 @@ function Path.simulate(variantName: string, takeName: string): Take
 			mode = mode,
 			stalk = stalk,
 			winded = state.winded,
+			perch = perchOf(mode),
 		}
+		for _, act in acts do
+			if i == math.floor(act.at * Path.FPS + 0.5) then
+				Idle.play(live.idle, act.action)
+				live.idle.length = act.length
+			end
+		end
+		local idleTrack = player.tracks.Idle
+		local stance = if idleTrack then idleTrack.weight else 0
 		local root = drawn() * CFrame.new(0, hip, 0)
-		local sample = AnimationDriver.liveSample(root, visual.moveSpeed, mode, kin, Path.SERVER_TIME + i * dt, false)
+		local sample =
+			AnimationDriver.liveSample(root, visual.moveSpeed, mode, kin, Path.SERVER_TIME + i * dt, false, nil, stance)
 		Liveliness.frame(live, sample, dt)
 	end
 
@@ -660,9 +717,13 @@ function Path.simulate(variantName: string, takeName: string): Take
 		local want = AnimationDriver.heroClip(mode, visual.moveSpeed, stalk, action, player.current, braking)
 		local clip = clips[want]
 		local track = player:track(want)
-		local rate = AnimationDriver.heroRate(want, visual.moveSpeed, visual.cadence, clip.length, airSeconds)
+		local perched = AnimationDriver.perched(perchOf(mode))
+		local rate = AnimationDriver.heroRate(want, visual.moveSpeed, visual.cadence, clip.length, airSeconds, perched)
 		if want == player.current then
 			rate = AnimationDriver.heroSettle(want, track.TimePosition, clip.length, visual.moveSpeed, slowing, rate)
+			if want == "Idle" then
+				rate = AnimationDriver.heroIdle(track.TimePosition, clip.length, perched)
+			end
 		end
 		player.current = AnimationDriver.heroTracks(
 			player.tracks,
