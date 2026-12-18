@@ -1106,6 +1106,9 @@ function TownAI.resume(world: World, id: number, x: number, y: number, z: number
 	-- re-enter from where the player left the body; rail brains keep their route and re-seat on it
 	snap.x, snap.y, snap.z = x, y - actor.hip, z
 	brain:resume(snap)
+	-- (a body the server took back from its player without letting them go, D55's forced sit, is resumed twice when
+	-- the player then leaves: registered once)
+	world.scheduler:unregister(id)
 	world.scheduler:register(id, brain, actor, world.now)
 end
 

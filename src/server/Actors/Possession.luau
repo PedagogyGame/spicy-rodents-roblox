@@ -369,6 +369,14 @@ function Possession.new(deps: Deps): Service
 		if okRide and ride ~= nil then
 			return false
 		end
+		-- (nor a body the server has taken from its player for the bite's forced sit, D55: attribute Ward, the server
+		-- moves it to the ambulance and the hospital)
+		local okWard, ward = pcall(function()
+			return (actor.body :: any):GetAttribute("Ward")
+		end)
+		if okWard and ward ~= nil then
+			return false
+		end
 		-- (at most once per RECOVER_EVERY: the rest dropped, no teleport, no Correction)
 		local key = keyOf(player)
 		local t = engine.now()

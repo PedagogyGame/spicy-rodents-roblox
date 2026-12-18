@@ -793,6 +793,11 @@ function Game.start(opts: Opts?): any
 			doctorCall = function(id: number, x: number, z: number): boolean
 				return doctors ~= nil and doctors:call(id, x, z)
 			end,
+			-- D55: the haze's forced sit takes a held body from its player's controls until the release
+			ward = function(id: number, on: boolean): boolean
+				local actor = rt.byTownId[id]
+				return actor ~= nil and rt.ward ~= nil and rt.ward(actor, on)
+			end,
 		})
 	end)
 	if not okI then

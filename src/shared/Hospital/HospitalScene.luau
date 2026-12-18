@@ -7,7 +7,9 @@
 -- clear, so every way here follows them and nobody stands in the furniture).
 --
 -- THE WHEEL-IN. A patient brought by the computer's ambulance, once their bed is free, is wheeled in on the
--- stretcher by the crew member who rode in with them, in three legs:
+-- stretcher by the crew member who rode in with them, in three legs (owner D55: with opts.unload, a first stop behind
+-- the ambulance in its bay, the doors open and the crew on the radio, before the first leg; opts.triage, the stop at
+-- the triage desk, instead of TRIAGE_SECS):
 --   door    from behind the ambulance in its bay, on foot round the buildings to the spot in front of the doors
 --           and in through them (the server finds the outdoor part: World/FootPath)
 --   triage  along the lanes to the triage desk's intake spot, where it stops TRIAGE_SECS (the nurses look them over)
@@ -30,7 +32,8 @@
 --
 -- Interface: HEAD; TRIAGE_SECS; HOLD_BED; HOLD_AISLE; HOLD_DESK; WHEEL_SPEED (studs/s); NURSE_IN; newWheel; step;
 --   nurseSpot(bed) -> { x, z };
---   wheelLegs(layout, bed, toDoor) -> { Leg }; trimEnd(points, dist) -> points (the way `dist` behind along it);
+--   wheelLegs(layout, bed, toDoor, opts? { unload?, triage? }) -> { Leg } (with unload > 0, a "bay" leg first: the
+--   spot where they start, walked at once, then the stop); trimEnd(points, dist) -> points (the way `dist` behind along it);
 --   behind(px, pz, tx, tz, dist) -> (x, z) (the point `dist` behind a patient facing (tx, tz));
 --   staffStops(layout, post, slot) -> { Stop }; holdStops(stops) -> n
 -- Pure; studs. No side effects on require.
@@ -100,7 +103,8 @@ end
 function HospitalScene.wheelLegs(
 	layout: HospitalLayout.Layout,
 	bed: HospitalLayout.Bed,
-	toDoor: { { number } }?
+	toDoor: { { number } }?,
+	opts: { unload: number?, triage: number? }?
 ): { Leg }
 	local door: { { number } } = {}
 	append(door, toDoor or {})
@@ -110,11 +114,16 @@ function HospitalScene.wheelLegs(
 	append(triage, HospitalLayout.walk(layout, e[1], e[2], k[1], k[2]))
 	local toBed: { { number } } = {}
 	append(toBed, HospitalLayout.walk(layout, k[1], k[2], bed.x, bed.z))
-	return {
+	local legs: { Leg } = {
 		{ where = "door", points = door, pause = 0 },
-		{ where = "triage", points = triage, pause = HospitalScene.TRIAGE_SECS },
+		{ where = "triage", points = triage, pause = (opts and opts.triage) or HospitalScene.TRIAGE_SECS },
 		{ where = "bed", points = toBed, pause = 0 },
 	}
+	local unload = opts and opts.unload
+	if unload and unload > 0 and #door > 0 then
+		table.insert(legs, 1, { where = "bay", points = { { door[1][1], door[1][2] } }, pause = unload })
+	end
+	return legs
 end
 
 -- trimEnd(points, dist): the polyline with its last `dist` studs taken off (the way of someone following `dist`

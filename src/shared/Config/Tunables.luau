@@ -147,23 +147,39 @@ Tunables.tree = {
 	              -- the bite-to-hospital sequence (owner 2026-11-10; Infection/InfectionRules reads these)
 	              immediateChance = { v = 0.45, src = "owner: sometimes they collapse right away, sometimes symptoms show later" },
 	              collapseAfterSecs = { v = { 1.5, 4 }, unit = "s", src = "they run a short way first" },
-	              incubateSecs = { v = { 40, 120 }, unit = "s", src = "owner: symptoms a bit later; v5.4 red eyes at 120 s" },
-	              symptomSecs = { v = { 8, 20 }, unit = "s", src = "red eyes and a stagger before the walk-in or the collapse" },
+	              incubateSecs = { v = { 15, 35 }, unit = "s", src = "owner: symptoms a bit later; D55: the whole story is 264 s, so 15-35 (was 40-120; v5.4 red eyes at 120 s)" },
+	              symptomSecs = { v = { 6, 12 }, unit = "s", src = "red eyes and a stagger before the walk-in or the collapse (D55: was 8-20)" },
+	              deliriumSecs = { v = { 25, 35 }, unit = "s", src = "owner D55: a held person's haze grows this long from the tell to the forced sit" },
 	              walkInChance = { v = 0.5 },
 	              walkInSpeed = { v = 3.6, unit = "u/s", src = "the top of the walk-in's uneven pace (55 to 100 % of this): a brisk stagger at a walk. At 4.4 every swing peaked in the run clip and the sick person jogged in" },
 	              walkInMaxDist = { v = 1100, unit = "u", src = "a longer walk than this ends in a collapse instead" },
-	              dispatchDelaySecs = { v = { 4, 10 }, unit = "s", src = "v5.4 waits 9 to 19 s; shorter so the owner sees it come" },
+	              dispatchDelaySecs = { v = { 9, 15 }, unit = "s", src = "D55: the bystander comes over, checks and phones for help (v5.4 waits 9 to 19 s; was 4-10)" },
 	              crewSpeed = { v = 3.45, unit = "u/s", src = "hospital_police_infection §7.5 walkTime = len / 3.45" },
 	              crewRunSpeed = { v = 7.6, unit = "u/s", src = "the crew hurries to a patient far from the road, no faster than a running person; further than this pace reaches in the time allowed, the patient is taken in out of sight" },
 	              assessSecs = { v = { 2.1, 5 }, unit = "s", src = "§7.5 assess 2.1 / 3.3 / 5.0" }, loadSecs = { v = 3, unit = "s", src = "§7.5 load 2.15 / 3.25" },
 	              ambulanceTimeoutSecs = { v = 150, unit = "s", src = "no ambulance by then: the patient is taken in anyway (nobody is left on the pavement)" },
-	              transitMaxSecs = { v = 200, unit = "s", src = "a blocked return trip never strands a patient" },
+	              transitMaxSecs = { v = 60, unit = "s", src = "a blocked return trip never strands a patient (D55: 60, and never past story.admitBy; was 200)" },
 	              groanSecs = { v = { 12, 21 }, unit = "s", src = "humans_actors §7.2" },
 	              roadHoldSecs = { v = 6, unit = "s", src = "a collapse due on asphalt waits this long at most for the person to be off the road" },
 	              remindSecs = { v = 40, unit = "s", src = "a bitten player is told again what to do this often (one toast is easily missed)" },
 	              crowdChance = { v = 0.85, src = "owner: a crowd gathers sometimes" }, bystanders = { v = { 2, 4 }, src = "humans_actors §7.4" },
 	              bystanderRadius = { v = 72, unit = "u", src = "the v5.4 scene radius" }, bystanderRing = { v = 8, unit = "u", src = "humans_actors §7.4" },
-	              bystanderSpeed = { v = 3.2, unit = "u/s" }, witnessRadius = { v = 25, unit = "u", src = "humans_actors §7.3" } },
+	              bystanderSpeed = { v = 3.2, unit = "u/s" }, witnessRadius = { v = 25, unit = "u", src = "humans_actors §7.3" },
+	              -- owner D55: the one bystander who comes over to the patient and stays (Infection/BystanderHelper)
+	              helperRadius = { v = 40, unit = "u", src = "D55: the nearest townsperson within this (100 studs) comes over; nobody further" },
+	              helperSpeed = { v = 4.4, unit = "u/s", src = "D55: hurrying over at a brisk walk (11 studs/s), below a run" },
+	              -- owner D55: "make them only a 4.4 min sequence, before cure and release". ONE budget for the whole story,
+	              -- the bite to the release at the hospital's front door (Infection/InfectionRules): `phases` is how a typical
+	              -- story (a collapse at once) spends it, and sums to `total`; the hospital's part (admit .. discharge) is the
+	              -- larger half. The latest marks keep every branch inside 250-280 s: the ambulance is with the patient by
+	              -- `arriveBy` s after the bite (else they are taken in out of sight), through the doors by `admitBy`, released
+	              -- by `latest`; the wheel-in or walk to the bed takes `wheelMax` at most, the treatment `treatMin` at least,
+	              -- and the treatment stretches so the cure is `recover` + `discharge` before the end. `unload` and `triage` are
+	              -- the stops at the ambulance bay and the triage desk (inside `admit`).
+	              story = { v = { total = 264,
+	                              phases = { onset = 3, call = 12, wait = 45, scene = 30, ride = 40, admit = 30, treat = 66, recover = 14, discharge = 24 },
+	                              arriveBy = 110, admitBy = 150, wheelMax = 38, treatMin = 46, latest = 280, unload = 4, triage = 8 },
+	                        unit = "s", src = "owner D55 2026-12-18: bite to cure and release in 4.4 minutes (264 s)" } },
 	outbreak = { cinematicSecs = { v = 25, unit = "s", src = "D31" }, clockRateMult = { v = 40 }, sweepSpeedRamp = { v = { 1.0, 3.0 } },
 	             overcastRampS = { v = 8 }, nightFadeS = { v = 6 } },
 	hospital = { disinfectSteps = { v = { 1.2, 0.8, 1.2 }, unit = "s" }, fetchTimeout = { v = 45, unit = "s" }, wrongItemPenalty = { v = 10, unit = "s" },

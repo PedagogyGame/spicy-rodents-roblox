@@ -8,7 +8,10 @@
 -- Situations: spotting (a person sees the Spicy Rodent or an infected squirrel), fleeing (running
 -- from it), bitten (the victim, at the bite), witness (someone who saw a bite), bystander (in the
 -- crowd at a scene), patient (the victim on the ground), symptoms (the delayed tell), crew (the
--- ambulance crew at the patient), nurse (the nurse at the bedside of a patient in a hospital bed), cured (leaving the hospital), rafters (people in the bowling alley who notice a
+-- ambulance crew at the patient), nurse (the nurse at the bedside of a patient in a hospital bed), cured (leaving the hospital),
+-- helperCheck, helperCall, helperComfort, helperWave, helperStep (owner D55: the one bystander who comes over to a bitten
+-- person on the ground: checks on them, phones for help, comforts them, waves the ambulance in, steps back for the
+-- crew), doctor (the doctor at the bedside), recovering (the patient sitting up once cured), rafters (people in the bowling alley who notice a
 -- squirrel in the rafters over the lanes), drain (someone who saw a squirrel go down a storm drain, BRIEF_ADDENDUM
 -- D8), stakeout (the officer standing over the grate the rodent went down); overhead (a person in town who looks up
 -- and sees a squirrel stalking above them on a wire, fence, branch or roof edge: Stealth/OverheadWatch, owner playtest
@@ -110,6 +113,47 @@ Lines.GROUPS = table.freeze({
 		"I feel so much better!",
 		"Good as new. Thank you, nurse!",
 		"No more squirrels for me.",
+	}),
+	-- owner D55: the one bystander who comes over to a bitten person on the ground and stays with them
+	helperCheck = table.freeze({
+		"Hey, are you okay? Can you hear me?",
+		"Don't try to get up. I'm right here.",
+		"Whoa, easy. Let me take a look.",
+		"Are you hurt? Where did it get you?",
+	}),
+	helperCall = table.freeze({
+		"Hello? We need an ambulance, please hurry!",
+		"Someone's been bitten. Yes, they're awake.",
+		"Hi, yes, a squirrel bite. Please send help!",
+		"They're sitting down. Okay, I'll stay with them.",
+	}),
+	helperComfort = table.freeze({
+		"Help is on the way. Just breathe.",
+		"Stay with me. You're doing great.",
+		"The ambulance is coming. Hang in there.",
+		"I'm not going anywhere.",
+	}),
+	helperWave = table.freeze({
+		"Over here! Over here!",
+		"This way! They're right here!",
+		"Here! Thank goodness you came.",
+	}),
+	helperStep = table.freeze({
+		"They're all yours. Thank you!",
+		"I'll give you some room.",
+		"Take good care of them.",
+	}),
+	-- owner D55: the doctor at the bedside, and the patient sitting up once the treatment has worked
+	doctor = table.freeze({
+		"Let me listen to your chest.",
+		"The fever is coming down nicely.",
+		"You'll be on your feet in no time.",
+		"Good. Keep the drip going, please.",
+	}),
+	recovering = table.freeze({
+		"I think I can sit up now.",
+		"Whoa. Much better.",
+		"Is it over? I feel so much lighter.",
 	}),
 	-- people in the bowling alley's lane hall who notice a squirrel in the rafters (Stealth/RafterWatch, addendum D9)
 	rafters = table.freeze({
@@ -248,6 +292,13 @@ Lines.SITUATIONS = table.freeze({
 	"crew",
 	"nurse",
 	"cured",
+	"helperCheck",
+	"helperCall",
+	"helperComfort",
+	"helperWave",
+	"helperStep",
+	"doctor",
+	"recovering",
 	"rafters",
 	"drain",
 	"stakeout",

@@ -81,6 +81,7 @@ export type Vehicle = {
 	away: boolean?, -- a rider that has left its home lane on this ride (its next pass of the bay ends it)
 	tour: LaneMath.Lane?, -- the arterial ambulance's round: a bay route (the service builds it)
 	blocked: number?, -- seconds an emergency vehicle has been stopped for a person in its way
+	standoff: number?, -- seconds it has stood for a crossing vehicle that stands too (STANDOFF_PATIENCE)
 	atStop: number?, -- the trolley: the HTML x of the stop it stands at (dwelling there), else nil
 }
 
@@ -112,6 +113,10 @@ local VAN_STOPS = { 0.16, 0.59 } -- §5.3, fraction of the loop
 
 AICarMotor.BLOCK_PATIENCE = 4 -- s an emergency vehicle waits for a person in its way before edging on
 AICarMotor.BLOCK_CRAWL = st(2) -- studs/s while it edges past them
+-- s an emergency vehicle stands for a crossing vehicle that stands too before it edges on past it (the junction
+-- standoff: a sedan stopped in the junction for the ambulance, whose nose is beside it, and the ambulance stopped for
+-- the sedan in its path; infection_service's chaos run, seed 1, held all three ambulances behind one for good)
+AICarMotor.STANDOFF_PATIENCE = 8
 
 export type Opts = { at: number?, cruise: number?, wait: number?, offset: number? }
 
@@ -1101,6 +1106,18 @@ local function drivePolyline(
 	local stopping = v.speed * v.speed / (2 * HARD_BRAKE)
 	local queued = fleetInWay(v, ctx, PRIORITY_GAP + stopping)
 	local crossing = queued ~= nil and math.sin(queued.yaw) * fx + math.cos(queued.yaw) * fz <= 0.3
+	-- the junction standoff (STANDOFF_PATIENCE): both standing, each in the other's way; after the wait it edges on
+	local standoff = v.standoff or 0
+	if crossing and queued and (queued.speed or 0) < 0.5 and v.speed < 0.5 then
+		standoff = math.min(standoff + dt, AICarMotor.STANDOFF_PATIENCE + 2)
+	else
+		standoff = math.max(0, standoff - dt)
+	end
+	v.standoff = standoff
+	local edging = standoff > AICarMotor.STANDOFF_PATIENCE
+	if edging then
+		crossing = false
+	end
 	if inWay and blocked <= AICarMotor.BLOCK_PATIENCE then
 		v.speed = 0 -- the hard stop for a person stays instant (traffic.md §5.8)
 	elseif crossing or playerCarAhead(v, ctx, st(1.2) + stopping) then
@@ -1116,7 +1133,7 @@ local function drivePolyline(
 		-- its path and could not stop (they met in the middle of the crossing otherwise)
 		local giveWay = routeConflict(v, ctx, lane, 3)
 		local cap = math.min(
-			if giveWay then 0 elseif inWay then math.min(speed, AICarMotor.BLOCK_CRAWL) else speed, -- edging past someone
+			if giveWay then 0 elseif inWay or edging then math.min(speed, AICarMotor.BLOCK_CRAWL) else speed, -- edging past
 			LaneMath.cornerCap(lane, v.dir, v.s, CORNER_LATERAL, POLY_BRAKE),
 			math.max(math.sqrt(2 * POLY_BRAKE * math.max(0, len - v.s)), st(0.4)),
 			room * 1.2,

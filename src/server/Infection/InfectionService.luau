@@ -84,6 +84,26 @@
 -- go (demoted, too slow, gone): a patient still waiting goes back to the head of the queue for the computer's
 -- ambulances and is never offered to a doctor again; one aboard is taken in out of sight. Whatever the doctor service
 -- does, a call is never a doctor's for more than DOCTOR_MAX seconds: then it is released here.
+-- D55 (owner 2026-12-18): THE BYSTANDER, THE ACTS, THE HAZE AND THE 4.4-MINUTE STORY.
+--   * When a person goes down, the nearest townsperson who can come (Infection/BystanderHelper.choose: out on the street,
+--     computer-run, free, within infection.helperRadius, with a way over) hurries over and stays: kneels and checks on
+--     them, phones for help, comforts them or paces, waves the ambulance in, steps back for the crew and, once the
+--     patient is wheeled away, is let go back to their day. One per patient, nobody when nobody is near; never one of
+--     the crowd (Infection/Bystanders picks from the rest).
+--   * Every scene has a plan (Infection/SceneActs.plan, by a seed of the case; never the plan of the scene before): the
+--     victim's acts on the ground, the helper's loop, the nurse's and the doctor's jobs. What a body is doing goes out
+--     as its Act attribute (and ActStyle); Client/Animation/AnimationDriver poses it. The patient's Drip and Compress
+--     attributes put the drip stand and the cold cloth by them (Client/Render/MedicalView).
+--   * The hospital: the ambulance's arrival at the bay (a stop behind it, the crew on the radio), the wheel-in with a
+--     longer stop at triage, the bed, the nurse at the bedside through the plan's jobs (the pulse, the drip, the cold
+--     compress, notes), the doctor's visit (stethoscope, notes, a word), the cure, the patient sitting up (Med
+--     "recovering") and the walk out to the front door with the nurse, where the story ends (the release).
+--   * The clocks are Infection/InfectionRules' story budget (Config/Tunables infection.story): bite to release 264 s.
+--   * A player holding the bitten body: the haze (Infection/Delirium, written on the body as HazeFrom, HazeTo, HazeT0,
+--     HazeT1, HazePhase) grows from the tell; at its peak the rules force the sit ("ward"): opts.ward takes the body
+--     from the player's controls into the server's hands (Boot/Game: the runtime moves it as the computer's, the player
+--     still holds it and its camera follows it; their inputs move nothing) and the case goes on as any patient's. At the
+--     release opts.ward gives it back ("unward"). A player who leaves meanwhile leaves the body a patient as any other.
 -- Ids are TownAI actor ids. Positions in studs.
 
 local Import = require("../Import")
@@ -103,6 +123,10 @@ local AlleyLayout = Import.shared("Attractions/AlleyLayout") :: typeof(require("
 local AlleyStaff = Import.shared("Attractions/AlleyStaff") :: typeof(require("../../shared/Attractions/AlleyStaff"))
 local AlleyWalk = Import.shared("Attractions/AlleyWalk") :: typeof(require("../../shared/Attractions/AlleyWalk"))
 local HospitalScene = Import.shared("Hospital/HospitalScene") :: typeof(require("../../shared/Hospital/HospitalScene"))
+local BystanderHelper =
+	Import.shared("Infection/BystanderHelper") :: typeof(require("../../shared/Infection/BystanderHelper"))
+local SceneActs = Import.shared("Infection/SceneActs") :: typeof(require("../../shared/Infection/SceneActs"))
+local Delirium = Import.shared("Infection/Delirium") :: typeof(require("../../shared/Infection/Delirium"))
 local HospitalService = require("../Hospital/HospitalService")
 local Nav = require("../Actors/Nav")
 local TownAI = require("../AI/TownAI")
@@ -127,6 +151,9 @@ export type Opts = {
 	-- the town's one Speech/SpeechRules state (Boot/Game: shared with the drains, the rafters and the overhead watch);
 	-- default its own
 	speech: any?,
+	-- D55: take a player-held body from its player's controls into the server's hands (on), or give it back (off):
+	-- true when it was done. nil: no forced sit (a held person never goes down, as before)
+	ward: ((id: number, on: boolean) -> boolean)?,
 }
 
 type Record = {
@@ -165,6 +192,23 @@ type Record = {
 	wheel: any?, -- D46: the wheel-in to the bed (HospitalScene.Wheel; `deadline` added here), with the crew pushing
 	nurse: number?, -- D46: the member of staff at the bedside during the treatment
 	nurseSays: { number }?, -- the times the nurse speaks (the next first)
+	-- D55
+	plan: any?, -- Infection/SceneActs.Plan of this scene
+	downAt: number?, -- when they went down (the victim's acts run from it)
+	helper: number?, -- the bystander who came over
+	helperState: any?, -- Infection/BystanderHelper.Helper
+	helperSpots: any?, -- Infection/BystanderHelper.Spots
+	helperAct: string?, -- the act the helper takes up once standing where they were sent
+	nurseFrom: number?, -- when the nurse began at the bedside
+	doctor: number?, -- the member of staff on the doctor's visit
+	doctorFrom: number?, -- when the doctor began (standing at the bed)
+	doctorDue: number?, -- when the doctor is called
+	doctorSaid: boolean,
+	bedIndex: number?, -- the bed they were in (kept for the walk out after the bed is freed)
+	warded: boolean, -- the player's controls are taken (opts.ward)
+	haze: any?, -- the Infection/Delirium.Ramp last written on the body
+	drip: boolean, -- the drip stand is by them (the patient's Drip attribute)
+	compress: boolean,
 }
 
 type Scene = {
@@ -204,6 +248,13 @@ InfectionService.KNEEL_AT = 3
 InfectionService.NURSE_SAYS = { 4, 17 } -- s after the nurse is called: when they speak at the bedside
 InfectionService.NURSE_FROM = 70 -- studs: a nurse comes from the hospital's staff within this of the bed
 InfectionService.DOCTOR_MAX = 420 -- s a call may be a doctor's at most (D30; the doctor service gives it back sooner)
+InfectionService.HELPER_SEARCHES = 3 -- ways round a building looked for to bring a bystander over, at most
+InfectionService.AMBULANCE_NEAR = 70 -- studs: an ambulance this near its stop is waved in by the helper
+InfectionService.PACE_SPEED = 4 -- studs/s: the helper pacing up and down
+InfectionService.VISIT_AT = 0.3 -- share of the treatment before the doctor comes to the bed
+InfectionService.VISIT_SECS = 22 -- s the doctor stays at the bedside
+InfectionService.WALK_OUT_MAX = 10 -- studs/s: the walk out of the hospital to the door at its briskest
+InfectionService.DOCTOR_AT = 0.2 -- studs in from the bed's foot where the doctor stands (the nurse is further in)
 
 -- What a player holding a body is told (on screen, plain words, what to do).
 InfectionService.TOASTS = table.freeze({
@@ -212,11 +263,16 @@ InfectionService.TOASTS = table.freeze({
 	bitten = "The Spicy Rodent bit you! You are infected. Only the hospital can cure you: follow the HOSPITAL marker on your screen and walk in through its front doors.",
 	bittenAgain = "The Spicy Rodent bit you again! You are still infected: only the hospital can cure you. Follow the HOSPITAL marker on your screen.",
 	infected = "You are infected: the Spicy Rodent bit this person. Only the hospital can cure you: follow the HOSPITAL marker on your screen and walk in through its front doors.",
-	symptoms = "Your eyes have gone red and you feel dizzy. Follow the HOSPITAL marker, walk into the hospital and stay inside for 30 seconds to be cured.",
-	treating = "The nurses are treating you. Stay inside the hospital for 30 seconds.",
+	symptoms = "Your eyes have gone red and you feel dizzy. Follow the HOSPITAL marker and walk into the hospital before you faint.",
+	treating = "The nurses are treating you. Stay inside the hospital until you are cured.",
 	leftEarly = "You left before the treatment was finished. Go back inside the hospital.",
 	cured = "CURED! You are healthy again.",
 	-- for the rodent's player, about a victim
+	-- D55: the haze's peak, and what happens to the player along for the ride
+	faint = "You feel too dizzy to stand and sit down. Someone is calling an ambulance: they will take you to the hospital.",
+	inBed = "You are in a hospital bed. The nurse and the doctor are treating you: the dizziness will pass.",
+	recovered = "The treatment worked! Sit tight a moment, then the nurse will walk you out.",
+	release = "CURED! You are healthy again and back on your feet: you can move again.",
 	victimDown = "The person you bit has collapsed. An ambulance is on its way.",
 	victimSick = "Someone you bit earlier is showing symptoms: red eyes, a stagger.",
 	victimCured = "The hospital cured one of your victims.",
@@ -243,6 +299,11 @@ export type Service = typeof(setmetatable(
 		controllerOf: (id: number) -> string,
 		setAttr: (id: number, name: string, value: any) -> (),
 		setPossessable: (id: number, possessable: boolean) -> (),
+		heldBy: (id: number) -> string, -- who really holds the body (controllerOf says "ai" for a warded one)
+		wardFn: ((id: number, on: boolean) -> boolean)?,
+		warded: { [number]: boolean },
+		acts: { [number]: string? }, -- the Act (and style) last written on each body
+		lastSig: string?, -- the plan of the scene before (D55: no two scenes alike)
 		away: (id: number) -> boolean,
 		notify: (id: number, payload: { [string]: any }) -> (),
 		driverOf: (id: number) -> any?,
@@ -280,6 +341,10 @@ function InfectionService.new(opts: Opts): Service
 			table.insert(crewIds, a.id)
 		end
 	end
+	local heldBy = opts.controllerOf
+		or function(id: number): string
+			return if world.possessed[id] then "player" else "ai"
+		end
 	local self = setmetatable({
 		world = world,
 		traffic = opts.traffic,
@@ -298,9 +363,12 @@ function InfectionService.new(opts: Opts): Service
 		speech = opts.speech or SpeechRules.new(),
 		params = opts.params or InfectionRules.defaults(),
 		rand = opts.rand or math.random,
-		controllerOf = opts.controllerOf or function(id: number): string
-			return if world.possessed[id] then "player" else "ai"
-		end,
+		controllerOf = heldBy,
+		heldBy = heldBy,
+		wardFn = opts.ward,
+		warded = {},
+		acts = {},
+		lastSig = nil,
 		setAttr = opts.setAttr or function() end,
 		setPossessable = opts.setPossessable or function() end,
 		away = opts.busy or function(): boolean
@@ -326,6 +394,8 @@ function InfectionService.new(opts: Opts): Service
 		crewIds = crewIds,
 		tun = {
 			walkInSpeed = Tunables.get("infection.walkInSpeed"),
+			helperRadius = Tunables.get("infection.helperRadius"),
+			helperSpeed = Tunables.get("infection.helperSpeed"),
 			crewSpeed = Tunables.get("infection.crewSpeed"),
 			crewRunSpeed = Tunables.get("infection.crewRunSpeed"),
 			crowdChance = Tunables.get("infection.crowdChance"),
@@ -350,8 +420,18 @@ function InfectionService.new(opts: Opts): Service
 			faults = 0,
 			doctorCalls = 0,
 			doctorRuns = 0,
+			helpers = 0,
+			wards = 0,
+			visits = 0,
 		},
 	}, InfectionService)
+	-- D55: a warded body is the computer's to order about and move (its player is along for the ride)
+	self.controllerOf = function(id: number): string
+		if self.warded[id] then
+			return "ai"
+		end
+		return heldBy(id)
+	end
 	return self
 end
 
@@ -437,6 +517,29 @@ local function toast(self: Service, id: number?, key: string)
 		return
 	end
 	self.notify(id, { kind = "med", key = key, text = InfectionService.TOASTS[key], secs = 7 })
+end
+
+-- D55: what a body is doing (its Act attribute, and the plan's style as ActStyle), written only on change
+local function setAct(self: Service, id: number, act: string?, plan: any?)
+	local style = if act and plan then SceneActs.style(plan) else nil
+	local key = if act then `{act}|{style or ""}` else nil
+	if self.acts[id] == key then
+		return
+	end
+	self.acts[id] = key
+	self.setAttr(id, "Act", act)
+	self.setAttr(id, "ActStyle", style)
+end
+
+-- the scene's plan (D55: by a seed of the case, never the plan of the scene before)
+local function planFor(self: Service, rec: Record): any
+	if rec.plan == nil then
+		local seed = rec.id * 7919 + self._stats.cases * 104729 + math.floor(rec.case.bittenAt * 10)
+		local plan = SceneActs.plan(seed, self.lastSig)
+		self.lastSig = plan.sig
+		rec.plan = plan
+	end
+	return rec.plan
 end
 
 -- News about a victim, for the player who bit them. The rodent is one body that players take in
@@ -939,7 +1042,105 @@ local function releaseBystander(self: Service, id: number)
 	end
 end
 
+-- D55: the bystander who came over is let go: back to their day (the brain picks up its routine where they stand)
+local function releaseHelper(self: Service, rec: Record)
+	local id = rec.helper
+	rec.helper, rec.helperState, rec.helperSpots, rec.helperAct = nil, nil, nil, nil
+	if id == nil then
+		return
+	end
+	setAct(self, id, nil)
+	if self.busy[id] == rec.id then
+		self.busy[id] = nil
+		order(self, id, {})
+	end
+end
+
+-- D55: the nearest townsperson who can come over to the patient (Infection/BystanderHelper.choose), sent to kneel beside
+-- them; nobody when nobody eligible is within infection.helperRadius or none of them has a way over
+local function callHelper(self: Service, rec: Record, a: any)
+	local radius = self.tun.helperRadius
+	local candidates = {}
+	for _, o in self.world.actors do
+		if o.species == "human" and o.id ~= rec.id and o.id ~= rec.biter then
+			local d2 = (o.x - a.x) ^ 2 + (o.z - a.z) ^ 2
+			if d2 <= radius * radius then
+				local brain = self.world.brains[o.id] :: any
+				table.insert(candidates, {
+					id = o.id,
+					x = o.x,
+					z = o.z,
+					-- a townsperson out on the street, computer-run and free: never the police, the hospital's people,
+					-- a shop's counter or any other post, nobody at home, riding, a patient or busy at another scene
+					eligible = o.post == "townsperson"
+						and brain ~= nil
+						and brain.kind == "Pedestrian"
+						and not o.home
+						and (o.lift or 0) == 0
+						and isAI(self, o.id)
+						and self.records[o.id] == nil
+						and self.busy[o.id] == nil
+						and self.leaving[o.id] == nil,
+				})
+			end
+		end
+	end
+	local colliders, roads = self.colliders, self.roads
+	local function isFree(x: number, z: number): boolean
+		return Colliders.pointIn(colliders, x, z, Height.at(x, z) + 3, 3) == nil
+			and not MedicalRoute.onRoad(roads, x, z, 3)
+			and clearLine(self, a.x, a.z, x, z)
+	end
+	local searches = 0
+	for _, id in BystanderHelper.choose({ x = a.x, z = a.z }, candidates, radius) do
+		local o = actorOf(self, id)
+		local spots = if o then BystanderHelper.spots({ x = a.x, z = a.z }, { o.x, o.z }, isFree) else nil
+		if o and spots then
+			local side = spots.side
+			local way: { { number } }? = nil
+			if clearLine(self, o.x, o.z, side[1], side[2]) then
+				way = { { side[1], side[2] } }
+			elseif searches < InfectionService.HELPER_SEARCHES then
+				searches += 1
+				local direct = math.sqrt((side[1] - o.x) ^ 2 + (side[2] - o.z) ^ 2)
+				way = (
+					footWay(
+						self,
+						o.x,
+						o.z,
+						side[1],
+						side[2],
+						{ maxLength = direct + InfectionService.CROWD_DETOUR, maxNodes = 400 }
+					)
+				)
+			end
+			if way then
+				self.busy[id] = rec.id
+				rec.helper = id
+				rec.helperSpots = spots
+				rec.helperState = BystanderHelper.new(id, self.now, planFor(self, rec))
+				rec.helperAct = nil
+				order(self, id, {
+					mode = "route",
+					points = way,
+					speed = self.tun.helperSpeed,
+					after = "stand",
+					exact = true,
+					faceX = a.x,
+					faceZ = a.z,
+				})
+				self._stats.helpers += 1
+				return
+			end
+		end
+	end
+end
+
 local function closeScene(self: Service, victim: number)
+	local rec = self.records[victim]
+	if rec then
+		releaseHelper(self, rec)
+	end
 	local scene = self.scenes[victim]
 	if scene == nil then
 		return
@@ -966,6 +1167,7 @@ local function freeCrew(self: Service, rec: Record, stay: boolean?)
 	end
 	rec.crew = nil
 	self.busy[id] = nil
+	setAct(self, id, nil)
 	sink(self, id, false)
 	if not stay then
 		local brain = self.world.brains[id] :: any
@@ -1024,6 +1226,13 @@ local function openScene(self: Service, rec: Record)
 	local radius = self.tun.bystanderRadius
 	-- nobody walks over to stand beside the rodent: with it at the patient the scene has no crowd
 	local feared = threatNear(threats(self), a.x, a.z, InfectionService.CROWD_SCARE) ~= nil
+	-- D55: the scene's plan, the victim's acts from now, and the one bystander who comes over (before the crowd, which
+	-- is made of the others)
+	rec.downAt = self.now
+	planFor(self, rec)
+	if not feared then
+		callHelper(self, rec, a)
+	end
 	local candidates = {}
 	for _, o in self.world.actors do
 		if o.species == "human" and o.id ~= rec.id then
@@ -1303,6 +1512,93 @@ local function tripTo(self: Service, rec: Record): { { number } }?
 	return nil
 end
 
+-- D55: is the ambulance on its way close enough to wave in (near its stop, or there)?
+local function ambulanceNear(rec: Record): boolean
+	if ambulanceFact(rec) == "arrived" then
+		return true
+	end
+	local v, stop = rec.vehicle, rec.stop
+	if rec.amb ~= "assigned" or v == nil or stop == nil or not onTrip(rec) then
+		return false
+	end
+	return (v.x - stop[1]) ^ 2 + (v.z - stop[2]) ^ 2 < InfectionService.AMBULANCE_NEAR ^ 2
+end
+
+local STANDING_ACT: { [string]: boolean } = { pace = true, watch = true, beckon = true, phoneCall = true }
+
+-- D55: the bystander who came over, through Infection/BystanderHelper's scene
+local function stepHelper(self: Service, rec: Record)
+	local id, h = rec.helper, rec.helperState
+	if id == nil or h == nil then
+		return
+	end
+	local o = actorOf(self, id)
+	if o == nil or not isAI(self, id) or self.busy[id] ~= rec.id then
+		-- a player took them, they were bitten or they left the world: no longer with the patient (an order given
+		-- them is taken back: it would wait in the brain and carry on when the computer has the body again)
+		if self.busy[id] == rec.id then
+			self.busy[id] = nil
+			order(self, id, {})
+		end
+		setAct(self, id, nil)
+		rec.helper, rec.helperState, rec.helperSpots, rec.helperAct = nil, nil, nil, nil
+		return
+	end
+	local threat = threatNear(threats(self), o.x, o.z, InfectionService.CROWD_SCARE)
+	if threat then
+		-- the rodent comes back: they run, as the crowd does
+		setAct(self, id, nil)
+		rec.helper, rec.helperState, rec.helperSpots, rec.helperAct = nil, nil, nil, nil
+		scareBystander(self, id, threat)
+		return
+	end
+	local arrived = directiveDone(self, id)
+	if arrived and rec.helperAct then
+		setAct(self, id, rec.helperAct, rec.plan)
+		rec.helperAct = nil
+	end
+	local a = actorOf(self, rec.id)
+	local facts = {
+		arrived = arrived,
+		state = rec.case.state,
+		ambulance = ambulanceFact(rec),
+		near = ambulanceNear(rec),
+	}
+	for _, out in BystanderHelper.step(h, self.now, facts) do
+		if out.kind == "release" then
+			releaseHelper(self, rec)
+			return
+		elseif out.kind == "say" then
+			say(self, id, out.situation :: string, true)
+		elseif out.kind == "act" then
+			setAct(self, id, out.act, rec.plan)
+			rec.helperAct = nil
+		elseif out.kind == "go" then
+			local spots = rec.helperSpots
+			local spot = spots and spots[out.spot :: string]
+			local act = out.act
+			if act and STANDING_ACT[act] then
+				setAct(self, id, act, rec.plan)
+				rec.helperAct = nil
+			else
+				setAct(self, id, nil)
+				rec.helperAct = act
+			end
+			if spot and a and clearLine(self, o.x, o.z, spot[1], spot[2]) then
+				order(self, id, {
+					mode = "route",
+					points = { { spot[1], spot[2] } },
+					speed = if act == "pace" then InfectionService.PACE_SPEED else self.tun.bystanderSpeed,
+					after = "stand",
+					exact = true,
+					faceX = a.x,
+					faceZ = a.z,
+				})
+			end
+		end
+	end
+end
+
 local function stepQueue(self: Service)
 	while #self.queue > 0 do
 		local id = self.queue[1]
@@ -1372,18 +1668,25 @@ local function crewTime(self: Service, rec: Record): number
 	if math.sqrt((a.x - fx) ^ 2 + (a.z - fz) ^ 2) < 6 then
 		return 0
 	end
-	local reach = self.tun.crewRunSpeed * self.params.crewMaxSecs
+	-- (D55: no further than the story's budget lets the crew go: InfectionRules.crewCap)
+	local cap = InfectionRules.crewCap(rec.case, self.now, self.params)
+	if cap < 3 then
+		return 0
+	end
+	local walk, run = self.tun.crewSpeed, self.tun.crewRunSpeed
+	local reach = if cap > InfectionService.CREW_WALK_SECS
+		then walk * InfectionService.CREW_WALK_SECS + run * (cap - InfectionService.CREW_WALK_SECS)
+		else walk * cap
 	local path, len = footWay(self, fx, fz, a.x, a.z, { maxLength = reach })
 	if path == nil then
 		return 0
 	end
 	rec.crewPath, rec.crewFrom, rec.crewLen = path, { fx, fz }, len
-	local walk, run = self.tun.crewSpeed, self.tun.crewRunSpeed
 	local secs = len / walk
 	if secs > InfectionService.CREW_WALK_SECS then
 		secs = InfectionService.CREW_WALK_SECS + (len - InfectionService.CREW_WALK_SECS * walk) / run
 	end
-	rec.crewSecs = math.clamp(secs, 3, self.params.crewMaxSecs)
+	rec.crewSecs = math.clamp(secs, 3, math.max(3, cap))
 	return rec.crewSecs
 end
 
@@ -1448,10 +1751,11 @@ end
 -- The nurse leaves the bedside (the cure, or the case is over): back to their round (Brains/Staff walks the lanes).
 local function releaseNurse(self: Service, rec: Record)
 	local id = rec.nurse
-	rec.nurse, rec.nurseSays = nil, nil
+	rec.nurse, rec.nurseSays, rec.nurseFrom = nil, nil, nil
 	if id == nil then
 		return
 	end
+	setAct(self, id, nil)
 	if self.busy[id] == rec.id then
 		self.busy[id] = nil
 		order(self, id, {})
@@ -1509,22 +1813,176 @@ local function callNurse(self: Service, rec: Record, bed: any)
 	})
 end
 
--- The nurse at the bedside: let go when the patient is no longer being treated in the bed; speaks at NURSE_SAYS once
--- standing there.
+-- The nurse at the bedside: let go when the patient is no longer being treated in the bed (D55: or sitting up
+-- after the cure, or walked out to the door); speaks at NURSE_SAYS once standing there, and goes through the plan's
+-- bedside jobs (Infection/SceneActs.nurseAt: the pulse, the drip, the cold compress, notes; the drip and the cloth
+-- stay by the patient once there: their Drip and Compress attributes).
+local NURSE_STAYS: { [string]: boolean } = { treated = true, recovering = true, discharging = true }
 local function stepNurse(self: Service, rec: Record)
 	local id = rec.nurse
 	if id == nil then
 		return
 	end
-	if rec.case.state ~= "treated" or rec.case.selfTreat or not isAI(self, id) or self.busy[id] ~= rec.id then
+	local state = rec.case.state
+	if not NURSE_STAYS[state] or rec.case.selfTreat or not isAI(self, id) or self.busy[id] ~= rec.id then
 		releaseNurse(self, rec)
 		return
 	end
+	local standing = directiveDone(self, id)
 	local says = rec.nurseSays
-	if says and #says > 0 and self.now >= says[1] and directiveDone(self, id) then
+	if says and #says > 0 and self.now >= says[1] and standing then
 		if say(self, id, "nurse", true) or self.now >= says[1] + 10 then
 			table.remove(says, 1)
 		end
+	end
+	if state == "discharging" then
+		setAct(self, id, nil) -- (walking them out)
+		return
+	end
+	if not standing or rec.wheel ~= nil or rec.toBed then
+		return
+	end
+	local plan = planFor(self, rec)
+	if state == "recovering" then
+		setAct(self, id, "chart", plan)
+		return
+	end
+	rec.nurseFrom = rec.nurseFrom or self.now
+	local act = SceneActs.nurseAt(plan, self.now - (rec.nurseFrom :: number))
+	setAct(self, id, act, plan)
+	if act == "drip" and not rec.drip then
+		rec.drip = true
+		self.setAttr(rec.id, "Drip", true)
+	elseif act == "compress" and not rec.compress then
+		rec.compress = true
+		self.setAttr(rec.id, "Compress", true)
+	end
+end
+
+-- D55: the drip stand and the cold cloth are taken away (out of the bed, or the case is over)
+local function clearBedside(self: Service, rec: Record)
+	if rec.drip then
+		rec.drip = false
+		self.setAttr(rec.id, "Drip", nil)
+	end
+	if rec.compress then
+		rec.compress = false
+		self.setAttr(rec.id, "Compress", nil)
+	end
+end
+
+-- D55: the doctor's visit is over: back to their round
+local function releaseVisit(self: Service, rec: Record)
+	local id = rec.doctor
+	rec.doctor, rec.doctorFrom = nil, nil
+	if id == nil then
+		return
+	end
+	setAct(self, id, nil)
+	if self.busy[id] == rec.id then
+		self.busy[id] = nil
+		order(self, id, {})
+	end
+end
+
+-- D55: a second member of the hospital's staff comes to the bed as the doctor (at its foot, the nurse further in),
+-- along the lanes: the nearest free one inside, as for the nurse
+local function callDoctor(self: Service, rec: Record, bed: any)
+	local layout = self.layout
+	if layout == nil or rec.doctor ~= nil then
+		return
+	end
+	local best, bestD = nil, InfectionService.NURSE_FROM ^ 2
+	for _, o in self.world.actors do
+		if
+			o.post == "hospital_staff"
+			and o.id ~= rec.nurse
+			and self.busy[o.id] == nil
+			and self.records[o.id] == nil
+			and self.leaving[o.id] == nil
+			and isAI(self, o.id)
+			and HospitalLayout.contains(layout, o.x, o.z)
+		then
+			local brain = self.world.brains[o.id] :: any
+			local d = (o.x - bed.x) ^ 2 + (o.z - bed.z) ^ 2
+			if brain and brain.kind == "Staff" and directiveDone(self, o.id) and d < bestD then
+				best, bestD = o, d
+			end
+		end
+	end
+	if best == nil then
+		return
+	end
+	local foot = bed.foot
+	local dx, dz = bed.x - foot[1], bed.z - foot[2]
+	local len = math.max(1e-6, math.sqrt(dx * dx + dz * dz))
+	local k = math.min(InfectionService.DOCTOR_AT, len) / len
+	local spot = { foot[1] + dx * k, foot[2] + dz * k }
+	local points = HospitalLayout.walk(layout, best.x, best.z, foot[1], foot[2])
+	if #points == 0 then
+		points = { { foot[1], foot[2] } }
+	end
+	table.insert(points, spot)
+	self.busy[best.id] = rec.id
+	rec.doctor = best.id
+	rec.doctorFrom = nil
+	rec.doctorSaid = false
+	self._stats.visits += 1
+	order(self, best.id, {
+		mode = "route",
+		points = points,
+		speed = self.tun.walkInSpeed,
+		after = "stand",
+		exact = true,
+		faceX = bed.x,
+		faceZ = bed.z,
+	})
+end
+
+-- D55: the doctor's visit: called VISIT_AT into the treatment, at the bed for VISIT_SECS going through the plan's jobs
+-- (Infection/SceneActs.doctorAt), one word to the patient, then back to the round
+local function stepDoctor(self: Service, rec: Record)
+	local state = rec.case.state
+	local inBed = state == "treated" and not rec.case.selfTreat and rec.wheel == nil and not rec.toBed
+	if rec.doctor == nil then
+		local due = rec.doctorDue
+		if due and inBed and self.now >= due then
+			rec.doctorDue = nil
+			local layout = self.layout
+			local bed = layout and layout.beds[self.hospital:bedOf(rec.id) or 0]
+			if bed then
+				callDoctor(self, rec, bed)
+			end
+		end
+		return
+	end
+	local id = rec.doctor :: number
+	if not inBed or not isAI(self, id) or self.busy[id] ~= rec.id then
+		releaseVisit(self, rec)
+		return
+	end
+	if not directiveDone(self, id) then
+		return
+	end
+	rec.doctorFrom = rec.doctorFrom or self.now
+	local at = self.now - (rec.doctorFrom :: number)
+	local plan = planFor(self, rec)
+	setAct(self, id, SceneActs.doctorAt(plan, at), plan)
+	if not rec.doctorSaid and at >= 3 then
+		if say(self, id, "doctor", true) or at >= 12 then
+			rec.doctorSaid = true
+		end
+	end
+	if at >= InfectionService.VISIT_SECS then
+		releaseVisit(self, rec)
+	end
+end
+
+-- D55: in the bed now: the doctor is due VISIT_AT into what is left of the treatment
+local function settled(self: Service, rec: Record)
+	local cure = rec.case.untilT
+	if self.params.story and cure < math.huge then
+		rec.doctorDue = self.now + InfectionService.VISIT_AT * math.max(0, cure - self.now)
 	end
 end
 
@@ -1577,7 +2035,13 @@ local function wheelIn(self: Service, rec: Record, layout: any, bed: any): boole
 	if toDoor == nil then
 		return false
 	end
-	local legs = HospitalScene.wheelLegs(layout, bed, toDoor)
+	local story = self.params.story
+	local legs = HospitalScene.wheelLegs(
+		layout,
+		bed,
+		toDoor,
+		if story then { unload = story.unload, triage = story.triage } else nil
+	)
 	local total = 0
 	for _, leg in legs do
 		total += MedicalRoute.length(leg.points)
@@ -1586,6 +2050,10 @@ local function wheelIn(self: Service, rec: Record, layout: any, bed: any): boole
 	local wheel = HospitalScene.newWheel(legs, self.now) :: any
 	-- (it never takes longer than this: a stuck walk ends with the patient in the bed all the same)
 	wheel.deadline = self.now + total / HospitalScene.WHEEL_SPEED * 1.6 + HospitalScene.TRIAGE_SECS + 30
+	if story then
+		-- (D55: never longer than the story's wheelMax: the treatment's clock counts on it)
+		wheel.deadline = math.min(wheel.deadline, self.now + story.wheelMax - 2)
+	end
 	rec.wheel = wheel
 	self.hospital:moving(rec.id)
 	sink(self, rec.id, false)
@@ -1608,9 +2076,11 @@ local function wheelDone(self: Service, rec: Record)
 		local face = HospitalLayout.bedFace(layout, bed)
 		order(self, rec.id, { mode = "down", faceX = face[1], faceZ = face[2] })
 		callNurse(self, rec, bed)
+		settled(self, rec)
 	end
 	self.hospital:settle(rec.id, self.now)
 	if rec.crew then
+		setAct(self, rec.crew, nil)
 		freeCrew(self, rec, true) -- (on foot from here: their round takes them back to the bay by the town's way)
 	end
 end
@@ -1625,10 +2095,29 @@ local function stepWheel(self: Service, rec: Record)
 		return
 	end
 	local ev = HospitalScene.step(w, self.now, directiveDone(self, rec.id))
+	local crew = rec.crew
+	if ev == "pause" and crew then
+		-- (D55: behind the ambulance in the bay, and at the triage desk: the crew hands over on the radio)
+		setAct(self, crew, "radio", planFor(self, rec))
+	elseif ev == "leg" and crew then
+		setAct(self, crew, nil)
+	end
 	if ev == "leg" then
 		wheelLeg(self, rec)
 	elseif ev == "bed" then
 		wheelDone(self, rec)
+	end
+end
+
+-- D55: the player's controls back (opts.ward off), and the haze off their screen
+local function unward(self: Service, rec: Record)
+	if not rec.warded and not self.warded[rec.id] then
+		return
+	end
+	rec.warded = false
+	self.warded[rec.id] = nil
+	if self.wardFn then
+		pcall(self.wardFn, rec.id, false)
 	end
 end
 
@@ -1641,6 +2130,10 @@ local function standDown(self: Service, rec: Record)
 	rec.wheel = nil
 	freeCrew(self, rec)
 	releaseNurse(self, rec)
+	releaseVisit(self, rec)
+	clearBedside(self, rec)
+	setAct(self, rec.id, nil)
+	unward(self, rec)
 	self.hospital:discharge(rec.id)
 	sink(self, rec.id, false)
 	rec.toBed = false
@@ -1805,6 +2298,117 @@ local function wayBack(self: Service, x: number, z: number, hx: number, hz: numb
 	return (footWay(self, x, z, hx, hz, { maxLength = self.params.walkInMaxDist }))
 end
 
+-- D55: a walk home from where a cured person stands: out of the hospital by its lanes and its door when inside, then
+-- the way a walk-in comes, backwards (the pavements), or across the open ground round the buildings
+local function wayHomeFrom(self: Service, x: number, z: number, hx: number, hz: number): ({ { number } }?, number)
+	local layout = self.layout
+	if layout == nil then
+		return nil, 0
+	end
+	local points: { { number } } = {}
+	local fx, fz = x, z
+	if HospitalLayout.contains(layout, x, z) then
+		if HospitalLayout.contains(layout, hx, hz) then
+			local inside = HospitalLayout.walk(layout, x, z, hx, hz)
+			return inside, MedicalRoute.length(inside)
+		end
+		for _, p in HospitalLayout.walk(layout, x, z, layout.entrance[1], layout.entrance[2]) do
+			pushPoint(points, p[1], p[2])
+		end
+		pushPoint(points, layout.outside[1], layout.outside[2])
+		fx, fz = layout.outside[1], layout.outside[2]
+	end
+	local back = self:sidewalkRoute(hx, hz)
+	if back then
+		for i = #back - 1, 1, -1 do
+			pushPoint(points, back[i][1], back[i][2])
+		end
+		pushPoint(points, hx, hz)
+	else
+		local way = footWay(self, fx, fz, hx, hz, { maxLength = self.params.walkInMaxDist })
+		if way == nil then
+			return nil, 0
+		end
+		for _, p in way do
+			pushPoint(points, p[1], p[2])
+		end
+	end
+	return points, FootPath.length(x, z, points)
+end
+
+-- D55: up out of the bed (it is free for the next patient) and walked out to the front door in story.discharge
+-- seconds, the nurse a step behind
+local function dischargeWalk(self: Service, rec: Record)
+	local id = rec.id
+	local layout = self.layout
+	local bed = layout and layout.beds[rec.bedIndex or self.hospital:bedOf(id) or 0]
+	self.hospital:discharge(id)
+	clearBedside(self, rec)
+	setAct(self, id, nil)
+	releaseVisit(self, rec)
+	sink(self, id, false)
+	if layout == nil or bed == nil then
+		return
+	end
+	local a = actorOf(self, id)
+	local points = HospitalLayout.pathOut(layout, bed)
+	if a == nil or #points == 0 then
+		return
+	end
+	local story = self.params.story
+	local secs = if story then story.phases.discharge else 12
+	local len = FootPath.length(a.x, a.z, points)
+	-- (no faster than a brisk walk: the walk clip's top, below the run)
+	local speed = math.clamp(len / math.max(1, secs - 1), 3, InfectionService.WALK_OUT_MAX)
+	order(self, id, { mode = "route", points = points, speed = speed, after = "stand" })
+	local nurse = rec.nurse
+	local n = if nurse then actorOf(self, nurse) else nil
+	if nurse and n then
+		local trail = { { a.x, a.z } }
+		for _, p in points do
+			table.insert(trail, p)
+		end
+		order(self, nurse, {
+			mode = "route",
+			points = HospitalScene.trimEnd(trail, 2.5),
+			speed = speed,
+			after = "stand",
+			tight = true,
+		})
+	end
+end
+
+-- D55: at the front door: the story is over. The nurse goes back in to the round; a computer-run person walks home (a
+-- player along for the ride gets their controls back: the "unward" that follows)
+local function releaseAtDoor(self: Service, rec: Record)
+	local id = rec.id
+	releaseNurse(self, rec)
+	releaseVisit(self, rec)
+	clearBedside(self, rec)
+	setAct(self, id, nil)
+	self.hospital:discharge(id)
+	sink(self, id, false)
+	if rec.warded or not isAI(self, id) then
+		return
+	end
+	local a = actorOf(self, id)
+	if a == nil then
+		return
+	end
+	local hx, hz = homeOf(self, rec)
+	local points, len = wayHomeFrom(self, a.x, a.z, hx, hz)
+	if points and #points > 0 then
+		order(self, id, { mode = "route", points = points, speed = self.tun.dischargeSpeed, after = "stand" })
+		self.leaving[id] =
+			{ home = { hx, hz }, deadline = self.now + len / self.tun.dischargeSpeed * 1.5 + 60, away = false }
+	else
+		order(self, id, { mode = "hidden" })
+		sink(self, id, true)
+		self.setPossessable(id, false)
+		self.leaving[id] = { home = { hx, hz }, deadline = self.now + InfectionService.AWAY_SECS, away = true }
+	end
+end
+
 local function apply(self: Service, rec: Record, effect: any)
 	local kind = effect.kind
 	local id = rec.id
@@ -1814,6 +2418,7 @@ local function apply(self: Service, rec: Record, effect: any)
 		if effect.situation == "crew" then
 			if rec.crew then
 				say(self, rec.crew, "crew", true)
+				setAct(self, rec.crew, "pulse", planFor(self, rec)) -- (D55: down beside them, the pulse at the wrist)
 			end
 		else
 			say(self, id, effect.situation, effect.force)
@@ -1855,6 +2460,9 @@ local function apply(self: Service, rec: Record, effect: any)
 			})
 		end
 	elseif kind == "stretcher" then
+		if rec.crew then
+			setAct(self, rec.crew, nil)
+		end
 		onStretcher(self, rec)
 	elseif kind == "carry" then
 		-- the patient is wheeled to the ambulance on the stretcher by the crew member, at the crew's pace, back the way
@@ -1946,6 +2554,7 @@ local function apply(self: Service, rec: Record, effect: any)
 					local face = HospitalLayout.bedFace(layout, bed)
 					order(self, id, { mode = "down", faceX = face[1], faceZ = face[2] })
 					callNurse(self, rec, bed)
+					settled(self, rec)
 				end
 			else
 				rec.toBed = true
@@ -1973,9 +2582,17 @@ local function apply(self: Service, rec: Record, effect: any)
 					table.insert(way, p)
 				end
 				rec.toBedUntil = self.now + MedicalRoute.length(way) / self.tun.walkInSpeed * 1.6 + 30
+				local story = self.params.story
+				if story then
+					rec.toBedUntil = math.min(rec.toBedUntil, self.now + story.wheelMax - 2) -- (D55: as the wheel-in)
+				end
 			end
 		else
 			sink(self, id, false)
+		end
+		rec.bedIndex = self.hospital:bedOf(id)
+		if rec.warded then
+			toast(self, id, "inBed")
 		end
 	elseif kind == "cure" then
 		local a = actorOf(self, id)
@@ -1987,6 +2604,17 @@ local function apply(self: Service, rec: Record, effect: any)
 		end
 		self._stats.cured += 1
 		tellBiter(self, rec, "victimCured")
+		releaseVisit(self, rec)
+		if rec.warded then
+			toast(self, id, "recovered")
+		end
+	elseif kind == "discharge" and self.params.story ~= nil then
+		dischargeWalk(self, rec)
+	elseif kind == "release" then
+		releaseAtDoor(self, rec)
+	elseif kind == "unward" then
+		unward(self, rec)
+		toast(self, id, "release")
 	elseif kind == "discharge" then
 		releaseNurse(self, rec)
 		local layout = self.layout
@@ -2019,6 +2647,53 @@ local function apply(self: Service, rec: Record, effect: any)
 	end
 end
 
+-- D55: the haze on the body of a player who holds it (Infection/Delirium; the times in server time), written only when
+-- it changes; taken off once nobody holds it
+local HAZE_ATTRS = { "HazeFrom", "HazeTo", "HazeT0", "HazeT1", "HazePhase", "Ward" }
+local function publishHaze(self: Service, rec: Record)
+	local held = rec.warded or self.heldBy(rec.id) == "player"
+	if not held then
+		if rec.haze ~= nil then
+			rec.haze = nil
+			for _, name in HAZE_ATTRS do
+				self.setAttr(rec.id, name, nil)
+			end
+		end
+		return
+	end
+	local r = Delirium.ramp(rec.case, self.now)
+	if Delirium.same(r, rec.haze) then
+		return
+	end
+	rec.haze = r
+	local off = self.serverTime() - self.now
+	local t0 = math.clamp(r.t0, self.now - 1e5, self.now + 1e5)
+	local t1 = math.clamp(r.t1, t0, t0 + 1e5)
+	self.setAttr(rec.id, "HazeFrom", r.from)
+	self.setAttr(rec.id, "HazeTo", r.to)
+	self.setAttr(rec.id, "HazeT0", t0 + off)
+	self.setAttr(rec.id, "HazeT1", t1 + off)
+	self.setAttr(rec.id, "HazePhase", r.phase)
+	self.setAttr(rec.id, "Ward", if r.locked then true else nil)
+end
+
+-- D55: the patient's own act: the plan's on the ground (from when they went down), lying back in the bed, sitting up
+-- once cured
+local VICTIM_ACT: { [string]: boolean } = { down = true, scene = true, enroute = true, approach = true, assess = true }
+local function publishAct(self: Service, rec: Record)
+	local case = rec.case
+	local st = case.state
+	local act: string? = nil
+	if VICTIM_ACT[st] and rec.downAt then
+		act = SceneActs.victimAt(planFor(self, rec), self.now - (rec.downAt :: number))
+	elseif st == "treated" and not case.selfTreat and rec.wheel == nil and not rec.toBed then
+		act = "restBed"
+	elseif st == "recovering" then
+		act = "sitUp"
+	end
+	setAct(self, rec.id, act, rec.plan)
+end
+
 -- the Med attribute and the possessable flag follow the case, written only on change
 local function publish(self: Service, rec: Record)
 	local med = InfectionRules.tell(rec.case)
@@ -2035,6 +2710,8 @@ local function publish(self: Service, rec: Record)
 		rec.med = med
 		self.setAttr(rec.id, "Med", med)
 	end
+	publishAct(self, rec)
+	publishHaze(self, rec)
 	-- (a cured person out of sight for the trip home is nobody's to play until they are there: the
 	-- body is under the ward, and a player handed it would start there. `arrived` gives the flag back)
 	local l = self.leaving[rec.id]
@@ -2051,6 +2728,17 @@ local function remove(self: Service, rec: Record)
 	rec.wheel = nil
 	freeCrew(self, rec)
 	releaseNurse(self, rec)
+	releaseVisit(self, rec)
+	clearBedside(self, rec)
+	setAct(self, rec.id, nil)
+	unward(self, rec)
+	if rec.haze ~= nil then
+		rec.haze = nil
+		for _, name in HAZE_ATTRS do
+			self.setAttr(rec.id, name, nil)
+		end
+	end
+	self.acts[rec.id] = nil
 	self.records[rec.id] = nil
 	local i = table.find(self.order, rec.id)
 	if i then
@@ -2104,6 +2792,22 @@ local function factsFor(self: Service, rec: Record): any
 	return inputs
 end
 
+-- D55: the forced sit takes the body from its player's controls (opts.ward): false when it could not be
+local function wardOn(self: Service, rec: Record): boolean
+	local fn = self.wardFn
+	if fn == nil or self.heldBy(rec.id) == "ai" then
+		return false
+	end
+	local ok, done = pcall(fn, rec.id, true)
+	if not ok or done ~= true then
+		return false
+	end
+	rec.warded = true
+	self.warded[rec.id] = true
+	self._stats.wards += 1
+	return true
+end
+
 local function stepCase(self: Service, rec: Record)
 	local a = actorOf(self, rec.id)
 	if a == nil or self.world.brains[rec.id] == nil then
@@ -2112,6 +2816,12 @@ local function stepCase(self: Service, rec: Record)
 		if not rec.gone then
 			rec.gone = true
 			standDown(self, rec)
+			if not rec.case.infected then
+				-- (D55: cured already, sitting up or on the way out: the story is over)
+				rec.case.state = "released"
+				remove(self, rec)
+				return
+			end
 			if InfectionRules.isPatient(rec.case) or rec.case.state == "walkin" then
 				InfectionRules.standUp(rec.case, self.now)
 			end
@@ -2140,6 +2850,14 @@ local function stepCase(self: Service, rec: Record)
 	local inputs = factsFor(self, rec)
 	local effects = InfectionRules.advance(rec.case, self.now, inputs, self.rand, self.params)
 	for _, e in effects do
+		if e.kind == "ward" and not wardOn(self, rec) then
+			-- (D55: the body could not be taken from its player: no forced sit, the person stays on their feet, still
+			-- infected, as a held person always did; the haze stays at its peak until the hospital)
+			InfectionRules.standUp(rec.case, self.now)
+			rec.case.peakAt = math.huge
+			rec.case.symptomsAt = self.now
+			break
+		end
 		apply(self, rec, e)
 	end
 	if rec.amb == "doctor" then
@@ -2149,7 +2867,8 @@ local function stepCase(self: Service, rec: Record)
 			rec.amb, rec.aboard, rec.doctorUntil = "none", false, nil
 		end
 	end
-	if inputs.controller == "player" then
+	-- (asked again: D55's forced sit, just applied, made the body the computer's)
+	if self.controllerOf(rec.id) == "player" then
 		-- A body a player holds is under no order. One given just before the hand-over (the run of a
 		-- bitten officer, a walk back) would wait in the brain and carry on when the player lets go:
 		-- a sprint in a straight line from wherever that is to where the order pointed.
@@ -2184,6 +2903,7 @@ local function stepCase(self: Service, rec: Record)
 			local face = HospitalLayout.bedFace(layout, bed)
 			order(self, rec.id, { mode = "down", faceX = face[1], faceZ = face[2] })
 			callNurse(self, rec, bed) -- (D46: a walk-in in the bed has a nurse at the bedside too)
+			settled(self, rec)
 		end
 		self.hospital:settle(rec.id, self.now)
 	end
@@ -2192,6 +2912,8 @@ local function stepCase(self: Service, rec: Record)
 		stepWheel(self, rec)
 	end
 	stepNurse(self, rec)
+	stepDoctor(self, rec) -- (D55)
+	stepHelper(self, rec)
 	-- the ambulance is parked again: the crew member is back at the bay, and the record forgets the
 	-- vehicle (it may go out for someone else from now on)
 	if rec.amb == "returning" and ambulanceFact(rec) == "home" then
@@ -2403,6 +3125,22 @@ function InfectionService.bite(self: Service, victimId: number, biterId: number?
 		wheel = nil,
 		nurse = nil,
 		nurseSays = nil,
+		plan = nil,
+		downAt = nil,
+		helper = nil,
+		helperState = nil,
+		helperSpots = nil,
+		helperAct = nil,
+		nurseFrom = nil,
+		doctor = nil,
+		doctorFrom = nil,
+		doctorDue = nil,
+		doctorSaid = false,
+		bedIndex = nil,
+		warded = false,
+		haze = nil,
+		drip = false,
+		compress = false,
 	}
 	self.records[victimId] = rec
 	table.insert(self.order, victimId)
@@ -2477,6 +3215,7 @@ function InfectionService.shutdown(self: Service)
 	end
 	for id in table.clone(self.busy) do
 		self.busy[id] = nil
+		pcall(setAct, self, id, nil)
 		pcall(sink, self, id, false)
 		pcall(order, self, id, {})
 		pcall(self.setPossessable, id, true)
@@ -2520,7 +3259,7 @@ end
 -- "symptoms", "treating"); nil for a body no player holds, or one that is not infected.
 function InfectionService.statusOf(self: Service, id: number): string?
 	local rec = self.records[id]
-	if rec == nil or self.controllerOf(id) ~= "player" then
+	if rec == nil or self.heldBy(id) ~= "player" then
 		return nil
 	end
 	return InfectionRules.status(rec.case)

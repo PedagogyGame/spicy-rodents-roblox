@@ -18,6 +18,7 @@
 --   transit      the body is not drawn at all on this client (carried off in the ambulance; the
 --                server also sinks it under the ground, so a missed hide shows nothing either)
 --   treated      nothing here (AnimationDriver sits the patient up on the cot)
+--   recovering   (owner D55) cured, sitting up in the bed before the walk out: as treated
 -- The cure in a bed (owner D46: "cure moment"): the server writes CuredAt (its time) on the body, and for CURE.secs
 -- from then a warm white glow fades off the whole body (a Highlight; never green, never red).
 -- The eyes are client-made parts kept on the head every frame (no welds into a body another machine
@@ -117,7 +118,8 @@ function MedicalView.look(med: any): Look
 		return { hidden = false, eyes = false, pose = "walk" }
 	elseif med == "transit" then
 		return { hidden = true, eyes = false, pose = nil }
-	elseif med == "treated" then
+	elseif med == "treated" or med == "recovering" then
+		-- (D55: "recovering", cured and sitting up in the bed before the walk out)
 		return { hidden = false, eyes = false, pose = "bed" }
 	end
 	return { hidden = false, eyes = false, pose = nil }

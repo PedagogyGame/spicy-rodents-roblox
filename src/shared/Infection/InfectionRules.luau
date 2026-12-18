@@ -18,6 +18,25 @@
 --     clock starts again when an ambulance is assigned, so nobody is given up on while theirs is
 --     on its way)
 --   admitted --(a bed)--> treated --(hospital.treatSecs)--> released (cured)
+-- THE STORY BUDGET (owner D55, 2026-12-18: "make them only a 4.4 min sequence, before cure and release"). With
+-- params.story (Config/Tunables infection.story; nil keeps the clocks above) the whole story from the bite to the
+-- release at the hospital's front door takes story.total (264 s), and every branch of the dice lands within
+-- 250-280 s:
+--   admitted --(a bed)--> treated --(the cure, see below)--> recovering (sitting up in the bed, story.recover)
+--     --> discharging (the walk to the front door, story.discharge) --> released
+--   The treatment stretches: the cure falls at bittenAt + total - recover - discharge, or wheelMax + treatMin after
+--   the bed was given when that is later. The street is held to it by two marks: the ambulance must be with the
+--   patient by bittenAt + arriveBy (else they are taken in out of sight, "abandon"), the patient through the doors by
+--   bittenAt + admitBy (the transit ends then whatever the ambulance does; a walk in is only set off when it can be
+--   in by then less WALK_SPARE, and its clock ends there); the crew's walk to the patient is cut to what the
+--   budget leaves (crewCap). A held person treating themselves is cured at bittenAt + total (treatMin at least).
+-- A PERSON A PLAYER HOLDS (owner D55: "a growing hazy delerious thing happen to you as the player, that forces you to
+-- sit down, and disables you, before you go to the hospital"): with params.deliriumSecs, the tell starts a haze
+-- that grows for deliriumSecs (peakAt); at its peak, if they have not walked into the hospital, the body is forced to
+-- sit down (effects "ward", then the collapse: the server takes the body from the player's controls) and from then on
+-- it is a patient like any other, carried through the ambulance and the hospital, its player along for the ride;
+-- control comes back at the release ("unward"). `warded` marks it: a warded patient is never stood up for its
+-- player. Infection/Delirium turns the case into the haze the player's screen shows.
 -- Nobody sits down in the road: a collapse that falls due while the person is on asphalt (the fact
 -- `onRoad`) waits until they are off it, roadHoldSecs at most. They are running or walking, so it
 -- is a moment; a patient in the road was parked on by their own ambulance.
@@ -40,7 +59,8 @@
 -- Interface: STATES; defaults() -> Params (Config/Tunables); newCase(id, now, inputs, rand, params)
 --   -> (Case, { Effect }); advance(case, now, inputs, rand, params) -> { Effect };
 --   rebite(case, now, controller?) -> { Effect }; standUp(case, now); pickUp(case, now, params) -> { Effect } (D30: a
---   doctor's ambulance beside the patient); tell(case) -> string?;
+--   doctor's ambulance beside the patient); tell(case) -> string?; crewCap(case, now, params) -> seconds (D55);
+--   storyEnd(case, params) -> number? (when the story is due to end); WALK_SPARE;
 --   status(case) -> string? ("infected" | "symptoms" | "treating"); isInfected(case); biteable(case);
 --   possessable(case); atScene(case); isPatient(case); closed(case); townPercent(infected, humans)
 -- Pure. No side effects on require.
@@ -67,6 +87,21 @@ export type Params = {
 	crewMaxSecs: number,
 	remindSecs: number, -- a held person is told again this often
 	roadHoldSecs: number?, -- a collapse due on asphalt waits this long at most for the kerb (nil: 0)
+	story: Story?, -- D55: the one budget for the whole story (nil: the hospital's own treatment clock)
+	deliriumSecs: Range?, -- D55: a held person's haze grows this long from the tell to the forced sit (nil: never)
+}
+
+-- D55 (Config/Tunables infection.story): see the header
+export type Story = {
+	total: number,
+	phases: { [string]: number },
+	arriveBy: number,
+	admitBy: number,
+	wheelMax: number,
+	treatMin: number,
+	latest: number, -- the release is never later than this after the bite (but for a bed given very late)
+	unload: number?,
+	triage: number?,
 }
 
 export type Case = {
@@ -86,6 +121,10 @@ export type Case = {
 	symptomsAt: number?, -- when the tell first showed
 	controller: string, -- who held the body at the last step ("ai" | "player")
 	falling: boolean, -- symptomatic, the dice have said "collapse": only waiting to be off the road
+	peakAt: number?, -- D55: when a held person's haze peaks (the forced sit)
+	warded: boolean, -- D55: forced to sit while a player held the body: the server has it until the release
+	bedAt: number?, -- D55: when the bed was given
+	hazeAt: number?, -- D55: the haze's level when a held person started treating themselves (Infection/Delirium)
 }
 
 export type Inputs = {
@@ -118,8 +157,18 @@ InfectionRules.STATES = table.freeze({
 	"transit",
 	"admitted",
 	"treated",
+	"recovering",
+	"discharging",
 	"released",
 })
+
+-- s: a walk in is set off only when it can be through the doors this long before story.admitBy (its clock ends
+-- there: a walk that overruns collapses with time left for the ambulance's fallback)
+InfectionRules.WALK_SPARE = 20
+-- s: the longest drive in with a doctor at the wheel (D30), whatever the story's marks
+InfectionRules.DOCTOR_RIDE = 200
+-- s: the shortest treatment in a bed, however late the bed was given (D55)
+InfectionRules.TREAT_FLOOR = 20
 
 local TELL: { [string]: string } = {
 	symptomatic = "symptomatic",
@@ -135,6 +184,7 @@ local TELL: { [string]: string } = {
 	retrieve = "stretcher",
 	transit = "transit",
 	treated = "treated",
+	recovering = "recovering", -- D55: cured, sitting up in the bed
 }
 
 local POSSESSABLE: { [string]: boolean } =
@@ -161,6 +211,7 @@ local PATIENT: { [string]: boolean } = {
 	transit = true,
 	admitted = true,
 	treated = true,
+	recovering = true,
 }
 
 function InfectionRules.defaults(): Params
@@ -183,6 +234,8 @@ function InfectionRules.defaults(): Params
 		crewMaxSecs = 55, -- hospital_police_infection §7.5: walkTime = clamp(len / 3.45, 3, 55)
 		remindSecs = g("infection.remindSecs"),
 		roadHoldSecs = g("infection.roadHoldSecs"),
+		story = g("infection.story"),
+		deliriumSecs = g("infection.deliriumSecs"),
 	}
 end
 
@@ -208,8 +261,19 @@ local function inform(case: Case, now: number, params: Params, effects: { Effect
 	table.insert(effects, { kind = "toast", key = key })
 end
 
+-- the latest mark `key` of the story (story.arriveBy, story.admitBy) as a time, or math.huge with no story
+local function mark(case: Case, params: Params, key: string): number
+	local story = params.story
+	if story == nil then
+		return math.huge
+	end
+	return case.bittenAt + ((story :: any)[key] :: number)
+end
+
 local function collapse(case: Case, now: number, rand: () -> number, params: Params, effects: { Effect })
-	enter(case, "down", now, now + range(rand, params.dispatchDelaySecs))
+	-- (past the mark the ambulance must be there by, the call is not waited for long: the fallback takes them in)
+	local call = now + range(rand, params.dispatchDelaySecs)
+	enter(case, "down", now, math.min(call, math.max(now + 6, mark(case, params, "arriveBy"))))
 	case.nextGroan = now + range(rand, params.groanSecs)
 	table.insert(effects, { kind = "collapse" })
 end
@@ -243,6 +307,10 @@ function InfectionRules.newCase(
 		symptomsAt = nil,
 		controller = inputs.controller,
 		falling = false,
+		peakAt = nil,
+		warded = false,
+		bedAt = nil,
+		hazeAt = nil,
 	}
 	if immediate then
 		enter(case, "bitten", now, now + range(rand, params.collapseAfterSecs))
@@ -276,7 +344,8 @@ end
 -- standUp: whatever was being done for the patient is over (a player has the body, or the body was
 -- out of the world for a while): they are on their feet, still infected, the symptoms showing. The
 -- clock on what happens next starts when the AI has the person back (`advance` sets it); a player
--- has no clock, only the walk to the hospital.
+-- has no clock, only the walk to the hospital (and, D55, the haze: it peaks again a full deliriumSecs on).
+-- A forced sit is over too (`warded`: the caller gives the body back to its player).
 function InfectionRules.standUp(case: Case, now: number)
 	enter(case, "symptomatic", now)
 	case.symptomsAt = case.symptomsAt or now
@@ -285,6 +354,10 @@ function InfectionRules.standUp(case: Case, now: number)
 	case.crewSecs = 0
 	case.deadline = math.huge
 	case.nextGroan = math.huge
+	case.peakAt = nil
+	case.warded = false
+	case.bedAt = nil
+	case.hazeAt = nil
 end
 
 local function showSymptoms(
@@ -303,11 +376,56 @@ local function showSymptoms(
 	end
 end
 
+-- the haze of a held person with the symptoms, 0..1 (the share of the way from the tell to the peak)
+local function hazeOf(case: Case, now: number): number
+	local from, peak = case.symptomsAt, case.peakAt
+	if from == nil or peak == nil then
+		return 0
+	end
+	if peak <= from then
+		return 1
+	end
+	local x = math.clamp((now - from) / (peak - from), 0, 1)
+	return x * x * (3 - 2 * x) -- (eased as Infection/Delirium.level eases it)
+end
+
 local function selfTreat(case: Case, now: number, params: Params, effects: { Effect })
-	enter(case, "treated", now, now + params.treatSecs)
+	local story = params.story
+	-- D55: the cure falls at the end of the story (treatMin at least)
+	local untilT = if story then math.max(now + story.treatMin, case.bittenAt + story.total) else now + params.treatSecs
+	case.hazeAt = if case.state == "symptomatic" then hazeOf(case, now) else 0
+	enter(case, "treated", now, untilT)
 	case.selfTreat = true
 	case.arrival = "walk"
 	table.insert(effects, { kind = "toast", key = "treating" })
+end
+
+-- crewCap: the longest walk (s) the crew may take to the patient now, each way (D55: what the story's budget leaves
+-- before story.admitBy, after the assessment, the lift onto the stretcher and a short ride; crewMaxSecs without one)
+InfectionRules.RIDE_MIN = 20 -- s: the shortest ride in that sum
+function InfectionRules.crewCap(case: Case, now: number, params: Params): number
+	local cap = params.crewMaxSecs
+	if params.story == nil then
+		return cap
+	end
+	local left = mark(case, params, "admitBy") - now - params.assessSecs[2] - params.loadSecs - InfectionRules.RIDE_MIN
+	return math.clamp(left / 2, 0, cap)
+end
+
+-- storyEnd: when the story is due to end (the release at the door), nil without a budget
+function InfectionRules.storyEnd(case: Case, params: Params): number?
+	local story = params.story
+	return if story then case.bittenAt + story.total else nil
+end
+
+-- the transit: in by the ambulance's return, transitMaxSecs, or story.admitBy, whichever comes first
+local function intoTransit(case: Case, now: number, params: Params)
+	enter(case, "transit", now, math.min(now + params.transitMaxSecs, math.max(now, mark(case, params, "admitBy"))))
+end
+
+-- the ambulance's deadline from now: its full time, or the story's arriveBy mark
+local function ambulanceDeadline(case: Case, now: number, params: Params): number
+	return math.min(now + params.ambulanceTimeoutSecs, mark(case, params, "arriveBy"))
 end
 
 -- One transition at most; returns true when the state changed (advance loops on it).
@@ -323,8 +441,15 @@ local function stepOnce(
 	-- takes `state` for "treated" in everything below)
 	local selfTreating = case.state == "treated" and case.selfTreat == true
 	local state = case.state
-	local player = inputs.controller == "player"
+	-- (a warded patient is the server's until the release, whoever holds the body: D55)
+	local player = inputs.controller == "player" and not case.warded
 	if player and PATIENT[state] and not selfTreating then
+		if not case.infected then
+			-- (cured already, sitting up in the bed: nothing left to do for them but let them go)
+			enter(case, "released", now)
+			table.insert(effects, { kind = "release" })
+			return true
+		end
 		-- a player is holding a patient (see the header): back on their feet, and told what to do
 		InfectionRules.standUp(case, now)
 		table.insert(effects, { kind = "standDown" })
@@ -352,11 +477,28 @@ local function stepOnce(
 		end
 	elseif state == "symptomatic" then
 		if player then
-			case.untilT = math.huge
 			case.falling = false
 			if inputs.atEntrance then
 				selfTreat(case, now, params, effects)
 				return true
+			end
+			local delirium = params.deliriumSecs
+			if delirium == nil then
+				case.untilT = math.huge
+			else
+				-- D55: the haze grows to its peak, and then the body is made to sit down
+				if case.peakAt == nil then
+					case.peakAt = now + range(rand, delirium)
+				end
+				local peak = case.peakAt :: number
+				case.untilT = peak
+				if now >= peak and offRoad(case, now, inputs, params) then
+					case.warded = true
+					table.insert(effects, { kind = "ward" })
+					collapse(case, now, rand, params, effects)
+					table.insert(effects, { kind = "toast", key = "faint" })
+					return true
+				end
 			end
 		else
 			if case.untilT == math.huge then
@@ -372,10 +514,15 @@ local function stepOnce(
 						)
 					if walk and len then
 						local secs = math.min(len, params.walkInMaxDist) / math.max(0.1, params.walkInSpeed)
-						enter(case, "walkin", now, now + secs * 1.35 + 20)
-						table.insert(effects, { kind = "walkIn" })
-						table.insert(effects, { kind = "say", situation = "symptoms" })
-						return true
+						local due = now + secs * 1.35 + 20
+						-- D55: only a walk that can be in well before story.admitBy (its clock ends there)
+						local latest = mark(case, params, "admitBy") - InfectionRules.WALK_SPARE
+						if now + secs * 1.1 <= latest then
+							enter(case, "walkin", now, math.min(due, latest))
+							table.insert(effects, { kind = "walkIn" })
+							table.insert(effects, { kind = "say", situation = "symptoms" })
+							return true
+						end
 					end
 					case.falling = true -- the dice are thrown once; the fall itself may wait for the kerb
 				end
@@ -403,13 +550,16 @@ local function stepOnce(
 	elseif state == "down" then
 		if now >= case.untilT then
 			enter(case, "scene", now)
-			case.deadline = now + params.ambulanceTimeoutSecs
+			case.deadline = ambulanceDeadline(case, now, params)
 			table.insert(effects, { kind = "call" })
 			return true
 		end
 	elseif state == "scene" or state == "enroute" then
 		if inputs.ambulance == "arrived" then
-			case.crewSecs = math.clamp(inputs.crewSecs or 0, 0, params.crewMaxSecs)
+			local cap = InfectionRules.crewCap(case, now, params)
+			local walk = math.max(0, inputs.crewSecs or 0)
+			-- (a walk longer than the budget leaves: the crew stays aboard and the patient is loaded where they lie)
+			case.crewSecs = if params.story ~= nil and walk > cap + 0.01 then 0 else math.min(walk, cap)
 			if case.crewSecs > 0 then
 				enter(case, "approach", now, now + case.crewSecs)
 				table.insert(effects, { kind = "crewOut" })
@@ -419,13 +569,13 @@ local function stepOnce(
 			return true
 		elseif now >= case.deadline then
 			-- no ambulance came in time: nobody is left on the pavement, the patient is taken in anyway
-			enter(case, "transit", now, now + params.transitMaxSecs)
+			intoTransit(case, now, params)
 			table.insert(effects, { kind = "abandon" })
 			return true
 		elseif state == "scene" and inputs.ambulance == "assigned" then
 			enter(case, "enroute", now)
-			-- an ambulance is on its way: it gets its own full time to arrive
-			case.deadline = now + params.ambulanceTimeoutSecs
+			-- an ambulance is on its way: it gets its own full time to arrive (never past the story's mark)
+			case.deadline = ambulanceDeadline(case, now, params)
 			return true
 		end
 	elseif state == "approach" then
@@ -446,14 +596,14 @@ local function stepOnce(
 				enter(case, "retrieve", now, now + case.crewSecs)
 				table.insert(effects, { kind = "carry" })
 			else
-				enter(case, "transit", now, now + params.transitMaxSecs)
+				intoTransit(case, now, params)
 				table.insert(effects, { kind = "load" })
 			end
 			return true
 		end
 	elseif state == "retrieve" then
 		if now >= case.untilT then
-			enter(case, "transit", now, now + params.transitMaxSecs)
+			intoTransit(case, now, params)
 			table.insert(effects, { kind = "load" })
 			return true
 		end
@@ -467,7 +617,22 @@ local function stepOnce(
 		end
 	elseif state == "admitted" then
 		if inputs.hospital == "bed" or inputs.hospital == "done" then
-			enter(case, "treated", now)
+			local story = params.story
+			-- D55: the treatment stretches to the story's end (the cure recover + discharge before it), and is never
+			-- shorter than treatMin after the wheel-in or the walk to the bed; a bed given late (a full hospital) cuts
+			-- the treatment so the release is still by story.latest, never below TREAT_FLOOR
+			local cure = math.huge
+			if story then
+				local tail = story.phases.recover + story.phases.discharge
+				local treat = math.clamp(
+					case.bittenAt + story.latest - tail - story.wheelMax - now,
+					InfectionRules.TREAT_FLOOR,
+					story.treatMin
+				)
+				cure = math.max(now + story.wheelMax + treat, case.bittenAt + story.total - tail)
+			end
+			enter(case, "treated", now, cure)
+			case.bedAt = now
 			table.insert(effects, { kind = "bed" })
 			return true
 		end
@@ -481,6 +646,11 @@ local function stepOnce(
 			elseif not inputs.atEntrance then
 				case.selfTreat = false
 				enter(case, "symptomatic", now)
+				-- (the haze takes up again from where the treatment left it: D55)
+				if params.deliriumSecs then
+					case.symptomsAt = now
+					case.peakAt = now + range(rand, params.deliriumSecs)
+				end
 				inform(case, now, params, effects, "leftEarly")
 				return true
 			elseif now >= case.untilT then
@@ -490,11 +660,33 @@ local function stepOnce(
 				table.insert(effects, { kind = "toast", key = "cured" })
 				return true
 			end
+		elseif params.story ~= nil then
+			if now >= case.untilT and (inputs.hospital == "bed" or inputs.hospital == "done") then
+				case.infected = false -- the cure (2 of 2: a patient, treated in a bed)
+				enter(case, "recovering", now, now + (params.story :: Story).phases.recover)
+				table.insert(effects, { kind = "cure" })
+				table.insert(effects, { kind = "say", situation = "recovering" })
+				return true
+			end
 		elseif inputs.hospital == "done" then
 			case.infected = false -- the cure (2 of 2: a patient, treated in a bed)
 			enter(case, "released", now)
 			table.insert(effects, { kind = "cure" })
 			table.insert(effects, { kind = "discharge" })
+			table.insert(effects, { kind = "say", situation = "cured" })
+			return true
+		end
+	elseif state == "recovering" then
+		if now >= case.untilT then
+			-- D55: up out of the bed and walked to the front door
+			enter(case, "discharging", now, now + (if params.story then params.story.phases.discharge else 0))
+			table.insert(effects, { kind = "discharge" })
+			return true
+		end
+	elseif state == "discharging" then
+		if now >= case.untilT then
+			enter(case, "released", now)
+			table.insert(effects, { kind = "release" })
 			table.insert(effects, { kind = "say", situation = "cured" })
 			return true
 		end
@@ -521,6 +713,11 @@ function InfectionRules.advance(case: Case, now: number, inputs: Inputs, rand: (
 			break
 		end
 	end
+	-- D55: the story is over for a patient whose player was along for the ride: their controls come back
+	if case.state == "released" and case.warded then
+		case.warded = false
+		table.insert(effects, { kind = "unward" })
+	end
 	-- a held person who is infected and not being treated is told again every remindSecs: one toast
 	-- is easily missed, and nothing else on screen says where to go
 	if
@@ -546,7 +743,9 @@ function InfectionRules.pickUp(case: Case, now: number, params: Params): { Effec
 	if case.state ~= "scene" and case.state ~= "enroute" then
 		return {}
 	end
-	enter(case, "transit", now, now + params.transitMaxSecs)
+	-- (a doctor's own drive in: never cut short by the story's marks, D55, so a doctor who leaves a patient aboard
+	-- is still warned and demoted for it, D30)
+	enter(case, "transit", now, now + math.max(params.transitMaxSecs, InfectionRules.DOCTOR_RIDE))
 	return { { kind = "load" } }
 end
 
@@ -562,9 +761,19 @@ function InfectionRules.tell(case: Case): string?
 end
 
 -- status: the line that stays on the screen of the player holding this body ("infected": bitten,
--- nothing showing yet; "symptoms"; "treating": standing in the hospital); nil when there is nothing
--- to say.
+-- nothing showing yet; "symptoms"; "treating": standing in the hospital; D55, made to sit down: "fainted" until the
+-- bed, "inBed", "recovering" once cured until the door); nil when there is nothing to say.
 function InfectionRules.status(case: Case): string?
+	if case.warded then
+		-- D55: forced to sit, then carried in: what is happening to them
+		if case.state == "treated" then
+			return "inBed"
+		elseif case.state == "recovering" or case.state == "discharging" then
+			return "recovering"
+		elseif case.state ~= "released" then
+			return "fainted"
+		end
+	end
 	if not case.infected then
 		return nil
 	elseif case.state == "treated" and case.selfTreat then
