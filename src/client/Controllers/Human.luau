@@ -19,6 +19,8 @@
 -- time, the trigger). The body is pushed along the slide (a small hop with it on a fall); a fall tips it over that way
 -- (PlatformStand: the body goes over as a whole) and it lies there for the seconds, then gets up (GettingUp); a stagger
 -- only pushes. The controls are off meanwhile. Never a death (Dead stays off), never a ragdoll.
+-- The bite's forced sit (owner D55): while the body carries the attribute Ward the server has it (anchored, its own)
+-- and this asks nothing of it: no walking speed, no jump.
 -- Interface: start(body, payload, metrics) -> stop(); speed(sprint, scale?, noSprint?) -> studs per second;
 --   treat(untilTime?, scale?, now) -> multiplier; knock(knock?, fall?, at?, now) -> Push? (pure);
 --   WALK; SPRINT; MAX_SCALE; KNOCK
@@ -194,6 +196,7 @@ function Human.start(body: Model, payload: { [string]: any }, metrics: Metrics):
 			end
 		end)
 	)
+	local jumpWas: { number }? = nil -- the jump as it was before a forced sit (D55) took it
 	table.insert(
 		conns,
 		RunService.RenderStepped:Connect(function()
@@ -203,7 +206,18 @@ function Human.start(body: Model, payload: { [string]: any }, metrics: Metrics):
 			local sprint = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 				or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 				or InputMap.keyHeld("LeftShift") -- (the touch screen's RUN: UI/TouchButtons)
-			hum.WalkSpeed = Human.speed(sprint, body:GetAttribute("MoveScale"), body:GetAttribute("NoSprint"))
+			-- (owner D55: a bitten body forced to sit by the haze is the server's until the release, attribute Ward:
+			-- its root is anchored there, and here nothing is asked of it either)
+			local warded = body:GetAttribute("Ward") == true
+			if warded and jumpWas == nil then
+				jumpWas = { hum.JumpPower, hum.JumpHeight }
+				hum.JumpPower, hum.JumpHeight = 0, 0
+			elseif not warded and jumpWas ~= nil then
+				hum.JumpPower, hum.JumpHeight = jumpWas[1], jumpWas[2]
+				jumpWas = nil
+			end
+			hum.WalkSpeed = (if warded then 0 else 1)
+				* Human.speed(sprint, body:GetAttribute("MoveScale"), body:GetAttribute("NoSprint"))
 				* Human.treat(
 					body:GetAttribute("TreatUntil"),
 					body:GetAttribute("TreatScale"),

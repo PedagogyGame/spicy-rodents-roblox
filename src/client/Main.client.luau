@@ -13,7 +13,9 @@
 -- ambulance's horn and doors cues (D46).
 -- UI/WalletHud keeps the wallet's balance in the corner (and the pocket money and pass lines).
 -- The bite-to-hospital sequence is drawn by UI/SpeechBubbles (what townspeople say) and
--- Render/MedicalView (red eyes, a patient out of sight); AnimationDriver sits a patient down.
+-- Render/MedicalView (red eyes, a patient out of sight); AnimationDriver sits a patient down and poses the people of
+-- the scene and the hospital by their Act (owner D55), Render/SceneProps draws what they hold (a phone, a clipboard,
+-- the drip stand, a cold cloth), and World/DeliriumView puts the haze of a bitten held body on this player's screen.
 -- Inside a storm drain World/SewerAmbience gives the look, the lamps and the key hints, and rewords the
 -- controls' refusals (every PossessionClient toast passes through its filter); World/SewerArt draws the
 -- owner's modules near the body. Above ground World/TownAmbience plays the neighbourhood and nature ambience by the
@@ -45,6 +47,7 @@ local PossessionClient = require("./Possession/PossessionClient")
 local VehicleView = require("./Render/VehicleView")
 local Beacons = require("./Render/Beacons")
 local MedicalView = require("./Render/MedicalView")
+local SceneProps = require("./Render/SceneProps")
 local StanceView = require("./Render/StanceView")
 local FlatView = require("./Render/FlatView")
 local GazeView = require("./Render/GazeView")
@@ -64,6 +67,7 @@ local CameraRig = require("./Camera/CameraRig")
 local SewerAmbience = require("./World/SewerAmbience")
 local TownAmbience = require("./World/TownAmbience")
 local TownVoices = require("./World/TownVoices")
+local DeliriumView = require("./World/DeliriumView")
 local LoungeMusic = require("./World/LoungeMusic")
 local SeatGetUp = require("./World/SeatGetUp")
 local BranchNookClient = require("./World/BranchNookClient")
@@ -245,6 +249,10 @@ task.spawn(function()
 		warn(`Client: MedicalView failed: {errV}`)
 		menu.toast("The infection visuals did not start: press F9 and send the red lines", 10)
 	end
+	local okP, errP = pcall(SceneProps.start, { bodies = bodies :: Instance })
+	if not okP then
+		warn(`Client: SceneProps failed: {errP}`)
+	end
 end)
 task.spawn(function()
 	-- the cars it draws are solid to the squirrel's motor (ClientWorld.cars) and, as parts, to a person's body
@@ -313,6 +321,11 @@ end
 local okVoices, voicesErr = pcall(TownVoices.start, { bodies = bodies :: Instance, current = client.current })
 if not okVoices then
 	warn(`Client: TownVoices failed: {voicesErr}`)
+end
+-- the haze of a bitten body this player holds (owner D55): blur, colour drift, vignette, a slow sway, the town muffled
+local okHaze, hazeErr = pcall(DeliriumView.start, { current = client.current })
+if not okHaze then
+	warn(`Client: DeliriumView failed: {hazeErr}`)
 end
 -- inside a storm drain: the owner's modules near the body, the parts lining hidden here only (World/SewerArt)
 local okArt, artErr = pcall(SewerArt.start, { current = client.current })

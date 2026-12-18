@@ -52,6 +52,15 @@
 -- pace with the drawn body, not with the steps its root arrives in; on every person walking or running (computer-run
 -- or held) the hips' and chest's roll and yaw from the stock clip are cut to a small counter-swing, the chest leans
 -- forward with the pace and turns into a turn first. Written after the Animator, in Stepped, as the patients' legs.
+-- The bite scene and the hospital (owner D55: "better diverse animations for when that happens, for those characters"):
+-- the server writes what a person there is doing as the body's Act attribute (and its ActStyle: the scene plan's side,
+-- wave, pacing and tempo; Server/Infection/InfectionService), and Infection/SceneActs gives the pose: offsets laid on
+-- the joints after the Animator (Stepped, as the patients' legs: what the clip gave each joint, times the act's turn;
+-- nothing applied twice), eased in and out at ACT_RATE so one act blends into the next. A kneeling act lowers the body
+-- as the "kneel" task does (the sit clip), lying back lowers it further. AI bodies only (a held body forced to sit by
+-- the bite's haze is anchored and the server's, so it is posed too). Hips and chest of a walker are left to the
+-- torso's steadying (Animation/PeopleMotion): the pacer's act is arms and head only.
+--   actTask(act, task) -> task (pure: "kneel" for a kneeling act); actDrop(act) -> studs (pure: lying back)
 -- No side effects on require.
 -- A sculpted hero squirrel (Server/Assets/HeroArt, attribute Hero) plays its own authored clips (owner
 -- 2026-11-10: the run looked "rigid, unalive": the procedural gait only swings the legs under a stiff body,
@@ -79,7 +88,7 @@
 --   rider stands, owner D29); medOf(med, tumble) -> the patient's pose shown (pure: a body knocked over by a shared
 --   vehicle, its Tumble attribute "down", sits on the ground as a patient does); medPose(med, footDrop) -> { clip, drop, flat } (pure);
 --   taskPose(task, footDrop) -> { clip, drop, flat } (pure: a member of staff at work, the body's Task attribute);
---   pose(med, task, footDrop) -> the one that applies (pure); gaitClip(current, pace, runAbove?) -> "walk" |
+--   pose(med, task, footDrop) -> the one that applies (pure); actTask, actDrop (D55, below); gaitClip(current, pace, runAbove?) -> "walk" |
 --   "run" (pure); pace(prev, inst, dt) -> studs/s (pure); sway(med, t, seed) -> roll, pitch (pure);
 --   FLAT_JOINTS
 
@@ -101,6 +110,7 @@ local VehicleKinds = Import.shared("Vehicles/VehicleKinds") :: typeof(require(".
 type HeroClip = typeof(HeroAssets.CLIPS.squirrel.Idle)
 local HospitalLayout =
 	Import.shared("Infection/HospitalLayout") :: typeof(require("../../shared/Infection/HospitalLayout"))
+local SceneActs = Import.shared("Infection/SceneActs") :: typeof(require("../../shared/Infection/SceneActs"))
 
 export type ClipSet = {
 	idle: string?,
@@ -180,6 +190,13 @@ type Entry = {
 	med: any, -- the body's Med attribute (a patient's pose), or "down" while its Tumble attribute says so (medOf)
 	task: any, -- the body's Task attribute (a member of staff at work: Shared/Attractions/AlleyStaff)
 	taskConn: RBXScriptConnection?,
+	act: any, -- D55: the body's Act attribute (Infection/SceneActs)
+	actStyle: any, -- its ActStyle, parsed (SceneActs.Style)
+	actConn: RBXScriptConnection?,
+	styleConn: RBXScriptConnection?,
+	motors: { [string]: any }, -- the R15 joints by name (Motor6Ds or AnimationConstraints)
+	actAngles: { [string]: { number } }, -- the act's turn on each joint now (eased toward the act's pose)
+	actJoint: { [string]: { base: CFrame, wrote: CFrame? } }, -- what the clip last gave each, and what was written
 	medConn: RBXScriptConnection?,
 	tumbleConn: RBXScriptConnection?,
 	drop: number, -- studs the pose lowers the body by, now (eased)
@@ -362,7 +379,7 @@ end
 function AnimationDriver.medPose(med: any, footDrop: number): { clip: string?, drop: number, flat: boolean }
 	if med == "down" then
 		return { clip = "sit", drop = math.max(0, footDrop - AnimationDriver.SIT_SEAT), flat = true }
-	elseif med == "treated" or med == "stretcher" then
+	elseif med == "treated" or med == "stretcher" or med == "recovering" then
 		-- (in a bed, or on the ambulance's stretcher, owner D46: its mattress at the cot's height, Render/MedicalView)
 		return {
 			clip = "sit",
@@ -388,6 +405,23 @@ function AnimationDriver.taskPose(task: any, footDrop: number): { clip: string?,
 	end
 	return { clip = nil, drop = 0, flat = false }
 end
+
+-- actTask(act, task): the task a body is posed by: "kneel" while its act kneels (Infection/SceneActs), else its own
+function AnimationDriver.actTask(act: any, task: any): any
+	local p = SceneActs.pose(act, 0)
+	if p and p.kneel then
+		return "kneel"
+	end
+	return task
+end
+
+-- actDrop(act): studs an act lowers the body further (lying back on the ground)
+function AnimationDriver.actDrop(act: any): number
+	local p = SceneActs.pose(act, 0)
+	return if p then p.lie else 0
+end
+
+AnimationDriver.ACT_RATE = 5 -- 1/s: how fast an act's pose eases in, out and into the next
 
 -- pose(med, task, footDrop): a patient's pose wins over a task's.
 function AnimationDriver.pose(med: any, task: any, footDrop: number): { clip: string?, drop: number, flat: boolean }
@@ -932,6 +966,15 @@ function AnimationDriver.start(opts: Opts): Driver
 				e.task = model:GetAttribute("Task")
 			end
 		end)
+		local function actChanged()
+			local e = entries[model]
+			if e then
+				e.act = model:GetAttribute("Act")
+				e.actStyle = SceneActs.parseStyle(model:GetAttribute("ActStyle"))
+			end
+		end
+		local actConn = model:GetAttributeChangedSignal("Act"):Connect(actChanged)
+		local styleConn = model:GetAttributeChangedSignal("ActStyle"):Connect(actChanged)
 		entries[model] = {
 			body = model,
 			root = root,
@@ -966,6 +1009,13 @@ function AnimationDriver.start(opts: Opts): Driver
 			tumbleConn = tumbleConn,
 			task = model:GetAttribute("Task"),
 			taskConn = taskConn,
+			act = model:GetAttribute("Act"),
+			actStyle = SceneActs.parseStyle(model:GetAttribute("ActStyle")),
+			actConn = actConn,
+			styleConn = styleConn,
+			motors = {},
+			actAngles = {},
+			actJoint = {},
 			drop = 0,
 			pace = 0,
 			legs = {},
@@ -988,6 +1038,9 @@ function AnimationDriver.start(opts: Opts): Driver
 			local torso = {}
 			for _, d in model:GetDescendants() do
 				if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
+					if person and table.find(SceneActs.JOINTS, d.Name) ~= nil then
+						e.motors[d.Name] = d
+					end
 					if table.find(AnimationDriver.FLAT_JOINTS, d.Name) ~= nil then
 						table.insert(legs, d)
 					elseif person and (d.Name == "Root" or d.Name == "Waist") then
@@ -1027,6 +1080,12 @@ function AnimationDriver.start(opts: Opts): Driver
 			if e.tumbleConn then
 				e.tumbleConn:Disconnect()
 			end
+			if e.actConn then
+				e.actConn:Disconnect()
+			end
+			if e.styleConn then
+				e.styleConn:Disconnect()
+			end
 			if e.taskConn then
 				e.taskConn:Disconnect()
 			end
@@ -1064,8 +1123,9 @@ function AnimationDriver.start(opts: Opts): Driver
 			return if AnimationDriver.seatClip(ride) == "idle" and set.idle then "idle" else "sit"
 		end
 		-- a patient or a member of staff at work (AI bodies only: a held body keeps its own animation)
-		if (e.med ~= nil or e.task ~= nil) and e.root.Anchored then
-			local clip = AnimationDriver.pose(e.med, e.task, e.footDrop).clip
+		local task = AnimationDriver.actTask(e.act, e.task)
+		if (e.med ~= nil or task ~= nil) and e.root.Anchored then
+			local clip = AnimationDriver.pose(e.med, task, e.footDrop).clip
 			if clip and (set :: any)[clip] then
 				return clip
 			end
@@ -1237,8 +1297,11 @@ function AnimationDriver.start(opts: Opts): Driver
 		e.fix += (e.fixTarget - e.fix) * (1 - math.exp(-dt * 8))
 		off += e.fix
 		-- a patient's pose lowers the visible body (sitting on the ground, or up on the cot)
-		local wantDrop = if anchored and (e.med ~= nil or e.task ~= nil)
-			then AnimationDriver.pose(e.med, e.task, e.footDrop).drop
+		local task = AnimationDriver.actTask(e.act, e.task)
+		local wantDrop = if anchored and (e.med ~= nil or task ~= nil)
+			then AnimationDriver.pose(e.med, task, e.footDrop).drop + (if e.med == "down"
+				then AnimationDriver.actDrop(e.act)
+				else 0)
 			else 0
 		if wantDrop ~= e.drop then
 			e.drop += (wantDrop - e.drop) * (1 - math.exp(-dt * AnimationDriver.POSE_RATE))
@@ -1287,6 +1350,54 @@ function AnimationDriver.start(opts: Opts): Driver
 			e.twist = PeopleMotion.twist(e.twist, PeopleMotion.facing(look.X, look.Z), v.X, v.Z, dt)
 		end
 		e.bend = PeopleMotion.lean(e.speed)
+	end
+
+	-- D55: the act's pose on the joints (see the header), eased; once every joint is back at rest nothing is written
+	local function actStep(e: Entry, dt: number)
+		local motors = e.motors
+		if next(motors) == nil then
+			return
+		end
+		local p = if e.root.Anchored then SceneActs.pose(e.act, workspace:GetServerTimeNow(), e.actStyle) else nil
+		local target = if p then p.joints else {}
+		local angles = e.actAngles
+		local k = 1 - math.exp(-dt * AnimationDriver.ACT_RATE)
+		local walking = e.torsoW > 0
+		for name in target do
+			if angles[name] == nil then
+				angles[name] = { 0, 0, 0 }
+			end
+		end
+		for name, cur in angles do
+			local want = target[name]
+			local done = true
+			for i = 1, 3 do
+				local w = if want then want[i] else 0
+				cur[i] += (w - cur[i]) * k
+				if math.abs(w - cur[i]) < 1e-3 then
+					cur[i] = w
+				else
+					done = false
+				end
+			end
+			local joint = motors[name]
+			local rec = e.actJoint[name]
+			local at = if joint then joint.Transform else nil
+			if joint and at and not (walking and (name == "Root" or name == "Waist")) then
+				local base = if rec and rec.wrote == at then rec.base else at
+				local out = base * CFrame.Angles(cur[1], cur[2], cur[3])
+				e.actJoint[name] = { base = base, wrote = out }
+				joint.Transform = out
+			end
+			if done and want == nil then
+				-- (at rest: the clip's own transform back where nothing rewrites it, and the joint let go)
+				if joint and rec and joint.Transform == rec.wrote then
+					joint.Transform = rec.base
+				end
+				angles[name] = nil
+				e.actJoint[name] = nil
+			end
+		end
 	end
 
 	local function step(dt: number)
@@ -1567,6 +1678,7 @@ function AnimationDriver.start(opts: Opts): Driver
 					joint.Transform = CFrame.identity
 				end
 			end
+			actStep(e, dt)
 			local torso = e.torso
 			if torso and e.torsoW > 0 then
 				-- a person walking or running: the hips and the chest steadied, the chest leaning forward and turning
