@@ -16,10 +16,16 @@
 --     the back rounds) and the tail whips down and recovers;
 --   * a slope or a kerb: the body pitches with the ground it is running over;
 --   * at speed the tail streams: a ripple runs down it, wider the faster the body goes;
---   * breathing, which quickens after a sprint and when out of fumes;
---   * standing still, the ordinary squirrel flicks an ear, flicks its tail tip, flags its tail and glances
---     about. The Spicy Rodent has its own twitches (Animation/Creep) and gets none of these; the two layers
---     are joint offsets that add (onto), and twitch() says how much of a head jerk shows while it runs.
+--   * breathing, which quickens after a sprint and when out of fumes, and never stops;
+--   * standing still (owner D55), the repertoire of Animation/Idle, for the squirrel and the Spicy Rodent alike:
+--     look-arounds led by the head, ear twitches, tail flicks and slow curls, sniffing, weight shifts, a quick
+--     face wash, crouch-and-peer, a stretch, a scratch, an alert freeze; chosen by where it stands. On a narrow
+--     perch (a branch, a wire, a fence, a roof's ridge: `narrow`) the paws are drawn in onto the line
+--     (P.perch.adduct, measured on the built rig over the Idle clip's first frame, which AnimationDriver holds
+--     there on a perch), the body sways a little to balance against what the head and tail do, and the tail
+--     counters the head. The Spicy Rodent also has its own twitches (Animation/Creep); the two layers are
+--     joint offsets that add (onto); twitch() says how much of a head jerk shows, and hush() how much of the
+--     rest is calmed on a perch.
 -- Unlike Creep this has state: every answer is a damped spring, so it lags, overshoots and settles. The
 -- springs are solved exactly over substeps of a fixed length and what comes in is taken in a straight
 -- line between frames, so the motion does not depend on the frame rate. Every angle is bounded (LIMIT): no
@@ -29,9 +35,11 @@
 -- turns to the left, rz + rolls the left side down.
 -- Interface: new(seed, rig?) -> State; observe(state, sample, dt) -> Input (the root's pose -> rates);
 --   step(state, input, dt) -> Pose; frame(state, sample, dt) -> Pose? (observe then step; nil when far);
---   onto(layers, pose) -> layers (adds a pose onto another layer's); twitch(state) -> 0..1;
+--   onto(layers, pose) -> layers (adds a pose onto another layer's); twitch(state) -> 0..1; hush(state) -> 0..1;
 --   Pose = { [bone] = { rx, ry, rz } or { rx, ry, rz, tx, ty, tz } } (only Root carries an offset, studs:
 --   Bone.Transform = clip pose * CFrame.new(tx, ty, tz) * CFrame.Angles(rx, ry, rz)); P, LIMIT, RANGE.
+
+local Idle = require("./Idle")
 
 local Liveliness = {}
 
@@ -48,8 +56,11 @@ export type Sample = {
 	stalk: boolean?,
 	winded: boolean?, -- out of fumes
 	coarse: boolean?, -- the pose arrives in steps (a body the server moves): everything is smoothed longer
-	time: number?, -- the server's clock: the idle flicks are the same on every client
+	time: number?, -- the server's clock (what the idle repertoire draws on)
 	far: boolean?, -- too far from the camera to see any of this
+	perch: string?, -- where it stands, for the idle repertoire (Idle.contextOf); from the mode when not given
+	narrow: number?, -- how narrow its footing is, 0..1 (Idle.NARROW[perch] when not given)
+	stance: number?, -- how much of the Idle clip shows, 0..1 (its track's weight; from the speed when not given)
 }
 
 export type Input = {
@@ -65,13 +76,16 @@ export type Input = {
 	winded: boolean?,
 	coarse: boolean?,
 	time: number?,
+	perch: string?,
+	narrow: number?,
+	stance: number?,
 }
 
 export type Pose = { [string]: { number } }
 
 export type State = {
 	seed: number,
-	calm: boolean, -- the ordinary squirrel: idle flicks and a resting breath (the rodent has Creep's)
+	calm: boolean, -- the ordinary squirrel: a resting breath (the rodent has Creep's)
 	live: boolean,
 	clock: number,
 	-- observe: the last root pose
@@ -124,8 +138,15 @@ export type State = {
 	-- slow things
 	air: number, -- 0 on a surface .. 1 in the air (eased)
 	sinceAir: number, -- seconds on a surface since it was last in the air
-	still: number, -- 0 moving .. 1 standing (eased): how much of the idle flicks shows
+	still: number, -- 0 moving .. 1 standing (eased)
 	effort: number, -- 0 rested .. 1 out of breath
+	-- the pause: the idle repertoire (Animation/Idle), how narrow the footing is and how much of the Idle clip
+	-- shows (both eased)
+	idle: Idle.State,
+	narrowW: number,
+	stanceW: number,
+	settled: number, -- 0 moving .. 1 standing, on a critically damped spring (the perch's balance comes in by it)
+	settledV: number,
 	breath: number, -- phase, radians
 	ripple: number, -- phase, radians
 	-- output: one array per bone, reused
@@ -258,15 +279,65 @@ Liveliness.P = {
 		runTo = 14,
 		heave = 0.012, -- studs the body rises with a pant
 	},
-	-- standing still (the ordinary squirrel): seconds per slot and the chance that it happens in one
+	-- standing still: the idle repertoire (Animation/Idle) and how its channels reach the bones
 	idle = {
 		still = 0.6, -- studs/s under which it stands
-		settle = 1.6, -- 1/s the flicks come in after a stop
-		leave = 9, -- 1/s they go when it moves
-		ear = { every = 1.7, chance = 0.5 },
-		tip = { every = 2.3, chance = 0.55 }, -- the tail tip
-		flag = { every = 6.1, chance = 0.4 }, -- a burst of tail flagging
-		glance = { every = 3.7, chance = 0.5 }, -- a quick look to one side, held
+		settle = 1.6, -- 1/s `still` comes in after a stop
+		leave = 9, -- 1/s it goes when it moves
+		from = 0.6, -- the repertoire begins once `still` is past this (about half a second after a stop)
+		stance = 0.15, -- seconds the Idle clip takes to come in or go (AnimationDriver.HERO.fade), when not told
+		chest = 0.15, -- the share of a look the chest takes (none on a perch: it would carry the fore paws)
+		neck = 0.5, -- and the neck (the head takes the rest, and leads)
+		neckPitch = 0.4,
+		peerNeck = 0.16, -- a peer: the neck reaches forward and down, the head comes up to look
+		peerHead = 0.1,
+		roll = 0.3, -- the share of the head's cock the neck takes
+		sniff = 0.03, -- rad of the nose's quiver
+		groom = 0.05, -- rad of the head's strokes in a wash, and the share the paw moves with them
+		groomPaw = 0.2,
+		scratch = 0.018, -- studs the scratching paw moves, and rad of the head's shake with it
+		scratchHead = 0.015,
+		ear = { -0.2, 0.42 }, -- an ear flick: rx (it tips forward) and rz (out), at full
+		earBack = 0.35, -- rx of both ears laid back (+) or pricked (-) at full
+		jaw = 0.22, -- rad the jaw drops in a yawn
+		reach = { 0.3, -0.15, -0.15 }, -- the stretch: fore Upper, Foot, Toe rx (the paws reach ahead, soles flat)
+		raiseMax = 0.16, -- studs a paw is raised at most
+		-- the tail (segments 1 at the root .. 8; each turns on the one before, so they add up toward the tip): how
+		-- a curl raises each (0.9 rad over the whole tail at full), how a lean to one side spreads along it (1.2
+		-- per radian of lean), how a lift spreads, and the slow drift that never quite stops while it stands
+		-- (rad per segment at the tip, Hz)
+		curl = { 0.02, 0.04, 0.07, 0.1, 0.13, 0.16, 0.18, 0.2 },
+		side = { 0.05, 0.08, 0.11, 0.14, 0.17, 0.2, 0.22, 0.23 },
+		lift = { 0.5, 0.3, 0.15, 0.05, 0, 0, 0, 0 },
+		drift = 0.012,
+		driftHz = 0.21,
+	},
+	-- a narrow perch (Animation/Idle NARROW: a branch, a wire, a fence, a roof's ridge)
+	perch = {
+		rate = 5, -- 1/s the perch's adjustments come in (and go)
+		settle = 4, -- rad/s: the spring by which the balance comes in once it stands, and goes when it moves
+		-- the paws drawn in onto the line, at full, for the LEFT legs (the right ones mirror: ry and rz change
+		-- sign): Upper { rx, ry, rz }, Lower rx, Foot rz, Toe rx. Solved on the built rig (build_hero.py's
+		-- exported Idle clip at its first frame) for the fore paws 0.03 and the hind 0.045 studs either side of
+		-- the line, their height and reach as they were; in a straight line between, they stay on the surface
+		-- (within a hundredth of a stud). The left legs are on the rig's -X side, so +rz brings them in.
+		adduct = {
+			fore = { 0.0232, 0.2466, 0.4031, -0.0847, 0.1357, 0.0357 },
+			hind = { -0.1355, -0.3005, 0.0876, 0.0956, 0.0337, -0.0792 },
+		},
+		-- and the tail brought round over the line: the Idle clip's first frame holds it leaning a full half stud
+		-- to the left at the tip; these (ry per segment, at full) bring it back over the back (solved on the same
+		-- frame: every joint of it within a hundredth of a stud of the line, the tip 0.07 studs higher)
+		tail = { 0.2271, 0.177, 0.0829, 0.0054, -0.0534, -0.0523, -0.0353, -0.0013 },
+		-- the balance: a slow sway (rad of roll at the feet, Hz) and a lean against the head's turn and the
+		-- tail's lean, all of it about the line the paws hold
+		sway = 0.012,
+		swayHz = 0.23,
+		counterHead = 0.06,
+		counterTail = 0.12,
+		balance = 0.05, -- rad of roll at most
+		tailCounter = 0.35, -- the tail leans against the head's turn by this share of it
+		calmSnap = 0.8, -- the share of the Spicy Rodent's head jerks taken out on a perch at rest
 	},
 	-- the Spicy Rodent's head jerks while it runs: all of one up to `from` studs/s (a run), `least` of one at `to`
 	twitch = { from = 18, to = 33, least = 0.5 },
@@ -279,6 +350,7 @@ Liveliness.P = {
 		max = 0.14,
 		min = -0.03,
 		dead = 0.003, -- studs under which the legs are left alone
+		knee = 0.01, -- studs over which a fold eases into its limit
 		rate = 14, -- 1/s the legs take the ground again after a landing
 		-- studs a paw goes down per radian of nose-up pitch of the root, the pelvis and the four spine
 		-- bones (the rig's own lengths: the fore paws are 0.585 ahead of the hind toes, which are under
@@ -292,19 +364,22 @@ Liveliness.P = {
 
 -- What no input can exceed, per bone: { rx, ry, rz } (and the root's drop and rise, studs).
 Liveliness.LIMIT = {
-	root = { 0.45, 0, 0 },
+	root = { 0.45, 0, 0.08 },
 	rootDown = 0.15,
 	rootUp = 0.05,
 	hips = { 0.2, 0.2, 0 },
 	spine = { 0.14, 0.17, 0.07 },
-	neck = { 0.25, 0.36, 0.24 },
+	neck = { 0.3, 0.5, 0.3 },
 	ear = { 0.5, 0, 0.5 },
 	tail = { 0.5, 0.3, 0 }, -- a tail segment is raised by at most the first, and lowered by tailDown
 	tailDown = 0.24,
-	leg = { 0.7, 0, 0 },
+	leg = { 0.7, 0.35, 0.45 },
+	jaw = { 0.3, 0, 0 },
 }
 
 local P = Liveliness.P
+local CH = Idle.CH
+local REST = table.create(#Idle.OMEGA, 0) -- (the idle's channels all at rest)
 local LIMIT = Liveliness.LIMIT
 local TAIL = 8
 local SPINE = { "Spine1", "Spine2", "Spine3", "Chest" }
@@ -381,6 +456,11 @@ function Liveliness.new(seed: number, rig: string?): State
 		sinceAir = 1,
 		still = 0,
 		effort = 0,
+		idle = Idle.new(seed, rig),
+		narrowW = 0,
+		stanceW = 0,
+		settled = 0,
+		settledV = 0,
 		breath = seed % 6.283,
 		ripple = (seed * 1.7) % 6.283,
 		bones = {},
@@ -404,6 +484,36 @@ local function soft(x: number, max: number): number
 	return max * math.tanh(x / max)
 end
 
+-- x less a dead band d either side of 0: nothing inside it, and out of it by a curve that turns no corner
+-- (x - 1.5 d beyond 2 d)
+local function dead(x: number, d: number): number
+	local a = math.abs(x)
+	if a <= d then
+		return 0
+	end
+	local y = if a < 2 * d then (a - d) * (a - d) / (2 * d) else a - 1.5 * d
+	return if x < 0 then -y else y
+end
+
+-- x held between lo and hi, with a rounded knee `k` wide at each end (it never turns a corner: a limit reached
+-- slowly is not a jolt); never more than k / 4 from the plain clamp
+local function knee(x: number, lo: number, hi: number, k: number): number
+	if x > hi - k then
+		if x >= hi + k then
+			return hi
+		end
+		local d = x - (hi - k)
+		return x - d * d / (4 * k)
+	elseif x < lo + k then
+		if x <= lo - k then
+			return lo
+		end
+		local d = (lo + k) - x
+		return x + d * d / (4 * k)
+	end
+	return x
+end
+
 -- 0 outside [a, a + d]; inside, up in `rise` seconds, held, down in `fall` seconds.
 local function held(t: number, a: number, d: number, rise: number, fall: number): number
 	local u = t - a
@@ -416,25 +526,6 @@ local function held(t: number, a: number, d: number, rise: number, fall: number)
 		return smooth(0, fall, d - u)
 	end
 	return 1
-end
-
--- The movement of one kind in the slot that holds time t: when it starts and how long it lasts, and two
--- of the slot's own random numbers; nil when nothing happens in this slot.
-local function slotOf(
-	t: number,
-	seed: number,
-	kind: { every: number, chance: number },
-	salt: number,
-	minLen: number,
-	maxLen: number
-): (number?, number, number, number)
-	local slot = math.floor(t / kind.every)
-	if rnd(slot, salt, seed) >= kind.chance then
-		return nil, 0, 0, 0
-	end
-	local length = minLen + (maxLen - minLen) * rnd(slot, salt + 1, seed)
-	local start = slot * kind.every + rnd(slot, salt + 2, seed) * math.max(kind.every - length, 0)
-	return start, length, rnd(slot, salt + 3, seed), rnd(slot, salt + 4, seed)
 end
 
 -- A damped spring toward a target that holds still for h seconds, solved exactly:
@@ -487,6 +578,9 @@ function Liveliness.observe(st: State, s: Sample, dt: number): Input
 	input.winded = s.winded
 	input.coarse = s.coarse
 	input.time = s.time
+	input.perch = s.perch
+	input.narrow = s.narrow
+	input.stance = s.stance
 	return input
 end
 
@@ -506,6 +600,7 @@ local function rest(st: State, input: Input)
 	end
 	st.air = if input.mode == "air" then 1 else 0
 	st.sinceAir = if input.mode == "air" then 0 else 1
+	Idle.reset(st.idle)
 end
 
 local function set(st: State, name: string, limit: { number }, rx: number, ry: number, rz: number): { number }
@@ -701,74 +796,118 @@ function Liveliness.step(st: State, input: Input, dt: number): Pose
 	st.ripple = (st.ripple + dt * 2 * math.pi * (K.rippleHz[1] + (K.rippleHz[2] - K.rippleHz[1]) * stream))
 		% (200 * math.pi)
 
+	-- the pause: where it stands, how narrow that is, how much of the Idle clip shows, and the repertoire
+	local context = if inAir then nil else input.perch or Idle.contextOf(mode)
+	local narrowTo = if context then input.narrow or Idle.NARROW[context] or 0 else 0
+	st.narrowW += (narrowTo - st.narrowW) * (1 - math.exp(-dt * P.perch.rate))
+	if input.stance then
+		st.stanceW = math.clamp(input.stance, 0, 1)
+	else
+		-- (as heroClip and heroTracks would have it: Idle below HERO.still, crossing in a straight line)
+		local idling = input.speed < 0.5 and mode ~= "air" and mode ~= "trunk" and not input.stalk
+		local step = dt / P.idle.stance
+		st.stanceW = math.clamp(st.stanceW + (if idling then step else -step), 0, 1)
+	end
+	local idle = st.idle
+	Idle.step(idle, dt, standing and st.still > P.idle.from, context, st.narrowW, input.time, input.stalk)
+	do
+		-- (exact over the frame: x' = x + e((1 + wh)(x0 - x) ...), the target held)
+		local w, x = P.perch.settle, st.settled - (if standing then 1 else 0)
+		local e = math.exp(-w * dt)
+		st.settled, st.settledV =
+			st.settled - x + e * ((1 + w * dt) * x + dt * st.settledV),
+			e * (-w * w * dt * x + (1 - w * dt) * st.settledV)
+	end
+
 	-- the pose --------------------------------------------------------------------------------------------
 	table.clear(st.pose)
-	local bend, lean, arch, tilt = st.bend, st.lean, st.arch, st.tilt
-	-- what pitches the body over its own paws: the dip of a stop and what is left of a flight's pitch
-	local dip = st.dip + st.flight
+	local I = P.idle
+	local on = not Idle.quiet(idle)
+	local X = idle.X
+	local Xon = if on then X else REST -- (what the idle adds: nothing while it is quiet)
+	local bend, lean, arch, tilt = st.bend, st.lean, st.arch + Xon[CH.arch], st.tilt
+	-- what pitches the body over its own paws: the dip of a stop, what is left of a flight's pitch, and the
+	-- idle's sitting back (or going down in front, in a stretch)
+	local dip = st.dip + st.flight + Xon[CH.sit]
 	-- breathing: the back rises behind the shoulders, the chest takes it back (the fore paws stay), the
-	-- head and the root of the tail nod with a pant
+	-- head and the root of the tail nod with a pant. A freeze holds some of it back; it never stops.
 	local shows = 1 - (1 - Br.runShare) * smooth(Br.runFrom, Br.runTo, st.pace)
-	local depth = ((if st.calm then Br.calm else 0) + (Br.pant - (if st.calm then Br.calm else 0)) * st.effort) * shows
+	local depth = ((if st.calm then Br.calm else 0) + (Br.pant - (if st.calm then Br.calm else 0)) * st.effort)
+		* shows
+		* (1 - Xon[CH.hush])
 	local breath = depth * (math.sin(st.breath) + 0.25 * math.sin(2 * st.breath))
 	local pant = breath * st.effort
-	local rise = st.heave + Br.heave * st.effort * shows * math.sin(st.breath)
+	local rise = st.heave + Br.heave * st.effort * shows * math.sin(st.breath) + Xon[CH.crouch]
 
-	local root = set(st, "Root", LIMIT.root, tilt + dip, 0, 0)
+	-- the balance on a perch: a slow sway, and a lean against the head's turn and the tail's lean, about the
+	-- line the paws hold (the root is at the feet)
+	local perch = st.narrowW * math.clamp(st.settled, 0, 1)
+	local balance = 0
+	if perch > 1e-4 then
+		local Pp = P.perch
+		balance = perch
+			* soft(
+				Pp.sway * math.sin(st.clock * 2 * math.pi * Pp.swayHz + st.seed)
+					- Pp.counterHead * Xon[CH.yawHead]
+					- Pp.counterTail * Xon[CH.side],
+				Pp.balance
+			)
+	end
+	local root = set(st, "Root", LIMIT.root, tilt + dip, 0, Xon[CH.shift] + balance)
 	root[4], root[5], root[6] = 0, math.clamp(rise, -LIMIT.rootDown, LIMIT.rootUp), 0
 	local hipsPitch = 0.5 * arch
 	set(st, "Hips", LIMIT.hips, hipsPitch, -T.hips * bend, 0)
 	local chestPitch = hipsPitch
 	local foreDown = P.fold.foreRoot * dip + P.fold.foreHips * hipsPitch
+	-- a look: the head leads, the neck comes round after it, and on open ground the chest a little after that
+	local chestLook = I.chest * (1 - st.narrowW) * Xon[CH.yawChest]
 	for i, name in SPINE do
-		local b = set(st, name, LIMIT.spine, -0.25 * arch + BREATH[i] * breath, bend * T.share[i], lean * 0.25)
+		local turn = if i == 3 then 0.4 * chestLook elseif i == 4 then 0.6 * chestLook else 0
+		local b = set(st, name, LIMIT.spine, -0.25 * arch + BREATH[i] * breath, bend * T.share[i] + turn, lean * 0.25)
 		chestPitch += b[1]
 		foreDown += P.fold.foreSpine[i] * b[1]
 	end
 
 	-- the head: into the turn ahead of the chest; level against the body's roll, the dip and the flight
-	local glanceYaw, glancePitch = 0, 0
-	local earL, earR = 0, 0
-	local still = if st.calm then st.still else 0
-	local tm = input.time or st.clock
-	if still > 0.01 then
-		local start, length, a, b = slotOf(tm, st.seed, P.idle.glance, 60, 0.5, 1.7)
-		if start then
-			local k = held(tm, start, length, 0.09, 0.14) * still
-			glanceYaw = (if a < 0.5 then -1 else 1) * (0.16 + 0.2 * b) * k * (if input.stalk then 0.5 else 1)
-			glancePitch = (a * 2 - 1) * 0.07 * k
-		end
-		start, length, a = slotOf(tm, st.seed, P.idle.ear, 70, 0.09, 0.15)
-		if start then
-			local k = held(tm, start, length, 0.03, 0.05) * still
-			if a < 0.5 then
-				earL = k
-			else
-				earR = k
-			end
-		end
-	end
 	local roll = ((input.roll or 0) * level + lean) * T.keepLevel
-	local nod = -B.headLevel * (st.dip + chestPitch) - P.flight.headLevel * st.flight + glancePitch - 0.3 * pant
-	local look = st.head + glanceYaw
-	set(st, "Neck", LIMIT.neck, 0.4 * nod, 0.4 * look, -0.4 * roll)
-	set(st, "Head", LIMIT.neck, 0.6 * nod, 0.6 * look, -0.6 * roll)
-	if earL > 0 then
-		set(st, "EarL", LIMIT.ear, -0.2 * earL, 0, 0.42 * earL)
+	local nod = -B.headLevel * (st.dip + chestPitch) - P.flight.headLevel * st.flight - 0.3 * pant
+	local look = st.head
+	local neckYaw, headYaw, neckPitch, headPitch, neckRoll, headRoll = 0, 0, 0, 0, 0, 0
+	if on then
+		neckYaw = I.neck * X[CH.yawNeck]
+		headYaw = X[CH.yawHead] - neckYaw - chestLook
+		local reach = X[CH.peer]
+		neckPitch = I.neckPitch * X[CH.pitchNeck] - I.peerNeck * reach
+		headPitch = X[CH.pitchHead]
+			- I.neckPitch * X[CH.pitchNeck]
+			+ I.peerHead * reach
+			+ I.sniff * X[CH.sniff] * math.sin(idle.sniffPhase)
+			+ I.groom * X[CH.groom] * math.sin(idle.groomPhase)
+		neckRoll = I.roll * X[CH.roll]
+		headRoll = (1 - I.roll) * X[CH.roll] + I.scratchHead * X[CH.buzz] * math.sin(idle.scratchPhase)
 	end
-	if earR > 0 then
-		set(st, "EarR", LIMIT.ear, -0.2 * earR, 0, -0.42 * earR)
+	set(st, "Neck", LIMIT.neck, 0.4 * nod + neckPitch, 0.4 * look + neckYaw, -0.4 * roll + neckRoll)
+	set(st, "Head", LIMIT.neck, 0.6 * nod + headPitch, 0.6 * look + headYaw, -0.6 * roll + headRoll)
+	if on then
+		local back = I.earBack * X[CH.earBack]
+		local eL, eR = X[CH.earL], X[CH.earR]
+		set(st, "EarL", LIMIT.ear, I.ear[1] * eL + back, 0, I.ear[2] * eL)
+		set(st, "EarR", LIMIT.ear, I.ear[1] * eR + back, 0, -I.ear[2] * eR)
+		if X[CH.jaw] > 1e-4 then
+			set(st, "Jaw", LIMIT.jaw, -I.jaw * X[CH.jaw], 0, 0)
+		end
 	end
 
-	-- the tail: the springs, the ripple of a tail streaming at speed, and the idle flicks
-	local tipStart, tipSign, flagStart, flagLen = nil :: number?, 1, nil :: number?, 0
-	if still > 0.01 then
-		local start, _, a = slotOf(tm, st.seed, P.idle.tip, 80, 0.3, 0.3)
-		tipStart, tipSign = start, if a < 0.5 then -1 else 1
-		if not input.stalk then
-			flagStart, flagLen = slotOf(tm, st.seed, P.idle.flag, 90, 0.55, 0.8)
-		end
-	end
+	-- on a perch the paws come in onto the line and the tail round over it, with the Idle clip (eased at both ends
+	-- of its straight-line fade)
+	local grounded = 1 - st.air
+	local tuck = st.narrowW * smooth(0, 1, st.stanceW) * grounded
+
+	-- the tail: the springs, the ripple of a tail streaming at speed, and the idle's flicks, curls and leans
+	-- (on a perch it leans against the head's turn), and a slow drift that never quite stops while it stands
+	local curl, sideways, lift = Xon[CH.curl], Xon[CH.side], Xon[CH.lift]
+	sideways -= P.perch.tailCounter * perch * Xon[CH.yawHead]
+	local drift = I.drift * math.clamp(st.settled, 0, 1) * math.sin(st.clock * 2 * math.pi * I.driftHz + 1.3 * st.seed)
 	for i = 1, TAIL do
 		local f = i / TAIL
 		local grow = f * math.sqrt(f)
@@ -779,42 +918,56 @@ function Liveliness.step(st: State, input: Input, dt: number): Pose
 		if i == 1 then
 			rx += 0.5 * pant
 		end
-		if tipStart and i >= 5 then
-			-- a flick of the tip: a kink that runs out through the last segments
-			local u = (tm - tipStart - (i - 5) * 0.03) / 0.16
-			if u > 0 and u < 1 then
-				local k = (0.1 + 0.06 * (i - 5)) * math.sin(math.pi * u) * still
-				ry += tipSign * k
-				rx -= 0.5 * k
-			end
+		if on then
+			rx += -curl * I.curl[i] + lift * I.lift[i]
+			ry += sideways * I.side[i] + Idle.flick(idle, i)
 		end
-		if flagStart and i <= 4 then
-			-- flagging: the whole tail beats forward and back a few times from its root
-			local since = tm - flagStart
-			local k = held(tm, flagStart, flagLen, 0.08, 0.2) * still
-			rx -= k * (0.17 - 0.035 * (i - 1)) * math.sin(since * 2 * math.pi * 5.2 - 0.5 * (i - 1))
-		end
+		ry += P.perch.tail[i] * tuck
+		ry += drift * f
 		local b = set(st, TAILS[i], LIMIT.tail, math.min(rx, LIMIT.tailDown), ry, 0)
 		b[1] = math.min(b[1], LIMIT.tailDown)
 	end
 
 	-- the legs keep the paws on the surface: whatever the offsets above do to the height of the shoulders
-	-- and hips over it, the legs fold (or let down) by as much. Not in the air.
-	local grounded = 1 - st.air
+	-- and hips over it, the legs fold (or let down) by as much. Not in the air. On top: a paw raised (a wash, a
+	-- scratch), the fore paws reaching ahead (a stretch), and on a perch the paws drawn in onto the line.
 	local F = P.fold
-	local fore = math.clamp(-(root[5] + foreDown) * grounded, F.min, F.max)
-	local hind = math.clamp(-(root[5] + F.hindHips * hipsPitch) * grounded, F.min, F.max)
-	fore -= math.clamp(fore, -F.dead, F.dead)
-	hind -= math.clamp(hind, -F.dead, F.dead)
+	-- (the limits and the dead band are rounded off: a paw that reaches one does not stop with a jolt)
+	local fore = knee(-(root[5] + foreDown) * grounded, F.min, F.max, F.knee)
+	local hind = knee(-(root[5] + F.hindHips * hipsPitch) * grounded, F.min, F.max, F.knee)
+	fore = dead(fore, F.dead)
+	hind = dead(hind, F.dead)
+	local reach = Xon[CH.reach]
+	local A = P.perch.adduct
 	for i, leg in LEGS do
-		local s = if i <= 2 then fore else hind
-		if s ~= 0 then
-			local k = if i <= 2 then F.fore else F.hind
-			-- the sole stays flat: the toes take back the pitch the body above them was given
-			local flat = -(dip + (if i <= 2 then chestPitch else hipsPitch)) * grounded
-			for j, name in leg do
-				set(st, name, LIMIT.leg, k[j] * s + (if j == 4 then flat else 0), 0, 0)
+		local front = i <= 2
+		local left = i % 2 == 1
+		local s = if front then fore else hind
+		local raise = 0
+		if on then
+			if front then
+				raise = X[if left then CH.pawL else CH.pawR]
+				raise *= 1 + I.groomPaw * X[CH.groom] * math.sin(idle.groomPhase + 0.6)
+			else
+				local up = X[if left then CH.hindL else CH.hindR]
+				raise = up + I.scratch * X[CH.buzz] * math.clamp(up / 0.07, 0, 1) * math.sin(idle.scratchPhase)
 			end
+			raise = math.clamp(raise, 0, I.raiseMax)
+		end
+		local stretch = if front then reach else 0
+		if s ~= 0 or raise ~= 0 or tuck > 1e-4 or stretch > 1e-4 then
+			local k = if front then F.fore else F.hind
+			-- the sole stays flat: the toes take back the pitch the body above them was given
+			-- (taken in over the first hundredth of a stud of a fold, so it never comes or goes with a step)
+			local flat = -(dip + (if front then chestPitch else hipsPitch)) * grounded * smooth(0, 0.01, math.abs(s))
+			local a = if front then A.fore else A.hind
+			local m = if left then 1 else -1
+			local u = s + raise
+			local r = I.reach
+			set(st, leg[1], LIMIT.leg, k[1] * u + r[1] * stretch + a[1] * tuck, m * a[2] * tuck, m * a[3] * tuck)
+			set(st, leg[2], LIMIT.leg, k[2] * u + a[4] * tuck, 0, 0)
+			set(st, leg[3], LIMIT.leg, k[3] * u + r[2] * stretch, 0, m * a[5] * tuck)
+			set(st, leg[4], LIMIT.leg, k[4] * u + flat + r[3] * stretch + a[6] * tuck, 0, 0)
 		end
 	end
 	return st.pose
@@ -914,10 +1067,16 @@ function Liveliness.manner(st: State, pose: Pose): Pose
 end
 
 -- How much of one of the Spicy Rodent's head jerks (Animation/Creep's snap) shows now: all of it standing,
--- stalking and at a walk, less at a sprint, where the head is already thrown about by the run.
+-- stalking and at a walk, less at a sprint, where the head is already thrown about by the run, and little while
+-- it stands on a narrow perch (owner D55: not jerky on a branch or a phone line).
 function Liveliness.twitch(st: State): number
 	local W = P.twitch
-	return 1 - (1 - W.least) * smooth(W.from, W.to, st.speed)
+	return (1 - (1 - W.least) * smooth(W.from, W.to, st.speed)) * (1 - P.perch.calmSnap * Liveliness.hush(st))
+end
+
+-- How settled on a narrow perch the body is, 0..1 (Animation/Creep calms its shudder and tail whips by it).
+function Liveliness.hush(st: State): number
+	return st.narrowW * math.clamp(st.settled, 0, 1)
 end
 
 -- Add a pose onto another layer's joint offsets ({ [bone] = { rx, ry, rz } }, changed in place and

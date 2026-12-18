@@ -13,9 +13,10 @@
 -- Angles in radians on the rig's own axes (bones rest unrotated: +X right, +Y up, -Z ahead):
 --   head { pitch, yaw, roll }, jaw (0 shut .. opens positive), earL, earR (flick), tail[1..8] yaw,
 --   spine roll (the shudder), chest pitch (the breath).
--- Interface: pose(t, seed, jerk?) -> Pose (`jerk` 0..1 is how much of a head snap shows: all of it when
--- not given); SLOTS; apply is the caller's (AnimationDriver multiplies these onto the clip's joint
--- transforms).
+-- Interface: pose(t, seed, jerk?, hush?) -> Pose (`jerk` 0..1 is how much of a head snap shows: all of it when
+-- not given; `hush` 0..1 how settled on a narrow perch the body is (Animation/Liveliness.hush): the shudder,
+-- the tail's whip and the chatter shrink by HUSH of it, owner D55: "not jerky or weird on a branch or a phone
+-- line"); SLOTS; apply is the caller's (AnimationDriver multiplies these onto the clip's joint transforms).
 
 local Creep = {}
 
@@ -41,6 +42,8 @@ Creep.TILT = 0.26 -- the cocked head, always
 Creep.SNAP = 0.5 -- the largest head jerk
 Creep.JAW = 0.3 -- how far the jaw drops when it chatters
 Creep.TAIL_SEGMENTS = 8
+-- what a full hush takes out of each (a share)
+Creep.HUSH = { shudder = 0.85, whip = 0.6, chatter = 0.5 }
 
 -- A hash of (slot, salt, seed) in [0, 1).
 local function rnd(slot: number, salt: number, seed: number): number
@@ -84,8 +87,9 @@ local function event(
 	return pulse(t, start, length), rnd(slot, salt + 3, seed), rnd(slot, salt + 4, seed), math.max(t - start, 0)
 end
 
-function Creep.pose(t: number, seed: number, jerk: number?): Pose
+function Creep.pose(t: number, seed: number, jerk: number?, hush: number?): Pose
 	local S = Creep.SLOTS
+	local quiet = math.clamp(hush or 0, 0, 1)
 	-- the head: cocked, drifting a little, and now and then snapping to a new angle
 	local function sideOf(slot: number): number
 		return if rnd(slot, 90, seed) < 0.75 then 1 else -1
@@ -109,7 +113,7 @@ function Creep.pose(t: number, seed: number, jerk: number?): Pose
 	local jaw = 0
 	local ck, _, _, since = event(t, seed, S.chatter, 20, 0.35, 0.7)
 	if ck > 0 then
-		jaw = Creep.JAW * ck * (0.5 - 0.5 * math.cos(since * 2 * math.pi * 11))
+		jaw = Creep.JAW * ck * (0.5 - 0.5 * math.cos(since * 2 * math.pi * 11)) * (1 - Creep.HUSH.chatter * quiet)
 	end
 	-- one ear flicks
 	local earL, earR = 0, 0
@@ -125,7 +129,7 @@ function Creep.pose(t: number, seed: number, jerk: number?): Pose
 	local tail = table.create(Creep.TAIL_SEGMENTS, 0)
 	local wk, dir, _, wsince = event(t, seed, S.whip, 40, 0.4, 0.6)
 	if wk > 0 then
-		local sign = if dir < 0.5 then 1 else -1
+		local sign = (if dir < 0.5 then 1 else -1) * (1 - Creep.HUSH.whip * quiet)
 		for i = 1, Creep.TAIL_SEGMENTS do
 			local u = (wsince - (i - 1) * 0.035) / 0.2
 			if u > 0 and u < 1 then
@@ -137,7 +141,7 @@ function Creep.pose(t: number, seed: number, jerk: number?): Pose
 	local spine = 0
 	local sk, _, _, ssince = event(t, seed, S.shudder, 50, 0.3, 0.45)
 	if sk > 0 then
-		spine = 0.07 * sk * math.sin(ssince * 2 * math.pi * 17)
+		spine = 0.07 * sk * math.sin(ssince * 2 * math.pi * 17) * (1 - Creep.HUSH.shudder * quiet)
 	end
 	return {
 		head = { pitch = pitch, yaw = yaw, roll = roll },

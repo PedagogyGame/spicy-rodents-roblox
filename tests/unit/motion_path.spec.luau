@@ -243,7 +243,7 @@ return function(t: any)
 			t.eq(#settled, 1, `{def.name}: one clip at the end`)
 			t.eq(settled[1].weight, 1)
 		end
-		t.eq(table.concat(names, " "), "walk sprint turn stop leap climb wire stalk")
+		t.eq(table.concat(names, " "), "walk sprint turn stop leap climb wire perch stalk")
 	end)
 
 	t.test("sprint runs out; the S turns left then right; a stop ends standing", function()
@@ -391,6 +391,44 @@ return function(t: any)
 		t.eq(f.pitch, 0)
 		t.truthy(f.pos.z < -40 and math.abs(f.pos.x) < 1e-3)
 		t.truthy(f.pos.y > 19 and f.pos.y < 20.7, "on the wire")
+	end)
+
+	t.test("perch: it stops on the wire on the Idle clip's first frame, paws drawn in, and acts", function()
+		for _, variant in { "squirrel", "rodent" } do
+			local take = Path.simulate(variant, "perch")
+			local standing = 0
+			for _, f in take.frames do
+				if f.t >= 2 then
+					t.eq(f.mode, "rail")
+					t.eq(f.clip, "Idle", `{variant} at {f.t} s`)
+					-- held at its first frame: centred over its paws (AnimationDriver.heroIdle)
+					t.eq(f.clipRate, 0, `{variant}: the Idle clip held at {f.t} s`)
+					t.truthy(f.clipTime < AnimationDriver.IDLE_HOLD, `{variant}: at its first frame ({f.clipTime})`)
+					t.truthy(f.pos.y > 19 and f.pos.y < 20.7, "on the wire")
+				end
+				if f.t >= 3 then
+					standing += 1
+					-- the paws drawn in onto the line: the hind legs swung in, the fore legs too
+					local hind, fore = f.layers.BackL_Upper, f.layers.FrontR_Upper
+					t.truthy(hind ~= nil and hind[3] > 0.08, `{variant}: the hind legs in at {f.t} s`)
+					t.truthy(fore ~= nil and fore[3] < -0.38, `{variant}: the fore legs in at {f.t} s`)
+					t.eq(f.layers.Root[2], 0, "the root never turns off the line")
+				end
+			end
+			t.truthy(standing > 1500)
+			-- the strip's frames show each action at its fullest
+			local s = take.strip
+			for k = 0, s.count - 1 do
+				local f = take.frames[s.start + k * s.step + 1]
+				local moved = math.abs(f.layers.Head[2])
+					+ math.abs(f.layers.Neck[2])
+					+ math.abs(f.layers.EarL[3])
+					+ math.abs(f.layers.EarR[3])
+					+ math.abs(f.layers.Tail8[1])
+					+ math.abs(f.layers.Tail8[2])
+				t.truthy(moved > 0.02, `{variant}: frame {f.i} shows something ({moved})`)
+			end
+		end
 	end)
 
 	t.test("stalk creeps on the Stalk clip; the Spicy Rodent's layers are heroLayers at that moment", function()
