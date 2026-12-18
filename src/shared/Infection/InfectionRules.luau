@@ -165,6 +165,8 @@ InfectionRules.STATES = table.freeze({
 -- s: a walk in is set off only when it can be through the doors this long before story.admitBy (its clock ends
 -- there: a walk that overruns collapses with time left for the ambulance's fallback)
 InfectionRules.WALK_SPARE = 20
+-- s: the longest drive in with a doctor at the wheel (D30), whatever the story's marks
+InfectionRules.DOCTOR_RIDE = 200
 -- s: the shortest treatment in a bed, however late the bed was given (D55)
 InfectionRules.TREAT_FLOOR = 20
 
@@ -741,7 +743,9 @@ function InfectionRules.pickUp(case: Case, now: number, params: Params): { Effec
 	if case.state ~= "scene" and case.state ~= "enroute" then
 		return {}
 	end
-	intoTransit(case, now, params)
+	-- (a doctor's own drive in: never cut short by the story's marks, D55, so a doctor who leaves a patient aboard
+	-- is still warned and demoted for it, D30)
+	enter(case, "transit", now, now + math.max(params.transitMaxSecs, InfectionRules.DOCTOR_RIDE))
 	return { { kind = "load" } }
 end
 

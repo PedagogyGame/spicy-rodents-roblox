@@ -167,6 +167,10 @@ PlayMenu.SICK = table.freeze({
 	infected = "INFECTED  ·  Walk into the hospital to be cured",
 	symptoms = "INFECTED, RED EYES  ·  Walk into the hospital to be cured",
 	treating = "BEING TREATED  ·  Stay inside the hospital",
+	-- owner D55: made to sit down by the haze, then carried in (the controls are the server's until the door)
+	fainted = "TOO DIZZY TO STAND  ·  An ambulance is coming for you",
+	inBed = "IN A HOSPITAL BED  ·  The nurse and the doctor are treating you",
+	recovering = "CURED  ·  The nurse will walk you out",
 }) :: { [string]: string }
 -- the same with the way known: the distance and direction take the place of "to be cured"
 local SICK_WAY: { [string]: string } = {

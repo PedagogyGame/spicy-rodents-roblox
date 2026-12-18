@@ -93,7 +93,9 @@ return function(t)
 		t.truthy(total.dispatched >= 5, `{total.dispatched} ambulances`)
 		t.truthy(total.walkIns >= 3, `{total.walkIns} walk-ins`)
 		t.truthy(total.chaseOrders >= 100, `{total.chaseOrders} chase orders`)
-		t.truthy(total.duelWalkSteps >= 10, `{total.duelWalkSteps} steps walked in the duel`)
+		-- (owner D55: the bystander who kneels by a patient is off the street for the scene: fewer people near the rodent
+		-- to square up to it; 9 in the three runs after it)
+		t.truthy(total.duelWalkSteps >= 5, `{total.duelWalkSteps} steps walked in the duel`)
 	end)
 
 	t.test("the yard dogs keep inside their yards' fences, by day and at night", function()

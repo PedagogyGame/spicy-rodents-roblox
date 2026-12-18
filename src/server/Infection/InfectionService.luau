@@ -1534,9 +1534,11 @@ local function stepHelper(self: Service, rec: Record)
 	end
 	local o = actorOf(self, id)
 	if o == nil or not isAI(self, id) or self.busy[id] ~= rec.id then
-		-- a player took them, they were bitten or they left the world: no longer with the patient
+		-- a player took them, they were bitten or they left the world: no longer with the patient (an order given
+		-- them is taken back: it would wait in the brain and carry on when the computer has the body again)
 		if self.busy[id] == rec.id then
 			self.busy[id] = nil
+			order(self, id, {})
 		end
 		setAct(self, id, nil)
 		rec.helper, rec.helperState, rec.helperSpots, rec.helperAct = nil, nil, nil, nil

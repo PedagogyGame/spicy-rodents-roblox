@@ -6,7 +6,8 @@
 -- the roads, the toasts a player is sent. Four plays:
 --   1. a townsperson bitten in the middle of town: the shout, the collapse, the crowd and its lines, the call, the
 --      ambulance driving there, the crew loading the patient, the hospital bed, the cure there and nowhere else;
---   2. symptoms later: nothing to see for 40 s or more, then the red eyes, the walk in, the cure;
+--   2. symptoms later: nothing to see for 15 s or more (owner D55: the whole story is 264 s), then the red eyes, the
+--      walk in, the cure;
 --   3. the victim is a player's: told on screen what happened and what to do, never moved, cured by walking into
 --      the hospital and staying for the treatment;
 --   4. two bites seconds apart, and one at the far edge of town: every patient is collected and cured.
@@ -126,14 +127,21 @@ return function(t)
 				"wheeled in to the bed"
 			)
 			t.truthy(victim.infected, "still infected in the bed")
+			-- (owner D55: treated to the end of the 264 s story, cured in the bed, sitting up, walked out to the door)
 			t.truthy(
-				rig.runUntil(40, function(): boolean
-					return rig.infection:stateOf(id) == nil
+				rig.runUntil(200, function(): boolean
+					return rig.infection:stateOf(id) == "recovering"
 				end),
 				"treated and cured"
 			)
 			t.truthy(not victim.infected, "cured")
 			t.truthy(HospitalLayout.contains(rig.infection.layout, victim.x, victim.z), "cured in the hospital")
+			t.truthy(
+				rig.runUntil(60, function(): boolean
+					return rig.infection:stateOf(id) == nil
+				end),
+				"walked out to the door"
+			)
 			local log = rig.medLog[id]
 			t.eq(log[1], "down")
 			t.truthy(table.find(log, "transit") ~= nil and table.find(log, "treated") ~= nil, "carried off and treated")
@@ -142,7 +150,7 @@ return function(t)
 		end
 	)
 
-	t.test("2. symptoms later: nothing to see for 40 s or more, then red eyes, the walk in and the cure", function()
+	t.test("2. symptoms later: nothing to see for 15 s or more, then red eyes, the walk in and the cure", function()
 		local rig = BiteRig.new({
 			duelRand = zero,
 			seed = 5,
@@ -164,7 +172,7 @@ return function(t)
 				t.eq(rig.attrs[id].Med, nil, "nothing shows while it incubates")
 			end
 		end))
-		t.truthy(rig.time - bitAt >= 40, `the symptoms came {rig.time - bitAt} s after the bite`)
+		t.truthy(rig.time - bitAt >= 15, `the symptoms came {rig.time - bitAt} s after the bite`)
 		t.truthy(
 			rig.runUntil(400, function(): boolean
 				return rig.infection:stateOf(id) == nil
@@ -210,8 +218,9 @@ return function(t)
 			-- walks in and stays for the treatment
 			local layout = rig.infection.layout
 			rig.put(id, layout.reception[1], layout.reception[2])
+			-- (owner D55: cured at the end of the story, 264 s after the bite)
 			t.truthy(
-				rig.runUntil(40, function(): boolean
+				rig.runUntil(140, function(): boolean
 					return rig.infection:stateOf(id) == nil
 				end),
 				"cured after the treatment"

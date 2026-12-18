@@ -220,6 +220,12 @@ return function(t)
 				t.truthy(string.find(string.lower(line), word2, 1, true) == nil, `{status}: "{word2}" in the line`)
 			end
 		end
+		-- owner D55: made to sit by the haze and carried in, the line says what is happening
+		for status, word in { fainted = "DIZZY", inBed = "BED", recovering = "CURED" } do
+			local line = PlayMenu.sickLine({ PlayRole = "townsperson", Infected = status }) :: string
+			t.truthy(line ~= nil and string.find(line, word, 1, true) ~= nil, `{status}: {line}`)
+			t.truthy(#line <= 70, `{status}: {#line} characters fit the line`)
+		end
 	end)
 
 	t.test(

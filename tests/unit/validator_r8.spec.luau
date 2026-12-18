@@ -303,7 +303,9 @@ return function(t)
 		local AUDITED: { [string]: number } = {
 			["AI/Puppets.luau"] = 3,
 			["Actors/ActorService.luau"] = 12,
-			["Actors/ActorsRuntime.luau"] = 3,
+			-- (owner D55's ward: a held PERSON forced to sit by the bite's haze, its root anchored and the server's and its
+			-- pivot handed to the brain: a kind the validator does not watch)
+			["Actors/ActorsRuntime.luau"] = 5,
 			["Actors/BodyFactory.luau"] = 1,
 			-- (9th, 2026-11-22, owner D29: tidy reads a shared vehicle's root, never a body)
 			-- (10th to 12th, 2026-11-22, owner D30: the golf cart's passenger: the cart's root twice (its side to get off on,

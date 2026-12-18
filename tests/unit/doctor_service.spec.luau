@@ -295,9 +295,9 @@ return function(t)
 			)
 			t.truthy(h.toldTo(1, "Patient brought in"))
 			t.eq(h.shown[1], nil, "no call on screen")
-			-- the hospital's own flow: a bed, the treatment, the cure
+			-- the hospital's own flow: a bed, the treatment, the cure (D55: the story ends about 264 s after the bite)
 			t.truthy(
-				rig.runUntil(120, function()
+				rig.runUntil(300, function()
 					return rig.infection:stateOf(victim) == nil
 				end, function()
 					h.doctors:step()
@@ -449,7 +449,7 @@ return function(t)
 			t.truthy(string.find(h.demoted[1] or "", "abandoned your patient", 1, true) ~= nil)
 			t.eq(h.roles:roleOf(doc), "human")
 			t.truthy(
-				rig.runUntil(120, function()
+				rig.runUntil(300, function()
 					return rig.infection:stateOf(victim) == nil
 				end, function()
 					h.doctors:step()
