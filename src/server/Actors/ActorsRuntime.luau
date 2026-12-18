@@ -14,7 +14,7 @@
 -- its own harness.
 -- Interface: start(opts) -> Runtime { world, actors, possession, roles, devices, pickBody(player, rung),
 --   become(player, species, variant?) -> (ok, reason), placeOf(actor) -> (x, y, z) (the body's pivot as the server holds
---   it: invariant D), stop() }; speciesForRung(rung); AI_ONLY;
+--   it: invariant D), ward(actor, on) -> boolean (D55, below), stop() }; speciesForRung(rung); AI_ONLY;
 --   pickFree(actors, free, species, variant?, near?) -> town actor? (pure); heldPoseOf, placeOf, feedHeld (pure: the
 --   held place every server system reads for a player-held squirrel, invariant D)
 -- The townsfolk's homes (owner D49): their front doors read off Workspace.Town.Lots (AI/HomeDoors), their day on the
@@ -62,6 +62,7 @@ export type Runtime = {
 	byTownId: { [number]: any },
 	pickBody: (player: any, rung: string?) -> any?,
 	placeOf: (actor: any) -> (number, number, number),
+	ward: (actor: any, on: boolean) -> boolean, -- D55: a held body forced to sit is the server's until given back
 	become: (player: any, species: string, variant: string?) -> (boolean, string?),
 	step: (dt: number) -> (),
 	stop: () -> (),
@@ -504,6 +505,47 @@ function ActorsRuntime.start(opts: Opts): Runtime
 		end
 		residents:SetAttribute(lot, value)
 	end
+	-- D55: a bitten body a player holds, forced to sit by the haze (Infection/InfectionService's opts.ward): the server
+	-- takes it from the player's controls and moves it as the computer's (its brain back on, its root anchored and the
+	-- server's, BulkMoveTo below) until ward(actor, false) gives it back. The player still holds it all the while
+	-- (Possession's ledger, player.Character): the camera follows it, their inputs move nothing. A player who lets go
+	-- meanwhile leaves the body with the computer as any other (Possession's release); giving back then does nothing.
+	local warded: { [any]: boolean } = {}
+	local function ward(actor: any, on: boolean): boolean
+		local body = actor.body :: Model
+		local root = body.PrimaryPart
+		if on then
+			if warded[actor] or actor.mode ~= "player" or root == nil then
+				return false
+			end
+			local cf = body:GetPivot()
+			actors.ops.setMode(body, "ai", nil) -- (anchored, the Humanoid still and upright)
+			pcall(function()
+				root:SetNetworkOwner(nil)
+			end)
+			warded[actor] = true
+			actor.brain.resume(cf.X, cf.Y, cf.Z)
+			body:SetAttribute("Ward", true)
+			return true
+		end
+		if not warded[actor] then
+			return false
+		end
+		warded[actor] = nil
+		pcall(function()
+			body:SetAttribute("Ward", nil)
+		end)
+		local driver = actor.driver
+		if actor.mode == "player" and driver ~= nil and root ~= nil then
+			actor.brain.suspend()
+			actors.ops.setMode(body, "player", { vx = 0, vy = 0, vz = 0 })
+			pcall(function()
+				root:SetNetworkOwner(driver)
+			end)
+		end
+		return true
+	end
+
 	local function step(dt: number)
 		TownAI.stepFrame(world, math.min(dt, 0.1))
 		table.clear(parts)
@@ -522,7 +564,7 @@ function ActorsRuntime.start(opts: Opts): Runtime
 				continue -- (at home under the house: nothing to move or tell)
 			end
 			parked[a.id] = nil
-			if actor.mode == "ai" then
+			if actor.mode == "ai" or warded[actor] then
 				if a.home then
 					parked[a.id] = true
 					local body = actor.body :: Model
@@ -674,6 +716,7 @@ function ActorsRuntime.start(opts: Opts): Runtime
 		pickBody = pickBody,
 		placeOf = placeOf,
 		become = become,
+		ward = ward,
 		step = step,
 		stop = function()
 			for _, c in conns do

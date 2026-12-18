@@ -21,6 +21,7 @@ local TownAI = require("@server/AI/TownAI")
 local TrafficService = require("@server/Traffic/TrafficService")
 local HospitalService = require("@server/Hospital/HospitalService")
 local InfectionService = require("@server/Infection/InfectionService")
+local SceneActs = require("@shared/Infection/SceneActs")
 
 local DT = 0.2
 
@@ -48,8 +49,16 @@ return function(t)
 	local layout = HospitalLayout.fromData(data) :: HospitalLayout.Layout
 	local alleyPlace = AlleyStaff.placeOf(data) :: any
 
-	-- `first` are the first dice (the bite's path and timer); after them a seeded generator
-	local function harness(seed: number, first: { number }?, tune: ((params: any) -> ())?): Harness
+	-- `first` are the first dice (the bite's path and timer); after them a seeded generator. Without opts.story the
+	-- rules run on the hospital's own clock, as before the D55 story budget (the scene, the crowd, the ambulance and the
+	-- hospital's mechanics these tests hold are the same code either way; tests/unit/infection_story.spec holds the
+	-- budget, and the D55 tests below run the town with it). opts.ward: the game's hook for the forced sit.
+	local function harness(
+		seed: number,
+		first: { number }?,
+		tune: ((params: any) -> ())?,
+		opts: { story: boolean?, ward: ((id: number, on: boolean) -> boolean)? }?
+	): Harness
 		local world = TownAI.build({ data = data, seed = 1, squirrels = 3, deer = 0, fox = 0, rail = rail })
 		rail = world.rail
 		local traffic =
@@ -57,6 +66,14 @@ return function(t)
 		local rng = Rng.new(seed)
 		local scripted = table.clone(first or {})
 		local params = InfectionRules.defaults()
+		if not (opts and opts.story) then
+			params.story = nil
+			params.deliriumSecs = nil
+			params.incubateSecs = { 40, 120 }
+			params.symptomSecs = { 8, 20 }
+			params.dispatchDelaySecs = { 4, 10 }
+			params.transitMaxSecs = 200
+		end
 		if tune then
 			tune(params)
 		end
@@ -118,6 +135,7 @@ return function(t)
 			serverTime = function(): number
 				return 5000 + h.time
 			end,
+			ward = opts and opts.ward,
 		})
 		local people = {}
 		local function trafficWorld()
@@ -208,6 +226,10 @@ return function(t)
 				t.truthy(not a.infected, `{what}: {a.post} {a.id} still infected`)
 				t.truthy(h.possessable[a.id] ~= false, `{what}: {a.post} {a.id} is not possessable`)
 				t.eq((h.attrs[a.id] or {}).Med, nil, `{what}: {a.post} {a.id} still shows Med`)
+				-- (D55: no act, no bedside props, no haze, no controls held)
+				for _, name in { "Act", "ActStyle", "Drip", "Compress", "HazeFrom", "HazePhase", "Ward" } do
+					t.eq((h.attrs[a.id] or {})[name], nil, `{what}: {a.post} {a.id} still has {name}`)
+				end
 			end
 		end
 		for _, v in responders(h) do
@@ -2582,6 +2604,393 @@ return function(t)
 			end))
 			h2.step(30)
 			clean(h2, "after the patient in the road")
+		end
+	)
+
+	-- D55 (owner 2026-12-18) ------------------------------------------------------------------------------------------
+
+	-- a townsperson with another out on the street near them (the bystander who will come over)
+	local function victimWithNeighbour(h: Harness): (any, any)
+		local best, bestN, bestD = nil, nil, math.huge
+		for _, a in townspeople(h) do
+			if not a.home and (a.lift or 0) == 0 then
+				for _, o in townspeople(h) do
+					local b = h.world.brains[o.id] :: any
+					if o ~= a and not o.home and (o.lift or 0) == 0 and b and b.kind == "Pedestrian" then
+						local d = math.sqrt((o.x - a.x) ^ 2 + (o.z - a.z) ^ 2)
+						if d > 6 and d < bestD and not MedicalRoute.onRoad(h.svc.roads, a.x, a.z, 4) then
+							best, bestN, bestD = a, o, d
+						end
+					end
+				end
+			end
+		end
+		return best, bestN
+	end
+
+	t.test(
+		"D55: the story on the town: the nearest bystander comes over and stays, the acts vary, the hospital's scenes, released at the door in about 264 s",
+		function()
+			local h = harness(11, { 0, 0 }, function(params: any)
+				params.walkInChance = 0
+			end, { story = true })
+			h.step(20)
+			local victim, neighbour = victimWithNeighbour(h)
+			t.truthy(victim ~= nil and neighbour ~= nil, "two townspeople near each other")
+			local id = victim.id
+			-- who may come: the nearest eligible townsperson within the radius
+			local radius = h.svc.tun.helperRadius
+			t.truthy(h.svc:bite(id, h.rodent))
+			local bittenAt = h.time
+			t.truthy(h.runUntil(10, function(): boolean
+				return h.svc:stateOf(id) == "down"
+			end))
+			local rec = h.svc.records[id]
+			local helper = rec.helper
+			t.truthy(helper ~= nil, "a bystander comes over")
+			local hp = h.world.actorsById[helper]
+			t.eq(hp.post, "townsperson")
+			t.truthy(math.sqrt((hp.x - victim.x) ^ 2 + (hp.z - victim.z) ^ 2) <= radius + 1, "from within the radius")
+			-- one per patient, and never one of the crowd
+			for _, b in h.svc.scenes[id].bystanders do
+				t.truthy(b.id ~= helper, "the helper is not in the crowd")
+			end
+			t.eq(h.svc.busy[helper], id)
+			local helperActs: { [string]: boolean } = {}
+			local helperLines: { [string]: boolean } = {}
+			local victimActs: { [string]: boolean } = {}
+			local crewActs: { [string]: boolean } = {}
+			local released = false
+			local function watch()
+				local ha = (h.attrs[helper] or {}).Act
+				if ha then
+					helperActs[ha] = true
+				end
+				local say = (h.attrs[helper] or {}).Say
+				if say then
+					for _, g in { "helperCheck", "helperCall", "helperComfort", "helperWave", "helperStep" } do
+						if table.find(Lines.GROUPS[g], say) then
+							helperLines[g] = true
+						end
+					end
+				end
+				local va = (h.attrs[id] or {}).Act
+				if va then
+					victimActs[va] = true
+				end
+				local c = rec.crew
+				local ca = c and (h.attrs[c] or {}).Act
+				if ca then
+					crewActs[ca] = true
+				end
+				if not released and h.svc.busy[helper] == nil and rec.helper == nil then
+					released = true
+					t.truthy(
+						table.find({ "retrieve", "transit", "loading" }, h.svc:stateOf(id) or "") ~= nil,
+						`the helper went at {h.svc:stateOf(id)}`
+					)
+				end
+			end
+			t.truthy(
+				h.runUntil(200, function(): boolean
+					return h.svc:stateOf(id) == "transit"
+				end, watch),
+				`never loaded ({h.svc:stateOf(id)})`
+			)
+			h.step(2, watch)
+			t.truthy(released, "the helper is let go once the patient is wheeled away")
+			t.eq(h.world.brains[helper].directive.mode, nil, "back to their day")
+			t.eq((h.attrs[helper] or {}).Act, nil)
+			t.truthy(helperActs.crouchCheck and helperActs.phoneCall, "knelt and checked, phoned for help")
+			t.truthy(helperLines.helperCheck and helperLines.helperCall, "asked how they are, called for help")
+			print(`      the helper's acts: {table.concat(
+				(function()
+					local o = {}
+					for k in helperActs do
+						table.insert(o, k)
+					end
+					table.sort(o)
+					return o
+				end)(),
+				", "
+			)}`)
+			local nv = 0
+			for a in victimActs do
+				nv += 1
+				t.truthy(table.find(SceneActs.VICTIM, a) ~= nil, `the victim's act {a}`)
+			end
+			t.truthy(nv >= 2, `the victim does {nv} things on the ground`)
+			if rec.crewSecs > 0 then
+				t.truthy(crewActs.pulse, "the paramedic takes the pulse")
+			end
+			-- the hospital: the bay, triage, the bed, the nurse's jobs, the doctor's visit
+			local nurseActs: { [string]: boolean } = {}
+			local doctorActs: { [string]: boolean } = {}
+			local sawDrip, sawDoctor, sawRadio, sawRecover, doctorLine = false, false, false, false, false
+			local function inside()
+				local n = rec.nurse
+				local na = n and (h.attrs[n] or {}).Act
+				if na then
+					nurseActs[na] = true
+				end
+				local d = rec.doctor
+				if d then
+					sawDoctor = true
+					local da = (h.attrs[d] or {}).Act
+					if da then
+						doctorActs[da] = true
+					end
+					if table.find(Lines.GROUPS.doctor, (h.attrs[d] or {}).Say) then
+						doctorLine = true
+					end
+				end
+				if (h.attrs[id] or {}).Drip then
+					sawDrip = true
+				end
+				local c = rec.crew
+				if c and (h.attrs[c] or {}).Act == "radio" then
+					sawRadio = true
+				end
+				if (h.attrs[id] or {}).Med == "recovering" then
+					sawRecover = true
+					t.truthy(not victim.infected, "cured in the bed")
+					t.truthy(HospitalLayout.contains(layout, victim.x, victim.z), "in the hospital")
+				end
+				if
+					h.svc:stateOf(id) ~= nil
+					and h.svc:stateOf(id) ~= "recovering"
+					and h.svc:stateOf(id) ~= "discharging"
+				then
+					t.truthy(victim.infected, "infected until the cure")
+				end
+			end
+			local doneAt: number? = nil
+			t.truthy(
+				h.runUntil(260, function(): boolean
+					if h.svc:stateOf(id) == nil then
+						doneAt = doneAt or h.time
+						return true
+					end
+					return false
+				end, inside),
+				`never released ({h.svc:stateOf(id)})`
+			)
+			local secs = (doneAt :: number) - bittenAt
+			print(`      bite to the release at the door: {string.format("%.1f", secs)} s`)
+			t.truthy(secs >= 250 and secs <= 281, `the story took {secs} s`)
+			t.truthy(sawRecover, "sat up in the bed once cured")
+			t.truthy(sawDrip, "the drip stand by the bed")
+			local nn = 0
+			for a in nurseActs do
+				nn += 1
+				t.truthy(table.find(SceneActs.NURSE, a) ~= nil or a == "chart", a)
+			end
+			t.truthy(nn >= 3, `the nurse does {nn} jobs`)
+			t.truthy(sawDoctor and doctorLine, "the doctor's visit, and a word")
+			local nd = 0
+			for _ in doctorActs do
+				nd += 1
+			end
+			t.truthy(nd >= 2, `the doctor does {nd} things`)
+			if rec.bay ~= nil or sawRadio then
+				t.truthy(sawRadio, "the crew on the radio at the bay or triage")
+			end
+			-- released at the front door, then home
+			local out = layout.outside
+			t.truthy(
+				math.sqrt((victim.x - out[1]) ^ 2 + (victim.z - out[2]) ^ 2) < 16,
+				`released at the door ({math.floor(victim.x)}, {math.floor(victim.z)})`
+			)
+			t.eq((h.attrs[id] or {}).Drip, nil)
+			t.truthy(
+				h.runUntil(700, function(): boolean
+					return h.svc.leaving[id] == nil
+				end),
+				"never got home"
+			)
+			h.step(30)
+			clean(h, "after the D55 story")
+			t.truthy(h.svc:stats().helpers >= 1 and h.svc:stats().visits >= 1)
+		end
+	)
+
+	t.test(
+		"D55: a held body: the haze builds, the sit is forced and the controls taken, carried in, the controls back at the door",
+		function()
+			local wards: { { id: number, on: boolean } } = {}
+			local h: any = nil
+			h = harness(21, { 0.99, 0 }, function(params: any)
+				params.incubateSecs = { 20, 20 }
+				params.deliriumSecs = { 25, 25 }
+			end, {
+				story = true,
+				ward = function(id: number, on: boolean): boolean
+					table.insert(wards, { id = id, on = on })
+					return true
+				end,
+			})
+			h.step(20)
+			local victim = victimWithNeighbour(h)
+			local id = victim.id
+			h.players[id] = true -- a player holds the body from the bite
+			h.drivers[id] = "player1"
+			t.truthy(h.svc:bite(id, h.rodent))
+			local bittenAt = h.time
+			t.eq(h.svc:stateOf(id), "incubating")
+			t.eq((h.attrs[id] or {}).HazePhase, "clear")
+			t.truthy(h.runUntil(25, function(): boolean
+				return h.svc:stateOf(id) == "symptomatic"
+			end))
+			h.step(0.4)
+			t.eq(h.attrs[id].HazePhase, "building", "the haze grows")
+			t.eq(h.attrs[id].HazeFrom, 0)
+			t.eq(h.attrs[id].HazeTo, 1)
+			t.truthy(h.attrs[id].HazeT1 > h.attrs[id].HazeT0)
+			t.eq(h.attrs[id].Ward, nil, "the controls are the player's")
+			t.eq(#wards, 0)
+			t.truthy(
+				h.runUntil(30, function(): boolean
+					return h.svc:stateOf(id) == "down"
+				end),
+				"the sit is forced at the peak"
+			)
+			t.eq(#wards, 1)
+			t.deepEq(wards[1], { id = id, on = true })
+			t.eq(h.attrs[id].Ward, true, "the controls are taken")
+			t.eq(h.attrs[id].HazePhase, "peak")
+			t.eq(h.attrs[id].Med, "down")
+			t.eq(h.svc:statusOf(id), "fainted")
+			t.eq(h.world.brains[id].directive.mode, "down", "the server has the body")
+			local keys = {}
+			for _, toast in h.toasts do
+				if toast.id == id then
+					table.insert(keys, toast.key)
+				end
+			end
+			t.truthy(table.find(keys, "faint") ~= nil, "told what is happening")
+			-- carried in like anyone: the haze eases in the bed, the controls come back at the door
+			local sawEasing, sawInBed = false, false
+			t.truthy(
+				h.runUntil(300, function(): boolean
+					return h.svc:stateOf(id) == nil
+				end, function()
+					if (h.attrs[id] or {}).HazePhase == "easing" then
+						sawEasing = true
+					end
+					if h.svc:statusOf(id) == "inBed" then
+						sawInBed = true
+					end
+					if h.svc:stateOf(id) ~= nil then
+						t.eq(#wards, 1, "the controls stay taken until the release")
+					end
+				end),
+				`never released ({h.svc:stateOf(id)})`
+			)
+			local secs = h.time - bittenAt
+			t.truthy(secs >= 250 and secs <= 281, `the held story took {secs} s`)
+			t.truthy(sawEasing and sawInBed, "eased in the bed")
+			t.eq(#wards, 2)
+			t.deepEq(wards[2], { id = id, on = false }, "the controls are given back at the release")
+			for _, name in { "Ward", "HazeFrom", "HazePhase", "Act", "Med" } do
+				t.eq((h.attrs[id] or {})[name], nil, `{name} is off`)
+			end
+			t.truthy(not victim.infected)
+			keys = {}
+			for _, toast in h.toasts do
+				if toast.id == id then
+					table.insert(keys, toast.key)
+				end
+			end
+			for _, k in { "faint", "inBed", "recovered", "release" } do
+				t.truthy(table.find(keys, k) ~= nil, `told "{k}"`)
+			end
+			t.eq(h.svc.leaving[id], nil, "a player's body is not walked home")
+			h.players[id] = nil
+			h.step(30)
+			clean(h, "after the held story")
+		end
+	)
+
+	t.test(
+		"D55: a held body whose controls cannot be taken stays on its feet (no forced sit), still infected",
+		function()
+			local h = harness(23, { 0.99, 0 }, function(params: any)
+				params.incubateSecs = { 20, 20 }
+				params.deliriumSecs = { 10, 10 }
+			end, {
+				story = true,
+				ward = function(): boolean
+					return false
+				end,
+			})
+			h.step(20)
+			local victim = victimWithNeighbour(h)
+			local id = victim.id
+			h.players[id] = true
+			t.truthy(h.svc:bite(id, h.rodent))
+			h.step(60)
+			t.eq(h.svc:stateOf(id), "symptomatic", "on their feet")
+			t.truthy(victim.infected)
+			t.eq(h.world.brains[id].directive.mode, nil, "never ordered about")
+			t.eq((h.attrs[id] or {}).Ward, nil)
+			t.eq(h.svc.scenes[id], nil, "no scene, no ambulance")
+			-- they can still walk in and be cured there
+			victim.x, victim.z = layout.reception[1], layout.reception[2]
+			h.step(1)
+			t.eq(h.svc:stateOf(id), "treated")
+			t.eq(h.attrs[id].HazePhase, "treating", "the haze fades in the hospital")
+		end
+	)
+
+	t.test(
+		"D55 soak: six bites across town at once on the story's clock: every one released within 250-280 s",
+		function()
+			local h = harness(31, nil, function(params: any)
+				params.immediateChance = 0.6
+			end, { story = true })
+			h.step(20)
+			local people = townspeople(h)
+			local bitten: { [number]: number } = {}
+			local n = 0
+			for i = 1, #people, math.max(1, math.floor(#people / 6)) do
+				local a = people[i]
+				if n < 6 and not a.home and (a.lift or 0) == 0 and h.svc:bite(a.id, h.rodent) then
+					bitten[a.id] = h.time
+					n += 1
+				end
+			end
+			t.truthy(n >= 4, `{n} bitten`)
+			local ended: { [number]: number } = {}
+			h.runUntil(400, function(): boolean
+				for id in bitten do
+					if ended[id] == nil and h.svc:stateOf(id) == nil then
+						ended[id] = h.time
+					end
+				end
+				return next(h.svc:cases()) == nil
+			end)
+			local lines = {}
+			for id, at in bitten do
+				local secs = (ended[id] or math.huge) - at
+				table.insert(lines, string.format("%.0f", secs))
+				t.truthy(secs >= 250 and secs <= 285, `{id}: {secs} s`)
+			end
+			print(
+				`      six at once: {table.concat(lines, ", ")} s; {h.svc:stats().helpers} helpers, {h.svc:stats().visits} doctor's visits`
+			)
+			t.truthy(h.runUntil(900, function(): boolean
+				return next(h.svc.leaving) == nil
+			end))
+			h.step(60)
+			h.runUntil(240, function(): boolean
+				for _, v in responders(h) do
+					if v.phase ~= "idle" then
+						return false
+					end
+				end
+				return true
+			end)
+			clean(h, "after six at once")
 		end
 	)
 end
