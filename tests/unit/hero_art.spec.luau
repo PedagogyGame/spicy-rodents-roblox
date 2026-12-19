@@ -109,6 +109,20 @@ return function(t: any)
 			local weld = root:FindFirstChild("SkinRootWeld")
 			t.truthy(weld ~= nil and weld.Part0 == root and weld.Part1 == feet, "the skin hangs from the root")
 			t.near(weld.C0.Position.Y, -0.9, 1e-4)
+			-- (owner D56, B3) the clips' pose tree is RootPart -> Root -> Hips: the bones hang from the part named
+			-- RootPart, still at the feet, so the Animator applies the Root key
+			local rootBone = root:FindFirstChild("Root")
+			t.truthy(rootBone ~= nil and rootBone.ClassName == "Bone", "Root hangs from the RootPart the clips name")
+			for _, d in feet:GetChildren() do
+				t.truthy(d.ClassName ~= "Bone", `{d.Name} left on SkinRoot`)
+			end
+			for _, d in root:GetChildren() do
+				if d.ClassName == "Bone" then
+					-- (the fake upload's bones rest at the feet: they stay there)
+					local world = root.CFrame * d.CFrame
+					t.near(world.Position.Y, feet.CFrame.Position.Y, 1e-4, `{d.Name} stays at the feet`)
+				end
+			end
 			local report = RigSpec.validate(out, name)
 			t.truthy(report.ok, serde.encode("json", report))
 			for regionName, region in entry.regions do

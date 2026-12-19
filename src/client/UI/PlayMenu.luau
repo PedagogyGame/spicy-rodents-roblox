@@ -857,6 +857,10 @@ function PlayMenu.start(onPick: (choice: string) -> (), extras: { onOptions: (()
 
 	local self: Menu
 	local function setOpen(open: boolean)
+		if open and not isOpen then
+			-- a key held as the menu opens may be let go inside it, unseen: nothing stays held (owner D56, C4)
+			InputMap.releaseAll()
+		end
 		isOpen = open
 		menu.Visible = open
 		help.Visible = not open and not underCard
