@@ -464,6 +464,31 @@ Path.TAKES = {
 		strip = { at = 3.6, count = 12, step = 132, large = { 2.5, 16.8, 19 } },
 	},
 	{
+		-- (D56 probe, screenshot forensics: the pause on an open lawn; every ground idle action, in turn, each begun
+		-- 1.2 s before a strip frame, so that frame is well into it)
+		name = "lawn",
+		title = "walk a step on open ground, stop and stand: each idle action open ground allows, in turn",
+		seconds = 30,
+		keys = function(t: number, _i: number): Keys
+			return keys({ fw = if t < 0.8 then 1 else 0 })
+		end,
+		acts = {
+			{ at = 4.4 - 1.2, action = "look", length = 2.4 },
+			{ at = 6.6 - 0.5, action = "ear", length = 1 },
+			{ at = 8.8 - 0.45, action = "flick", length = 0.9 },
+			{ at = 11.0 - 1.4, action = "curl", length = 3 },
+			{ at = 13.2 - 0.8, action = "sniff", length = 1.6 },
+			{ at = 15.4 - 1.1, action = "shift", length = 2.4 },
+			{ at = 17.6 - 1.2, action = "groom", length = 2.4 },
+			{ at = 19.8 - 1.1, action = "peer", length = 2.4 },
+			{ at = 22.0 - 1.1, action = "stretch", length = 2.2 },
+			{ at = 24.2 - 0.8, action = "scratch", length = 1.6 },
+			{ at = 26.4 - 1.0, action = "freeze", length = 2.4 },
+		},
+		windows = { stopping = { 0.8, 2 }, idle = { 2.5, 30 } },
+		strip = { at = 2.2, count = 12, step = 132, large = { 2.2, 17.6, 22 } },
+	},
+	{
 		name = "stalk",
 		title = "stalk straight for 3 s (Ctrl + W)",
 		seconds = 3,
