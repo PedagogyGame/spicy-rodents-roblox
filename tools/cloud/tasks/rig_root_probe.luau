@@ -6,6 +6,7 @@
 -- Run three ways and reads Root's Transform after one StepAnimations at a few times:
 --   asBuilt   the body as the game builds it (bones under "SkinRoot");
 --   renamed   the bones' part named back to "RootPart" (the game's root renamed "GameRoot" for the test);
+--   moved     a candidate fix: the bone tree moved under the game's RootPart (Root.CFrame = 0, -HipHeight, 0);
 --   fresh     the asset as InsertService delivers it (no HeroArt.prepare at all).
 --   node tools/cloud/cloud.mjs run_engine_tests tools/cloud/tasks/rig_root_probe.luau --version <v> --place ci
 
@@ -84,6 +85,17 @@ gameRoot.Name = "GameRoot"
 local skin = renamed:FindFirstChild("SkinRoot") :: BasePart
 skin.Name = "RootPart"
 result.renamed = measure(renamed)
+
+-- a candidate fix that keeps the game's RootPart: the bone tree moved under it (same world placement)
+local moved = BodyFactory.build("squirrel", "spicy", 953)
+do
+	local rp = moved.PrimaryPart :: BasePart
+	local bone = moved:FindFirstChild("Root", true) :: Bone
+	local hipM = moved:GetAttribute("HipHeight") :: number
+	bone.Parent = rp
+	bone.CFrame = CFrame.new(0, -hipM, 0)
+end
+result.moved = measure(moved)
 
 local okFresh, fresh = pcall(function()
 	local asset = game:GetService("InsertService"):LoadAsset(HeroAssets.SPECIES.rodent.assetId)
