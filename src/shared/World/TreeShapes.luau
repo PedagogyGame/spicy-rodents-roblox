@@ -342,7 +342,9 @@ end
 -- <j> trunk" / "... bough <k>".
 TreeShapes.WOODS = table.freeze({ stride = 16, footLift = 0.25, lift = 0.5 * 2.5 })
 
-export type TrunkSpec = { height: number, radius: number, lean: number?, leanBearing: number? }
+-- bark (optional, D56): the drawn trunk's radius at evenly spaced t where it is not the climb's taper (a climb whose bake
+-- draws its own trunk), as Routes/Motion.barkRadius reads a trunk's `bark`
+export type TrunkSpec = { height: number, radius: number, lean: number?, leanBearing: number?, bark: { number }? }
 export type ClimbSpec = { trunk: TrunkSpec, boughs: { BoughSpec }? }
 export type WoodsTree = { kind: string, x: number, y: number, z: number, yaw: number, scale: number }
 export type Climb = { label: string, what: string?, x: number, y: number, z: number, climb: ClimbSpec }
@@ -370,6 +372,9 @@ function TreeShapes.grow(spec: ClimbSpec): Template
 	end
 	local trunk = record(0, "trunk", "trunk", pts)
 	trunk.surfaceRadius = tr.radius
+	if tr.bark then
+		trunk.bark = table.clone(tr.bark)
+	end
 	trunk.k = 0
 	trunk.id = nil
 	local samples = curveOf(pts):getSpacedPoints(trunk.sampleCount - 1)
@@ -451,6 +456,12 @@ local function place(
 		if r.kind ~= "trunk" then
 			rec.trunkClearance = r4(r.trunkClearance * scale)
 			rec.visualOffset = r4(r.visualOffset * scale)
+		elseif r.bark then
+			local bark = {}
+			for i, v in r.bark do
+				bark[i] = r4(v * scale)
+			end
+			rec.bark = bark
 		end
 		table.insert(routes, rec)
 	end

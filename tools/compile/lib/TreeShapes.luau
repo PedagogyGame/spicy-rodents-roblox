@@ -43,6 +43,10 @@ end
 -- (Shared/Rides/SkyLiftCountry OAKS, ORCHARD; tools/bake/skylift/Countryside draws a trunk to at least 0.6 x the
 -- shortest seeded height and a ball crown over it): a trunk to the crown. `reach`: the crown's half width (the woods
 -- keep clear of it: WorldGen/WoodsPlan). Ground: World/Height with the extensions, as their bakes stand them.
+-- the drawn trunks' radii of the sky lift's trees (tools/bake/skylift/Countryside tree(): diameter max(0.6, crown x 0.12),
+-- the crown seeded in 12-16 for an oak and 7-8.5 for an apple: the middle of each), what a climber's paws sit on (D56)
+local CLIMB_BARK = { oak = 0.84, apple = 0.465 }
+
 local function climbs(): { any }
 	local LookoutHill = require("../../../src/shared/Rides/LookoutHill")
 	local SkyLiftCountry = require("../../../src/shared/Rides/SkyLiftCountry")
@@ -60,7 +64,8 @@ local function climbs(): { any }
 				y = r3(Height.at(d.x, d.z)),
 				z = r3(d.z),
 				reach = r3(w / 2),
-				climb = { trunk = { height = r3(0.75 * h), radius = 1.0 } },
+				-- (D56: the paws on the bark the bake draws, a trunk of diameter max(0.6, 0.12 w), not 1.0 tapered)
+				climb = { trunk = { height = r3(0.75 * h), radius = 1.0, bark = { r3(math.max(0.3, 0.06 * w)) } } },
 			})
 		end
 	end
@@ -73,7 +78,8 @@ local function climbs(): { any }
 			y = r3(Height.at(x, z)),
 			z = r3(z),
 			reach = 8,
-			climb = { trunk = { height = 10.5, radius = 1.2 } },
+			-- (D56: the bake draws a trunk of diameter max(0.6, 0.12 crown), crown 12-16 seeded: 0.84 of radius at the middle)
+			climb = { trunk = { height = 10.5, radius = 1.2, bark = { CLIMB_BARK.oak } } },
 		})
 	end
 	for _, p in SkyLiftCountry.ORCHARD do
@@ -85,7 +91,8 @@ local function climbs(): { any }
 			y = r3(Height.at(x, z)),
 			z = r3(z),
 			reach = 4.3,
-			climb = { trunk = { height = 5.0, radius = 1.0 } },
+			-- (D56: crown 7-8.5 seeded: a trunk of 0.47 radius at the middle)
+			climb = { trunk = { height = 5.0, radius = 1.0, bark = { CLIMB_BARK.apple } } },
 		})
 	end
 	return out

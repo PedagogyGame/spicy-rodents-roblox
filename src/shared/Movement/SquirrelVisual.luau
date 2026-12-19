@@ -29,8 +29,9 @@
 -- heading, nose-up pitch and lean.
 -- v5.4 switches heading and pitch in one frame when a trunk is mounted or left; here the pitch eases and
 -- the heading change is absorbed by an offset that decays, so nothing pops and steady turning has no lag.
--- On a bough's first fifth, where the motor's line is still inside the trunk, the body is drawn on the
--- bough's top line further out instead of at v5.4's level push, which is under a rising bough (junctionT).
+-- On a bough's first stretch, where the motor's line is still inside the trunk, the body is drawn on the
+-- bough's top line where it is clear of the trunk's bark instead of at v5.4's level push, which is under a rising
+-- bough (junctionT).
 -- Interface: new() -> Visual; frame(v, state, world, dt, groundAt?) -> snapped;
 --   junctionT(world, route, t) -> the t a bough is drawn at, or nil for the motor's own pose;
 --   update(v, tx, ty, tz, dt, mode, groundAt?) -> snapped;
@@ -140,16 +141,18 @@ SquirrelVisual.params = {
 	-- the wire starts; drawn there, the sculpted body ran half a stud above the line. A wire is drawn 0.15
 	-- studs thick (worldgen RouteProps), so this is its top
 	wireLift = 0.08,
-	-- a bough's first fifth (junctionT): how far outside the parent trunk's base radius, measured level
-	-- from the bough's start, the drawn feet point first stands on the bough (the base radius is all a
-	-- bough knows of its trunk; a bur oak's bark at its forks is 0.6 to 0.9 studs inside it, so 0 already
-	-- stands 0.8 to 1.3 studs off the bark), and the most of the stretch that may be skipped. A bough whose
-	-- line is not that far out by then is drawn as v5.4 has it: the drawn body would stand still at the
-	-- collar for most of a second. That is every bough of the villa, shop, pump and treehouse trees and
-	-- most of the quay willows, which rise steeply out of a trunk whose base radius says little about the
-	-- bark at the fork: they need the trunk's radius at that height, which a bough does not carry
-	collarGap = 0,
+	-- a bough's first stretch (junctionT): how far outside the parent trunk's drawn bark at that height (Routes/Motion
+	-- .barkRadius, the trunk found by the canopy fork, world.graph:forkOf), measured level from the trunk's axis, the
+	-- drawn feet point first stands on the bough (or anywhere over the trunk's top), and the most of the stretch that
+	-- may be skipped. A world without the graph (some specs) measures from the bough's start against the base radius
+	-- the bough carries (trunkClearance, no gap), as before D56. A bough clear later than collarMax of the motor's fifth is
+	-- drawn over a longer stretch, lateMax of the bough at most (BRIEF_ADDENDUM D56, owner 2026-12-19: the squirrel
+	-- stuck in a fork; v5.4's level push stood the body in the wood of a steep or thick bough, and a bough out of a
+	-- trunk's top never got level clear of its start at all); one clear later still is drawn as v5.4 has it
+	collarGap = 0.3,
+	collarTop = 1.5, -- over the trunk's top by this many of its top radii
 	collarMax = 0.7,
+	lateMax = 0.34,
 	poseRate = 16,
 	-- 1/s: the ground attitude (tilt, roll) eases toward the ground under the paws at this rate (a kerb's nose-up
 	-- blip and bumpy turf at a sprint come through smoothed, a slope is taken in a tenth of a second)
@@ -157,7 +160,9 @@ SquirrelVisual.params = {
 }
 local P = SquirrelVisual.params
 
--- per route: the t at which a bough's centre line is trunkClearance + collarGap from its start, level
+-- per route: the t at which a bough's feet line is clear of its trunk (collarGap outside the drawn bark at that height,
+-- or well over the trunk's top); without the trunk, where its centre line is trunkClearance from its start, level.
+-- A bough never clear within lateMax x collarMax caches math.huge
 local collarCache: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local function collarT(world: SquirrelMotor.World, route: any): number
@@ -166,52 +171,95 @@ local function collarT(world: SquirrelMotor.World, route: any): number
 		return known
 	end
 	local reg = world.registry
-	local start = reg:pointAt(route, 0)
-	local need = (route.trunkClearance or 0) + P.collarGap
-	local function out(t: number): boolean
-		local p = reg:pointAt(route, t)
-		return math.sqrt((p.x - start.x) ^ 2 + (p.z - start.z) ^ 2) >= need
-	end
-	local T = C.visualClearanceT
-	local lo, hi = 0, T
-	for i = 1, 20 do
-		if out(T * i / 20) then
-			lo, hi = T * (i - 1) / 20, T * i / 20
-			for _ = 1, 12 do
-				local mid = (lo + hi) / 2
-				if out(mid) then
-					hi = mid
-				else
-					lo = mid
+	local graph = (world :: any).graph
+	local fork = if graph and graph.forkOf then graph:forkOf(route.id) else nil
+	local trunk = if fork then reg:get(fork.trunk) else nil
+	local out: (number) -> boolean
+	if trunk and trunk.kind == "trunk" then
+		local samples = reg:samples(trunk)
+		local n = #samples
+		local top = samples[n].y
+		local lift = route.visualOffset or C.visualBranchLift
+		out = function(t: number): boolean
+			local p = reg:pointAt(route, t)
+			local y = p.y + lift
+			-- (the drawn trunk ends in a cap and its leader over the route's top: well over it is out)
+			if y > top + P.collarTop * Motion.barkRadius(trunk, 1) then
+				return true
+			end
+			local best, bd = 1, math.huge
+			for i, q in samples do
+				local d = math.abs(q.y - y)
+				if d < bd then
+					best, bd = i, d
 				end
 			end
-			break
+			local a = samples[best]
+			local R = Motion.barkRadius(trunk, (best - 1) / math.max(n - 1, 1))
+			return math.sqrt((p.x - a.x) ^ 2 + (p.z - a.z) ^ 2) >= R + P.collarGap
+		end
+	else
+		local start = reg:pointAt(route, 0)
+		local need = route.trunkClearance or 0
+		out = function(t: number): boolean
+			local p = reg:pointAt(route, t)
+			return math.sqrt((p.x - start.x) ^ 2 + (p.z - start.z) ^ 2) >= need
 		end
 	end
-	collarCache[route] = hi
-	return hi
+	local reach = math.max(C.visualClearanceT, P.lateMax) * P.collarMax
+	local found = math.huge
+	if out(0) then
+		found = 0
+	else
+		local steps = 30
+		for i = 1, steps do
+			if out(reach * i / steps) then
+				local lo, hi = reach * (i - 1) / steps, reach * i / steps
+				for _ = 1, 12 do
+					local mid = (lo + hi) / 2
+					if out(mid) then
+						hi = mid
+					else
+						lo = mid
+					end
+				end
+				found = hi
+				break
+			end
+		end
+	end
+	collarCache[route] = found
+	return found
 end
 
--- Where on a bough the squirrel is DRAWN while the motor is at t in its first fifth. The motor's line
--- starts on the trunk's axis, so until about t = 0.1 the point above it is inside the trunk. v5.4 (and
--- Motion.visualPose, which stays the motor's own: a leap starts there and the server checks it) moves the
--- body level along the bough's heading by (trunkClearance + 0.31 u)(1 - t/0.2)^2. Under a rising bough
--- that point is in the air beside the trunk, below the bough, and the body then comes up through the wood
--- (6.4 studs under the top of a 60 degree bur oak bough at t = 0, on its centre line at t = 0.1). Drawn
--- instead on the bough's own top line, further out: at the collar (where the line is clear of the trunk)
--- when the motor is at t = 0, back with the motor at t = 0.2, never moving backwards, and at the motor's
--- own speed where the two meet. Returns nil where the body is drawn at the motor's own pose: beyond the
--- stretch, on anything but a bough out of a trunk, and on a bough that gets clear too late (collarMax).
+-- Where on a bough the squirrel is DRAWN while the motor is on its first stretch. The motor's line starts on the
+-- trunk's axis, so until about t = 0.1 the point above it is inside the trunk. v5.4 (and Motion.visualPose, which
+-- stays the motor's own: a leap starts there and the server checks it) moves the body level along the bough's heading
+-- by (trunkClearance + 0.31 u)(1 - t/0.2)^2. Under a rising bough that point is in the air beside the trunk, below the
+-- bough, and the body then comes up through the wood (6.4 studs under the top of a 60 degree bur oak bough at t = 0,
+-- on its centre line at t = 0.1). Drawn instead on the bough's own top line, further out: at the collar (where the
+-- line is clear of the trunk's bark) when the motor is at t = 0, back with the motor at the end of the stretch (the
+-- motor's fifth, or for a bough clear later collarT / collarMax), never moving backwards, and at the motor's own speed
+-- where the two meet. Returns nil where the body is drawn at the motor's own pose: beyond the stretch, on anything but
+-- a bough out of a trunk, and on a bough clear of its trunk later than lateMax x collarMax.
 function SquirrelVisual.junctionT(world: SquirrelMotor.World, route: any, t: number): number?
 	local T = C.visualClearanceT
-	if route.kind ~= "branch" or not route.trunkClearance or t >= T then
+	if route.kind ~= "branch" or not route.trunkClearance then
 		return nil
 	end
-	local e = collarT(world, route) / T
-	if e > P.collarMax then
+	local c = collarT(world, route)
+	local span = T
+	if c > T * P.collarMax then
+		span = c / P.collarMax
+		if span > math.max(T, P.lateMax) then
+			return nil
+		end
+	end
+	if t >= span then
 		return nil
 	end
-	return T * (e + (1 - e) * math.max(t / T, 0) ^ (1 / (1 - e)))
+	local e = c / span
+	return span * (e + (1 - e) * math.max(t / span, 0) ^ (1 / (1 - e)))
 end
 
 function SquirrelVisual.new(): Visual

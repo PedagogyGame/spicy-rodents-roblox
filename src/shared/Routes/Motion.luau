@@ -1318,6 +1318,29 @@ function Motion.enclosureErrors(registry: Registry.Registry, known: { [number]: 
 	return errs
 end
 
+-- barkRadius(route, t): the radius of the drawn bark of a trunk at t, where a climbing squirrel's paws are (§14, L6781:
+-- v5.4's taper r (1 - 0.48 t), giants r / 0.95 - 1.05 u t; the route-true trees are built to it). A trunk whose drawn
+-- bark is not that taper carries its own, `bark` (BRIEF_ADDENDUM D56, owner 2026-12-19: "climbing a trunk the squirrel
+-- sinks into the bark": a hollow tree's staves standing past the bark, a climb's trunk as its bake draws it): radii at
+-- evenly spaced t, taken in a straight line between them.
+function Motion.barkRadius(route: Route, t: number): number
+	local bark = route.bark
+	if bark and #bark > 0 then
+		if #bark == 1 then
+			return bark[1]
+		end
+		local f = math.clamp(t, 0, 1) * (#bark - 1)
+		local i = math.min(math.floor(f), #bark - 2)
+		return bark[i + 1] + (bark[i + 2] - bark[i + 1]) * (f - i)
+	end
+	local r = if route.surfaceRadius > 0 then route.surfaceRadius else C.visualDefaultR
+	local flags = (route :: any).flags
+	if flags and flags.isGiant then
+		return math.max(C.visualGiantMinR, r / 0.95 - C.visualGiantTaper * t)
+	end
+	return math.max(C.visualTrunkMinR, r * (1 - C.visualTrunkTaper * t))
+end
+
 -- visualPose (§14, L6769-6790): where the mesh sits for a squirrel on `route` at `t`. The route
 -- centreline is the physics position; trunks push the body out along the surface normal, boughs and
 -- wires lift it. trunkNormal (XZ unit) is the bark normal chosen when the trunk was entered; it is taken as a
@@ -1346,17 +1369,11 @@ function Motion.visualPose(
 			end
 		end
 		local r = if route.surfaceRadius > 0 then route.surfaceRadius else C.visualDefaultR
-		local tapered
-		if route.flags.isGiant then
-			tapered = math.max(C.visualGiantMinR, r / 0.95 - C.visualGiantTaper * t)
-		else
-			tapered = math.max(C.visualTrunkMinR, r * (1 - C.visualTrunkTaper * t))
-		end
 		local offset
 		if route.flags.fixedSurfaceZ or route.flags.isPole then
 			offset = r + C.visualTrunkFixedPad
 		else
-			offset = tapered + C.visualTrunkPad
+			offset = Motion.barkRadius(route, t) + C.visualTrunkPad
 		end
 		return Curve.vec3(pos.x + sx * offset, pos.y, pos.z + sz * offset)
 	elseif kind == "branch" or kind == "bridge" or kind == "lookout" then

@@ -213,8 +213,12 @@ return function(t)
 					local function reach(ids: { number }): number
 						local m = 0
 						for _, id in ids do
-							for _, s in reg:samples(reg:get(id) :: any) do
-								m = math.max(m, level(s, foot))
+							-- (a harvested bough the D56 tree fixes dropped is no route: data/tree_fit.json)
+							local r = reg:get(id)
+							if r then
+								for _, s in reg:samples(r) do
+									m = math.max(m, level(s, foot))
+								end
 							end
 						end
 						return m
