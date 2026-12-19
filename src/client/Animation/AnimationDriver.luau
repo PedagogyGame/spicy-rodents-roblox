@@ -31,6 +31,13 @@
 --     (Shared/Movement/GroundPose) and the visible body is pitched and rolled about its soles to lie along it, as
 --     a held squirrel is drawn (Movement/SquirrelVisual); until D56 it stood level on the ground under its hind
 --     toes, its fore paws and head in any rise. Liveliness then adds only the slope its root does not show.
+--   * The paws on the ground as this client draws them (owner D56, Animation/FootGuard): a hero body on the ground,
+--     held or not, has its four toe bones' drawn height (Bone.TransformedWorldCFrame: the clip, the layers and the
+--     Root bone's offset as this client evaluates them) measured against the game's ground under each toe
+--     (Opts.groundAt, ClientWorld's) ten times a second; paws drawn more than 0.12 st under it or 0.25 over it get an
+--     eased correction of the Root bone's offset (at most a stud), gone again once they are within those. Warned
+--     once per body (the measure), and shown on the owner's lawn readout. Where the drawn pose cannot be read it does
+--     nothing.
 --   * Kinematic bodies (Controllers/KinematicPose: the held squirrel) draw their own eased pose, so
 --     nothing is layered on it: no height smoothing, no probe; the stride phase advances at the motor's
 --     cadence and the swing follows the motor's speed, never the observed displacement. Whatever
@@ -104,6 +111,7 @@ local Gait = require("./Gait")
 local Creep = require("./Creep")
 local Liveliness = require("./Liveliness")
 local Idle = require("./Idle")
+local FootGuard = require("./FootGuard")
 local PeopleMotion = require("./PeopleMotion")
 local KinematicPose = require("../Controllers/KinematicPose")
 local Import = require("../Import")
@@ -141,6 +149,9 @@ export type Opts = {
 	-- the kind of route (Routes/Registry.KINDS) a body's feet stand on at this point, if any, and whether it is
 	-- inside a hollow tree: what an idle body not held by this client pauses on (Animation/Idle.contextOf)
 	perchAt: ((x: number, y: number, z: number) -> (string?, boolean?))?,
+	-- the ground a body's paws stand on (the motor's own: Client/World/ClientWorld.groundAt), for the foot guard;
+	-- without it, a ray against what collides
+	groundAt: ((x: number, z: number, refY: number) -> number)?,
 }
 
 export type Driver = {
@@ -202,6 +213,9 @@ type Entry = {
 	-- what is layered on a hero's clips (heroLayers: Animation/Liveliness, and the Spicy Rodent's
 	-- Animation/Creep): the bones by name, what the clip last gave each and what was last written to it
 	-- (so an offset is never applied twice)
+	-- the paws kept on the ground as drawn here (Animation/FootGuard; hero bodies only): its state and the toe bones
+	guard: FootGuard.State?,
+	toes: { any },
 	creep: {
 		seed: number,
 		rig: string,
@@ -1080,6 +1094,8 @@ function AnimationDriver.start(opts: Opts): Driver
 			actJoint = {},
 			drop = 0,
 			pace = 0,
+			guard = nil,
+			toes = {},
 			legs = {},
 			lean = 0,
 			roll = 0,
@@ -1125,6 +1141,16 @@ function AnimationDriver.start(opts: Opts): Driver
 					bones[d.Name] = d
 				end
 			end
+			local guard = FootGuard.new()
+			local toes = entries[model].toes
+			for name, bone in bones do
+				if string.match(name, "_Toe$") then
+					table.insert(toes, bone)
+				end
+			end
+			guard.disabled = #toes == 0
+			entries[model].guard = guard
+			FootGuard.track(model, guard)
 			local seed = AnimationDriver.creepSeed(model.Name)
 			local rig = if model:GetAttribute("RigSpec") == "rodent" then "rodent" else "squirrel"
 			entries[model].creep =
@@ -1165,6 +1191,7 @@ function AnimationDriver.start(opts: Opts): Driver
 					ra.CFrame = e.baseC0
 				end
 			end
+			FootGuard.track(child, nil)
 			entries[child :: any] = nil
 			count -= 1
 		end
@@ -1299,9 +1326,16 @@ function AnimationDriver.start(opts: Opts): Driver
 			if e.follow then
 				e.follow.live = false
 			end
+			local g = e.guard
+			if g then
+				FootGuard.sample(g, nil, false, now)
+				g.offset, g.target = 0, 0
+			end
 			applyOffset(e, 0)
 			return
 		end
+		-- (the foot guard's correction, eased: Animation/FootGuard; 0 for every body but a hero on the ground)
+		local guarded = if e.guard then FootGuard.ease(e.guard, dt) else 0
 		if KinematicPose.get(e.body) then
 			if not e.kin then
 				e.kin = true
@@ -1315,7 +1349,7 @@ function AnimationDriver.start(opts: Opts): Driver
 			if math.abs(e.fix) < 0.001 then
 				e.fix = 0
 			end
-			applyOffset(e, e.fix)
+			applyOffset(e, e.fix + guarded)
 			return
 		elseif e.kin then
 			-- the controller let go: the smoothing starts again from the height drawn now
@@ -1378,7 +1412,7 @@ function AnimationDriver.start(opts: Opts): Driver
 		e.fix += (e.fixTarget - e.fix) * (1 - math.exp(-dt * 8))
 		e.groundPitch = GroundPose.ease(e.groundPitch, e.groundPitchTarget, 8, dt)
 		e.groundRoll = GroundPose.ease(e.groundRoll, e.groundRollTarget, 8, dt)
-		off += e.fix
+		off += e.fix + guarded
 		-- a patient's pose lowers the visible body (sitting on the ground, or up on the cot)
 		local task = AnimationDriver.actTask(e.act, e.task)
 		local wantDrop = if anchored and (e.med ~= nil or task ~= nil)
@@ -1487,6 +1521,81 @@ function AnimationDriver.start(opts: Opts): Driver
 		end
 	end
 
+	-- the foot guard's measure (Animation/FootGuard), ten times a second for a hero body near the camera: the four toe
+	-- bones as this client draws them against the ground under each, or nothing off the ground
+	local GUARD_RANGE = 150
+	local function guardStep(e: Entry, pos: Vector3, now: number, camPos: Vector3, kin: KinematicPose.Pose?)
+		local g = e.guard
+		if g == nil or g.disabled or now < g.nextAt then
+			return
+		end
+		g.nextAt = now + FootGuard.C.every
+		local body = e.body
+		local mode = if kin then kin.mode else e.mode
+		local perch = if kin then kin.perch else e.perch
+		local wading = Height.insideRiverWater(pos.X, pos.Z) or Height.streamWater(pos.X, pos.Z) ~= nil
+		local posed = body:GetAttribute("Ride") ~= nil
+			or body:GetAttribute("Ward") ~= nil
+			or e.med ~= nil
+			or AnimationDriver.actTask(e.act, e.task) ~= nil
+			or e.drop > 0.005
+		local feet = pos.Y - e.footDrop
+		local near = (pos - camPos).Magnitude < GUARD_RANGE
+			and (kin ~= nil or math.abs(feet - Height.at(pos.X, pos.Z)) < AnimationDriver.NEAR_GROUND)
+		if not (near and FootGuard.eligible(mode, perch, wading, posed)) then
+			FootGuard.sample(g, nil, false, now)
+			return
+		end
+		local gaps: { number } = {}
+		local lowToe, lowGround = math.huge, 0
+		for _, bone in e.toes do
+			local ok, cf = pcall(function(): CFrame
+				return bone.TransformedWorldCFrame
+			end)
+			if not ok or typeof(cf) ~= "CFrame" then
+				g.disabled = true -- (no drawn pose to read here)
+				FootGuard.sample(g, nil, false, now)
+				return
+			end
+			local p = (cf :: CFrame).Position
+			local ground: number? = nil
+			local groundAt = opts.groundAt
+			if groundAt then
+				local okG, y = pcall(groundAt, p.X, p.Z, feet)
+				ground = if okG and type(y) == "number" then y else nil
+			else
+				local hit = workspace:Raycast(Vector3.new(p.X, feet + 1.5, p.Z), Vector3.new(0, -4, 0), probe)
+				ground = if hit then hit.Position.Y else nil
+			end
+			if ground then
+				table.insert(gaps, p.Y - FootGuard.TOE_REST - ground)
+				if p.Y < lowToe then
+					lowToe, lowGround = p.Y, ground
+				end
+			end
+		end
+		FootGuard.sample(g, if #gaps > 0 then gaps else nil, true, now)
+		if g.active and not g.warned and math.abs(g.target) >= FootGuard.C.below then
+			g.warned = true
+			local rb = e.rootAttach
+			warn(
+				FootGuard.warnLine(
+					body.Name,
+					g,
+					string.format(
+						"%s, %s, %.1f st/s; root %.3f over the ground, lowest toe %.3f, Root bone CFrame y %.3f",
+						if kin then "held here" else "not held here",
+						tostring(mode),
+						e.speed,
+						pos.Y - lowGround,
+						lowToe - lowGround,
+						if rb then rb.CFrame.Position.Y else 0
+					)
+				)
+			)
+		end
+	end
+
 	local function step(dt: number)
 		if dt <= 0 then
 			return
@@ -1521,6 +1630,7 @@ function AnimationDriver.start(opts: Opts): Driver
 				e.vy += (vy - e.vy) * alpha
 				e.pace = AnimationDriver.pace(e.pace, seen or inst, dt)
 			end
+			guardStep(e, pos, now, camPos, kin)
 			visualRoot(e, pos, dt, now, camPos)
 			if e.torso then
 				torsoFrame(e, pos, dt, camPos)
