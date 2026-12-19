@@ -187,7 +187,8 @@ if hereR and hereR:IsA("RemoteEvent") then
 	end
 end
 
-AnimationDriver.start({ container = bodies, perchAt = world.perchAt })
+-- (groundAt: the paws kept on the motor's own ground as drawn here, owner D56: Animation/FootGuard)
+AnimationDriver.start({ container = bodies, perchAt = world.perchAt, groundAt = world.groundAt })
 -- the wallet in the corner, always (the server writes the balance on the Player: Server/Economy/Credits)
 local walletOk, walletErr = pcall(WalletHud.start)
 if not walletOk then

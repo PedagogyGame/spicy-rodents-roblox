@@ -177,7 +177,14 @@ local w: any = world
 w.rail = function(): any
 	return if railsOn then realRail() else nil
 end
-local driver = AnimationDriver.start({ container = folder })
+-- (groundAt: as Client/Main starts it, the foot guard's ground is the motor's own)
+local driver = AnimationDriver.start({ container = folder, groundAt = world.groundAt })
+local okGuard, FootGuard = pcall(function(): any
+	return (require :: any)(client.Animation.FootGuard)
+end)
+-- a sink laid on the drawn pose from outside, after the Animator and the layers (the live client's sink, whatever
+-- makes it, is in the bones' drawn pose): the foot guard must bring the paws back onto the ground
+local sinkBy = 0
 
 -- the fake input: what the keys say this frame
 local keys = { fw = 0, yaw = 0 }
@@ -260,6 +267,8 @@ local function measure(body: Model, bones: { [string]: Bone }): { [string]: any 
 		mode = if kin then kin.mode else nil,
 		anchored = root.Anchored,
 		clips = #clips,
+		guardOffset = if okGuard and FootGuard.of(body) then FootGuard.of(body).offset else nil,
+		guardRaw = if okGuard and FootGuard.of(body) then FootGuard.of(body).raw else nil,
 	}
 end
 
@@ -286,6 +295,11 @@ local function frames(seconds: number, body: Model, bones: { [string]: Bone }, o
 		for _, fn in steppeds do
 			fn(t, dt)
 		end
+		local rb = bones.Root
+		if sinkBy ~= 0 and rb then
+			local up = (rb.Parent :: BasePart).CFrame.Rotation * rb.CFrame.Rotation
+			rb.Transform = CFrame.new(up:VectorToObjectSpace(Vector3.new(0, -sinkBy, 0))) * rb.Transform
+		end
 	end
 end
 
@@ -299,6 +313,7 @@ local function summary(rows: { any }, top: number?): { [string]: any }
 	local lo: { [string]: number } = { root = math.huge, soles = math.huge, rootBone = math.huge }
 	local hi: { [string]: number } = { root = -math.huge, soles = -math.huge, rootBone = -math.huge }
 	local speed = 0
+	local guard = 0
 	local modes: { [string]: number } = {}
 	for _, r in rows do
 		local m = tostring(r.mode)
@@ -319,6 +334,7 @@ local function summary(rows: { any }, top: number?): { [string]: any }
 			hi[k] = math.max(hi[k], vals[k])
 		end
 		speed += (r.speed or 0) / n
+		guard += (r.guardOffset or 0) / n
 	end
 	local last = rows[n]
 	return {
@@ -336,6 +352,8 @@ local function summary(rows: { any }, top: number?): { [string]: any }
 			soles = { r3(lo.soles), r3(hi.soles) },
 		},
 		meanSpeed = r3(speed),
+		guardOffset = r3(guard),
+		guardRawLast = r3(rows[n].guardRaw),
 		modes = (function(): string
 			local parts = {}
 			for k, v in modes do
@@ -421,6 +439,19 @@ local function run(
 	frames(0.6, body, bones, function() end)
 	frames(4, body, bones, collect)
 	out.stoppedAgain = summary(rows, top)
+	-- the live client's sink laid on the drawn pose: the foot guard raises the drawn body back onto the ground
+	if okGuard then
+		sinkBy = 0.68
+		frames(3, body, bones, function() end)
+		rows = {}
+		frames(2, body, bones, collect)
+		out.sunkGuarded = summary(rows, top)
+		sinkBy = 0
+		frames(3, body, bones, function() end)
+		rows = {}
+		frames(2, body, bones, collect)
+		out.sinkGone = summary(rows, top)
+	end
 	stop()
 	body:Destroy()
 	note(

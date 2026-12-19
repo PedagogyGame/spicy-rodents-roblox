@@ -23,6 +23,7 @@
 
 local Import = require("../Import")
 local KinematicPose = require("../Controllers/KinematicPose")
+local FootGuard = require("../Animation/FootGuard")
 local MoveDiagPanel = require("./MoveDiagPanel")
 local PossessionState =
 	Import.shared("Actors/PossessionState") :: typeof(require("../../shared/Actors/PossessionState"))
@@ -48,6 +49,9 @@ export type Sample = {
 	mode: string?,
 	heldY: number?, -- the server's held place (feet)
 	hip: number?,
+	guardRaw: number?, -- Animation/FootGuard: the paws' contact without its correction (over the ground; - under)
+	guardOffset: number?, -- ... the correction it draws the body with now (+ raised)
+	guardMost: number?, -- ... the largest it has asked for
 }
 
 local function f3(v: number?): string
@@ -80,6 +84,9 @@ function LawnReadout.lines(s: Sample): { string }
 		`soles       {f3(s.solesY)}{over(s.solesY, base)}   YELLOW disc (lowest toe/foot bone)`,
 		`mesh box    {f3(s.meshY)}{over(s.meshY, base)}   (bottom of the body mesh's box)`,
 		`server held {f3(s.heldY)}{over(s.heldY, base)}   (feet, MovementService.heldPlace)`,
+		`foot guard  paws {f3(s.guardRaw)} over the ground without it, correcting {f3(s.guardOffset)} (most {f3(
+			s.guardMost
+		)})`,
 	}
 	return out
 end
@@ -277,6 +284,10 @@ function LawnReadout.start(
 		local kin = KinematicPose.get(b)
 		if kin then
 			s.speed, s.mode = kin.moveSpeed, kin.mode
+		end
+		local guard = FootGuard.of(b)
+		if guard then
+			s.guardRaw, s.guardOffset, s.guardMost = guard.raw, guard.offset, guard.most
 		end
 		-- the markers: flat discs (a cylinder's axis is its X), the ruler beside the body on the camera's right
 		local flat = CFrame.Angles(0, 0, math.pi / 2)
