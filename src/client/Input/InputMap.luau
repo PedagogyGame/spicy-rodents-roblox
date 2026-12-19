@@ -17,6 +17,12 @@
 -- keys are polled with IsKeyDown. Movement reads the ControlModule vector (touch, gamepad), then the
 -- keyboard, then the left stick, so it keeps working while the ControlModule is disabled (vehicles and
 -- the drone disable it so the seated or standing body does not walk or jump).
+-- Keys held when the window loses focus (Alt+Tab, a click outside the game), when the Roblox menu opens or when the
+-- game's own menu opens (owner D56, C4): the key's release may never reach the game, so a Ctrl held at that moment
+-- stalked on (kin.stalk) and a W ran on until it was pressed again. Every held key is let go then, and a key the
+-- keyboard poll (IsKeyDown) still reports down is not believed until it is pressed or released again (the pure
+-- KeyState below: keyState, keyBegan, keyEnded, keyBlur, keyDown); the edges are forgotten too. releaseAll() is the
+-- game menu's call (UI/PlayMenu).
 -- No side effects on require (services are looked up inside start()).
 
 export type Frame = {
@@ -42,6 +48,7 @@ export type Frame = {
 export type Sampler = {
 	sample: (self: Sampler, cameraYaw: number) -> Frame,
 	flush: (self: Sampler) -> (), -- forget presses nobody sampled (a new body must not act on an old key)
+	release: (self: Sampler) -> (), -- let every held key go (focus lost, a menu opened: KeyState's keyBlur)
 	stop: (self: Sampler) -> (),
 	lastInputAt: number,
 }
@@ -165,6 +172,49 @@ function InputMap.stickPick(before: number, now: number, touch: boolean): number
 	return 0
 end
 
+-- Which keys count as held (pure; owner D56, C4). `held`: pressed and not released since (InputBegan / InputEnded);
+-- `stale`: a key the keyboard poll may still report down after a blur (focus lost, a menu opened) although its release
+-- never arrived, believed again only once it is pressed or released anew.
+export type KeyState = { held: { [string]: boolean }, stale: { [string]: boolean } }
+
+function InputMap.keyState(): KeyState
+	return { held = {}, stale = {} }
+end
+
+function InputMap.keyBegan(ks: KeyState, name: string)
+	ks.held[name] = true
+	ks.stale[name] = nil
+end
+
+function InputMap.keyEnded(ks: KeyState, name: string)
+	ks.held[name] = nil
+	ks.stale[name] = nil
+end
+
+-- the window lost focus or a menu opened: nothing is held any more, and the keys `downNow` (what the poll says is down
+-- at that moment) are not believed from the poll until they are pressed or released again
+function InputMap.keyBlur(ks: KeyState, downNow: { string })
+	table.clear(ks.held)
+	for _, name in downNow do
+		ks.stale[name] = true
+	end
+end
+
+-- is `name` down? (`polled`: the keyboard poll's IsKeyDown for it)
+function InputMap.keyDown(ks: KeyState, name: string, polled: boolean): boolean
+	return ks.held[name] == true or (polled and not ks.stale[name])
+end
+
+-- every live sampler, for releaseAll (the game's menu opening)
+local samplers: { [Sampler]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+-- let every held key go in every sampler (the game's own menu opened: UI/PlayMenu)
+function InputMap.releaseAll()
+	for s in samplers do
+		s:release()
+	end
+end
+
 -- engine helpers ------------------------------------------------------------------------------------
 
 -- True while the player types in the chat bar or any TextBox (keys then belong to the text).
@@ -277,10 +327,14 @@ function InputMap.start(): Sampler
 			keyCodes[item.Name] = item
 		end
 	end
+	local keys = InputMap.keyState()
+	local function polled(n: string): boolean
+		local code = keyCodes[n]
+		return code ~= nil and UserInputService:IsKeyDown(code)
+	end
 	local function keyDown(names: { string }): boolean
 		for _, n in names do
-			local code = keyCodes[n]
-			if code and UserInputService:IsKeyDown(code) then
+			if InputMap.keyDown(keys, n, polled(n)) then
 				return true
 			end
 		end
@@ -310,8 +364,31 @@ function InputMap.start(): Sampler
 		end
 		nameSets[verb] = set
 	end
-	local held: { [string]: boolean } = {}
 	local edges: { [string]: boolean } = {}
+	-- every key name the sampler reads, for a blur's poll
+	local watched: { string } = {}
+	for _, list in { KEY_FW, KEY_BACK, KEY_RIGHT, KEY_LEFT } do
+		for _, n in list do
+			table.insert(watched, n)
+		end
+	end
+	for _, names in bindings do
+		for _, n in names do
+			if not table.find(watched, n) then
+				table.insert(watched, n)
+			end
+		end
+	end
+	local function blur()
+		local down: { string } = {}
+		for _, n in watched do
+			if polled(n) then
+				table.insert(down, n)
+			end
+		end
+		InputMap.keyBlur(keys, down)
+		table.clear(edges)
+	end
 
 	local self: Sampler
 	local function codeName(input: InputObject): string
@@ -325,7 +402,7 @@ function InputMap.start(): Sampler
 			return
 		end
 		local n = codeName(input)
-		held[n] = true
+		InputMap.keyBegan(keys, n)
 		self.lastInputAt = os.clock()
 		for verb, set in nameSets do
 			if set[n] then
@@ -334,8 +411,12 @@ function InputMap.start(): Sampler
 		end
 	end)
 	local ended = UserInputService.InputEnded:Connect(function(input)
-		held[codeName(input)] = nil
+		InputMap.keyEnded(keys, codeName(input))
 	end)
+	-- (C4) the window lost focus, or the Roblox menu opened: a release may never arrive
+	local unfocused = UserInputService.WindowFocusReleased:Connect(blur)
+	local GuiService = game:GetService("GuiService")
+	local menuOpened = GuiService.MenuOpened:Connect(blur)
 	local unTap = InputMap.onKey(function(n: string)
 		self.lastInputAt = os.clock()
 		for verb, set in nameSets do
@@ -349,12 +430,12 @@ function InputMap.start(): Sampler
 	local stickSide = 0
 	local function isHeld(verb: string): boolean
 		for n in nameSets[verb] do
-			if held[n] or virtualHeld[n] then
+			if virtualHeld[n] then
 				return true
 			end
-			-- poll the keyboard too: a key pressed while gameProcessed or before this sampler started
-			local code = if typingNow then nil else keyCodes[n]
-			if code and UserInputService:IsKeyDown(code) then
+			-- poll the keyboard too: a key pressed while gameProcessed or before this sampler started (but not one
+			-- held through a blur until it is pressed again: KeyState)
+			if InputMap.keyDown(keys, n, not typingNow and polled(n)) then
 				return true
 			end
 		end
@@ -421,12 +502,19 @@ function InputMap.start(): Sampler
 		flush = function(_s: Sampler)
 			table.clear(edges)
 		end,
+		release = function(_s: Sampler)
+			blur()
+		end,
 		stop = function(_s: Sampler)
 			began:Disconnect()
 			ended:Disconnect()
+			unfocused:Disconnect()
+			menuOpened:Disconnect()
 			unTap()
+			samplers[self] = nil
 		end,
 	}
+	samplers[self] = true
 	return self
 end
 

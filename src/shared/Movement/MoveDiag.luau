@@ -12,7 +12,7 @@
 --     its motor step's errors (and the first one's text).
 -- Interface: SEND_EVERY; LOG_EVERY; TOP; KEY (the panel's key, an Enum.KeyCode name); HELP (the menu's help line);
 --   new() -> Meter; sample(meter, stats, now, enforcing) -> Report; top(codes, n) -> { { code, n } };
---   lines(report?, client?) -> { string }
+--   lines(report?, client?) -> { string }; withHeld(report, x?, y?, z?) -> Report (a copy carrying `held`)
 -- Pure. No side effects on require.
 
 local MoveDiag = {}
@@ -43,7 +43,18 @@ export type Report = {
 	believed: number,
 	judgeAvgMs: number, -- over the stretch (0 when nothing was judged)
 	judgeMaxMs: number, -- the worst since the server started
+	held: { x: number, y: number, z: number }?, -- (withHeld) the owner's own body's held place, feet
 }
+
+-- The report sent to one owner with the place the server holds for that owner's own body (feet; owner D56: the
+-- lawn readout, Client/UI/LawnReadout). A copy: the shared report is not changed. Pure.
+function MoveDiag.withHeld(report: Report, x: number?, y: number?, z: number?): Report
+	local out: any = table.clone(report)
+	if x and y and z then
+		out.held = { x = x, y = y, z = z }
+	end
+	return out
+end
 
 -- What the client adds for its own side (Client/Controllers/MotorHealth).
 export type Client = {

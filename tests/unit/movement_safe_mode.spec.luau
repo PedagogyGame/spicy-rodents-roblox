@@ -527,7 +527,10 @@ return function(t)
 				string.find(src, "movement:silent(actor.id, t)", 1, true),
 				"the duel believes a click with no packets"
 			)
-			t.truthy(string.find(src, 'net:fire(player, "Move.Diag", report)', 1, true), "the report goes to the owner")
+			t.truthy(
+				string.find(src, 'net:fire(player, "Move.Diag", MoveDiag.withHeld(report, hx, hy, hz))', 1, true),
+				"the report goes to the owner (with the owner's held place, D56)"
+			)
 			t.truthy(string.find(src, "Game.placeOwner(player)", 1, true))
 			local client = fs.readFile("src/client/Main.client.luau")
 			t.truthy(string.find(client, "pcall(MoveDiagPanel.start)", 1, true))

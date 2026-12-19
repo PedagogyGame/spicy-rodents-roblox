@@ -14,6 +14,7 @@
 -- What the game expects of a body: PrimaryPart "RootPart" at HipHeight over the feet (the kinematic
 -- motors, the hitbox and the camera all work from it), the RigSpec bones, regions and sockets.
 -- So prepare(): the imported root is renamed SkinRoot and welded HipHeight below a new small RootPart;
+-- the bone tree moves onto the new RootPart, where it stays at the feet (Root's CFrame HipHeight under it);
 -- the sockets become Attachments under their Bones; the rodent's eyes get a faint red light. The colour
 -- maps carry their final colours (the tints are baked in on export), so no SurfaceAppearance has to be
 -- changed at runtime.
@@ -77,6 +78,20 @@ function HeroArt.prepare(model: any, name: string, entry: Entry, lib: Lib?): any
 	weld.Parent = root
 	root.Parent = model
 	model.PrimaryPart = root
+	-- The clips (tools/blender/heroes) key their pose tree RootPart -> Root -> Hips ...: the Animator finds a pose's
+	-- bones under the part its top pose names, so with the bones left on the renamed SkinRoot it dropped every clip's
+	-- Root key (owner D56, B3: the Idle stood 0.1 st higher than authored, the Run and the Leap lost their body's
+	-- pitch and bob). The bone tree hangs from the game's RootPart instead, at the same place (the feet): the skinned
+	-- MeshParts find their bones by name in the model, wherever they hang (as a skinned R15's bones hang from its
+	-- HumanoidRootPart). Client/Animation/AnimationDriver moves the Root bone the same way from either part.
+	for _, child in skinRoot:GetChildren() do
+		if child:IsA("Bone") then
+			local bone: any = child
+			local at = bone.CFrame
+			bone.Parent = root
+			bone.CFrame = CFrame.new(0, -hip, 0) * at
+		end
+	end
 	-- regions: the SurfaceAppearance's mode and stock tint
 	for regionName, region in entry.regions do
 		local part = model:FindFirstChild(regionName)
