@@ -38,6 +38,9 @@ export type RouteRecord = {
 	surfaceRadius: number,
 	visualOffset: number?,
 	trunkClearance: number?,
+	-- kind "trunk" only: the drawn bark's radius along the climb where the art is not the squirrel's taper (BRIEF_ADDENDUM
+	-- D56: Routes/Motion.barkRadius), studs at evenly spaced t from 0 to 1
+	bark: { number }?,
 	center: { number }?,
 	speedMult: number?,
 	sprintMult: number?,
@@ -71,6 +74,7 @@ export type Route = {
 	surfaceRadius: number,
 	visualOffset: number?,
 	trunkClearance: number?,
+	bark: { number }?, -- (RouteRecord.bark)
 	center: Vec3?,
 	speedMult: number,
 	sprintMult: number, -- a sprint's extra on this route (1 but in the storm drains' pipes)
@@ -157,6 +161,7 @@ local function toRoute(rec: RouteRecord, studsPerUnit: number): Route
 		surfaceRadius = rec.surfaceRadius,
 		visualOffset = rec.visualOffset,
 		trunkClearance = rec.trunkClearance,
+		bark = rec.bark,
 		center = center,
 		speedMult = rec.speedMult or 1,
 		sprintMult = rec.sprintMult or 1,

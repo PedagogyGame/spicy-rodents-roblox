@@ -30,6 +30,8 @@ local TreeShapes = require("./lib/TreeShapes")
 local LampPosts = require("./lib/LampPosts")
 local Burrows = require("./lib/Burrows")
 local BranchNooks = require("./lib/BranchNooks")
+local TreeFixesLib = require("./lib/TreeFixes")
+local SharedTreeFixes = require("../../src/shared/World/TreeFixes")
 local SharedTreeShapes = require("../../src/shared/World/TreeShapes")
 local SharedData = require("../../src/shared/Data")
 
@@ -424,6 +426,18 @@ local function compile(o: Opts, outDir: string, writeReport: boolean)
 		#(wildlife.hollows.premium :: { any }) + #(wildlife.hollows.knothole :: { any })
 	)
 
+	-- data/tree_fit.json: the D56 tree fixes (Shared/World/TreeFixes): every module built over the harvest from here on
+	-- (the expansion's checks, the hollow trees, the tree shapes, the branch nooks) sees the fixed boughs and forks;
+	-- the harvest's own chunks are emitted as harvested (routesHarvest, forksHarvest) and Shared/Data applies the
+	-- same fixes as it loads them
+	local routesHarvest, forksHarvest = routesConv, forksConv
+	local treeFixes =
+		TreeFixesLib.routes({ repo = repo, routes = routesConv, forks = forksConv, invariant = invariant })
+	if treeFixes then
+		routesConv = SharedTreeFixes.patchRecords(routesConv, treeFixes)
+		forksConv = SharedTreeFixes.patchForks(forksConv, treeFixes)
+	end
+
 	-- W1 data (lot types, buildings, interiors, patches, population, hollows, terrain, lighting)
 	local w1 = W1.compile({
 		repo = repo,
@@ -539,6 +553,31 @@ local function compile(o: Opts, outDir: string, writeReport: boolean)
 	})
 	if hollowModule then
 		table.insert(w1.modules, hollowModule)
+	end
+	-- (D56: no fixed bough is one a hollow's mouth opens onto; the hollow trees whose staves stand past the bark get
+	-- their drawn bark on their trunks)
+	if treeFixes then
+		if hollowModule then
+			local fixed: { [number]: boolean } = {}
+			for _, id in treeFixes.drop do
+				fixed[id] = true
+			end
+			for _, r in treeFixes.raised do
+				fixed[r.id] = true
+			end
+			for _, h in hollowModule.value.hollows do
+				for _, m in h.mouths or {} do
+					if m.link then
+						invariant(`tree fit: {m.link} is no hollow's way out ({h.id})`, not fixed[m.link])
+					end
+				end
+				for _, id in h.perches or {} do
+					invariant(`tree fit: {id} is no hollow's perch ({h.id})`, not fixed[id])
+				end
+			end
+			TreeFixesLib.hollowBark({ routes = routesConv }, treeFixes, hollowModule.value.hollows)
+		end
+		table.insert(w1.modules, TreeFixesLib.module(treeFixes))
 	end
 	-- data/art/tree_meshes.json: the Blender tree models the bake places (WorldGen/Builders/Trees)
 	local treeArtModule = TreeArt.compile({ repo = repo, invariant = invariant, compare = compare })
@@ -749,7 +788,7 @@ local function compile(o: Opts, outDir: string, writeReport: boolean)
 	)
 
 	local routeRecords = {}
-	for _, r in routesConv do
+	for _, r in routesHarvest do
 		local fn = r.callSite and r.callSite.fn or "module"
 		local line = r.callSite and r.callSite.line or 0
 		local rec: { [string]: any } = {
@@ -793,7 +832,7 @@ local function compile(o: Opts, outDir: string, writeReport: boolean)
 		)
 	end
 	local forkRecords = {}
-	for _, t in forksConv do
+	for _, t in forksHarvest do
 		local forks = {}
 		for _, f in t.forks do
 			local rec: { [string]: any } =

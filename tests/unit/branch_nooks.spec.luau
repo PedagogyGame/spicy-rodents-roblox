@@ -20,9 +20,9 @@ local LiveRig = require("@tests/lib/LiveRig")
 local ValidatorWorld = require("@server/Movement/ValidatorWorld")
 local BranchFeel = require("@shared/Movement/BranchFeel")
 local BranchNooks = require("@shared/World/BranchNooks")
+local TreeFixes = require("@shared/World/TreeFixes")
 local Curve = require("@shared/Routes/Curve")
 local Height = require("@shared/World/Height")
-local Motion = require("@shared/Routes/Motion")
 local RailWorld = require("@shared/Movement/RailWorld")
 local Registry = require("@shared/Routes/Registry")
 local SquirrelMotor = require("@shared/Movement/SquirrelMotor")
@@ -77,7 +77,8 @@ return function(t)
 			)
 			-- the compiled plan is what the rules make of the routes before it (the same everywhere: seeded per trunk), over
 			-- the records as compiled (an enclosed run's record is its own module's)
-			local recs: { any } = table.clone(d:module("Routes"))
+			-- (the harvest's with the D56 tree fixes, as the compiler hands them on: Shared/World/TreeFixes)
+			local recs: { any } = table.clone(TreeFixes.patchRecords(d:module("Routes"), d:module("TreeFixes") :: any))
 			for _, name in { "Attractions", "Sewers", "HollowTrees", "TreeShapes" } do
 				local m = d:module(name) :: any
 				for _, r in (m and m.routes) or {} do
@@ -448,6 +449,7 @@ return function(t)
 	t.test(
 		"the stash: within reach in the cup only, never from the bough it leaves or a climber on the trunk",
 		function()
+			local nearCup = 0
 			for _, p in byKind.nook do
 				local r = reg:get(p.route) :: Registry.Route
 				local e = reg:pointAt(r, 1)
@@ -467,11 +469,21 @@ return function(t)
 				-- the knot-hole sits in wood near the cup
 				local h = p.stash :: { number }
 				local dd = math.sqrt((h[1] - e.x) ^ 2 + (h[2] - e.y - C.lift) ^ 2 + (h[3] - e.z) ^ 2)
-				t.truthy(dd <= 3.5, `{r.name}: its knot-hole {dd} studs from the cup`)
+				-- (in the trunk's drawn bark since D56, the only wood wide enough for the hole that is drawn where the rules
+				-- know it: a cup ending far out along a big bough or over the trunk's top has it further off, counted below)
+				t.truthy(dd <= 10, `{r.name}: its knot-hole {dd} studs from the cup`)
+				if dd <= 3.5 then
+					nearCup += 1
+				end
 				-- where it may sit: the cup's last stretch
 				t.eq(nooks.seatAt(r.id, 0.95), p)
 				t.eq(nooks.seatAt(r.id, 0.1), nil)
 			end
+			t.truthy(
+				nearCup >= 0.9 * #byKind.nook,
+				`{nearCup} of {#byKind.nook} knot-holes within 3.5 studs of the cup`
+			)
+			print(`      {nearCup} of {#byKind.nook} knot-holes within 3.5 studs of their cup`)
 		end
 	)
 

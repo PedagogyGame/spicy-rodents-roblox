@@ -14,7 +14,7 @@ return {
 			chunks = { "BalloonArt" },
 		},
 		BranchNookRoutes = {
-			count = 1618,
+			count = 1623,
 			chunks = { "BranchNookRoutes_01", "BranchNookRoutes_02", "BranchNookRoutes_03", "BranchNookRoutes_04" },
 		},
 		BranchNooks = {
@@ -116,6 +116,10 @@ return {
 		TreeArtNext = {
 			count = 1,
 			chunks = { "TreeArtNext" },
+		},
+		TreeFixes = {
+			count = 1,
+			chunks = { "TreeFixes" },
 		},
 		TreeShapes = {
 			count = 1,

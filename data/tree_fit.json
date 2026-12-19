@@ -1,0 +1,489 @@
+{
+  "$schema": "tree fit v1 (Shared/World/TreeFixes: its header is the format)",
+  "src": "BRIEF_ADDENDUM D56 (owner, 2026-12-19): 'make the branches, on some trees work better, you can lower or raise or remove at will, but dont alter most of them, polish lightly most of them and make sure the mechanics work for the trees'. Chosen by the tree-fit check (tests/lib/TreeFit, lune run tools/review/tree_fit.luau): a harvested bough whose feet line stays inside the trunk's drawn bark for 9 studs or more, or for 30 % of its length or more, is raised to where it comes out (Shared/World/TreeFixes.raise); one that then runs straight up (over 75 degrees) for 12 studs or more is dropped. Never a hollow tree whose mouths open onto a bough (H1, H2, H12). Bridges, lookouts and the D32 grown boughs are left as they are. Three more of the ESTATE OAK SOUTH 1's boughs are dropped: they leave its trunk inside the estate mansion's walls. Five street trees' upright boughs are kept (`keep`): the computer's squirrels' road crossings (D21) need them.",
+  "rules": {
+    "raiseInside": 9,
+    "raiseShare": 0.3,
+    "dropUpright": 12,
+    "uprightDeg": 75,
+    "keep": "a named route left as it is, with the reason"
+  },
+  "routes": [
+    {
+      "route": 364,
+      "trunk": 359,
+      "name": "outer 9 bough 4",
+      "action": "keep",
+      "why": "runs straight up (over 75 degrees) for 16.5 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
+    },
+    {
+      "route": 380,
+      "trunk": 377,
+      "name": "outer 11 bough 2",
+      "action": "keep",
+      "why": "runs straight up (over 75 degrees) for 18.4 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
+    },
+    {
+      "route": 392,
+      "trunk": 385,
+      "name": "outer 12 bough 6",
+      "action": "raise",
+      "why": "inside the bark 12.0 st (34%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 395,
+      "trunk": 394,
+      "name": "outer 13 bough 0",
+      "action": "raise",
+      "why": "inside the bark 10.4 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 410,
+      "trunk": 403,
+      "name": "outer 14 bough 6",
+      "action": "raise",
+      "why": "inside the bark 12.4 st (33%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 424,
+      "trunk": 420,
+      "name": "outer 16 bough 3",
+      "action": "raise",
+      "why": "inside the bark 11.2 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 446,
+      "trunk": 445,
+      "name": "outer 19 bough 0",
+      "action": "raise",
+      "why": "inside the bark 13.4 st (40%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 477,
+      "trunk": 470,
+      "name": "outer 22 bough 6",
+      "action": "raise",
+      "why": "inside the bark 9.2 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 495,
+      "trunk": 489,
+      "name": "outer 24 bough 5",
+      "action": "raise",
+      "why": "inside the bark 9.2 st (22%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 496,
+      "trunk": 489,
+      "name": "outer 24 bough 6",
+      "action": "raise",
+      "why": "inside the bark 12.4 st (36%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 517,
+      "trunk": 514,
+      "name": "outer 27 bough 2",
+      "action": "keep",
+      "why": "runs straight up (over 75 degrees) for 19.4 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
+    },
+    {
+      "route": 521,
+      "trunk": 514,
+      "name": "outer 27 bough 6",
+      "action": "raise",
+      "why": "inside the bark 11.0 st (21%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 541,
+      "trunk": 533,
+      "name": "outer 29 bough 7",
+      "action": "keep",
+      "why": "runs straight up (over 75 degrees) for 13.5 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
+    },
+    {
+      "route": 546,
+      "trunk": 543,
+      "name": "outer 30 bough 2",
+      "action": "keep",
+      "why": "runs straight up (over 75 degrees) for 17.4 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
+    },
+    {
+      "route": 574,
+      "trunk": 566,
+      "name": "outer 33 bough 7",
+      "action": "raise",
+      "why": "inside the bark 10.0 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 691,
+      "trunk": 685,
+      "name": "outer 92 bough 5",
+      "action": "raise",
+      "why": "inside the bark 9.9 st (23%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 715,
+      "trunk": 712,
+      "name": "outer 95 bough 2",
+      "action": "raise",
+      "why": "inside the bark 9.5 st (23%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 729,
+      "trunk": 725,
+      "name": "outer 97 bough 3",
+      "action": "raise",
+      "why": "inside the bark 12.7 st (31%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 798,
+      "trunk": 792,
+      "name": "Shop Oak A bough 6",
+      "action": "raise",
+      "why": "inside the bark 10.0 st (33%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 800,
+      "trunk": 792,
+      "name": "Shop Oak A bough 8",
+      "action": "raise",
+      "why": "inside the bark 10.7 st (36%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 803,
+      "trunk": 792,
+      "name": "Shop Oak A bough 11",
+      "action": "raise",
+      "why": "inside the bark 9.2 st (23%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 806,
+      "trunk": 805,
+      "name": "Shop Oak B bough 1",
+      "action": "raise",
+      "why": "inside the bark 17.0 st (51%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 809,
+      "trunk": 805,
+      "name": "Shop Oak B bough 4",
+      "action": "raise",
+      "why": "inside the bark 11.7 st (35%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 812,
+      "trunk": 805,
+      "name": "Shop Oak B bough 7",
+      "action": "raise",
+      "why": "inside the bark 12.7 st (33%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 816,
+      "trunk": 805,
+      "name": "Shop Oak B bough 11",
+      "action": "raise",
+      "why": "inside the bark 16.2 st (39%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 825,
+      "trunk": 818,
+      "name": "Chilis Sycamore bough 7",
+      "action": "raise",
+      "why": "inside the bark 9.2 st (24%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 826,
+      "trunk": 818,
+      "name": "Chilis Sycamore bough 8",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 12.4 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 828,
+      "trunk": 818,
+      "name": "Chilis Sycamore bough 10",
+      "action": "raise",
+      "why": "inside the bark 10.5 st (30%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 830,
+      "trunk": 818,
+      "name": "Chilis Sycamore bough 12",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 18.8 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 831,
+      "trunk": 818,
+      "name": "Chilis Sycamore bough 13",
+      "action": "raise",
+      "why": "inside the bark 13.2 st (38%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 835,
+      "trunk": 833,
+      "name": "Pump Elm bough 2",
+      "action": "raise",
+      "why": "inside the bark 10.7 st (28%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 838,
+      "trunk": 833,
+      "name": "Pump Elm bough 5",
+      "action": "raise",
+      "why": "inside the bark 17.5 st (64%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 841,
+      "trunk": 833,
+      "name": "Pump Elm bough 8",
+      "action": "raise",
+      "why": "inside the bark 17.7 st (52%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 842,
+      "trunk": 833,
+      "name": "Pump Elm bough 9",
+      "action": "raise",
+      "why": "inside the bark 9.7 st (32%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 846,
+      "trunk": 845,
+      "name": "Estate Oak South 1 bough 1",
+      "action": "drop",
+      "why": "runs inside the estate mansion's walls for 8 to 14 studs: the tree stands 8.5 studs inside the box the bake draws for the mansion (the lot's whole commercial bounds), so its lower boughs leave the trunk inside the house"
+    },
+    {
+      "route": 848,
+      "trunk": 845,
+      "name": "Estate Oak South 1 bough 3",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 18.8 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 849,
+      "trunk": 845,
+      "name": "Estate Oak South 1 bough 4",
+      "action": "drop",
+      "why": "runs inside the estate mansion's walls for 8 to 14 studs: the tree stands 8.5 studs inside the box the bake draws for the mansion (the lot's whole commercial bounds), so its lower boughs leave the trunk inside the house"
+    },
+    {
+      "route": 850,
+      "trunk": 845,
+      "name": "Estate Oak South 1 bough 5",
+      "action": "drop",
+      "why": "runs inside the estate mansion's walls for 8 to 14 studs: the tree stands 8.5 studs inside the box the bake draws for the mansion (the lot's whole commercial bounds), so its lower boughs leave the trunk inside the house"
+    },
+    {
+      "route": 852,
+      "trunk": 845,
+      "name": "Estate Oak South 1 bough 7",
+      "action": "raise",
+      "why": "inside the bark 11.0 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 853,
+      "trunk": 845,
+      "name": "Estate Oak South 1 bough 8",
+      "action": "drop",
+      "why": "inside the bark 12.4 st (26%), then runs straight up for 14.0 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 856,
+      "trunk": 845,
+      "name": "Estate Oak South 1 bough 11",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 22.0 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 857,
+      "trunk": 845,
+      "name": "Estate Oak South 1 bough 12",
+      "action": "raise",
+      "why": "inside the bark 17.0 st (48%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 858,
+      "trunk": 845,
+      "name": "Estate Oak South 1 bough 13",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 14.9 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 863,
+      "trunk": 860,
+      "name": "Estate Oak South 2 bough 3",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 14.0 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 864,
+      "trunk": 860,
+      "name": "Estate Oak South 2 bough 4",
+      "action": "raise",
+      "why": "inside the bark 18.1 st (52%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 866,
+      "trunk": 860,
+      "name": "Estate Oak South 2 bough 6",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 12.3 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 868,
+      "trunk": 860,
+      "name": "Estate Oak South 2 bough 8",
+      "action": "raise",
+      "why": "inside the bark 9.5 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 880,
+      "trunk": 873,
+      "name": "Estate Sycamore South bough 7",
+      "action": "raise",
+      "why": "inside the bark 11.4 st (30%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 881,
+      "trunk": 873,
+      "name": "Estate Sycamore South bough 8",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 12.4 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 882,
+      "trunk": 873,
+      "name": "Estate Sycamore South bough 9",
+      "action": "raise",
+      "why": "inside the bark 13.2 st (34%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 884,
+      "trunk": 873,
+      "name": "Estate Sycamore South bough 11",
+      "action": "drop",
+      "why": "inside the bark 9.5 st (21%), then runs straight up for 30.8 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 885,
+      "trunk": 873,
+      "name": "Estate Sycamore South bough 12",
+      "action": "drop",
+      "why": "inside the bark 14.9 st (32%), then runs straight up for 12.9 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 886,
+      "trunk": 873,
+      "name": "Estate Sycamore South bough 13",
+      "action": "drop",
+      "why": "inside the bark 12.2 st (25%), then runs straight up for 16.9 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 887,
+      "trunk": 873,
+      "name": "Estate Sycamore South bough 14",
+      "action": "raise",
+      "why": "inside the bark 11.5 st (35%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 892,
+      "trunk": 888,
+      "name": "Villa Elm South bough 4",
+      "action": "raise",
+      "why": "inside the bark 17.5 st (48%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 894,
+      "trunk": 888,
+      "name": "Villa Elm South bough 6",
+      "action": "raise",
+      "why": "inside the bark 14.7 st (37%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 895,
+      "trunk": 888,
+      "name": "Villa Elm South bough 7",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 18.3 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 901,
+      "trunk": 900,
+      "name": "Villa Oak South bough 1",
+      "action": "raise",
+      "why": "inside the bark 15.7 st (38%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 909,
+      "trunk": 900,
+      "name": "Villa Oak South bough 9",
+      "action": "raise",
+      "why": "inside the bark 12.9 st (32%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 910,
+      "trunk": 900,
+      "name": "Villa Oak South bough 10",
+      "action": "raise",
+      "why": "inside the bark 11.2 st (26%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 914,
+      "trunk": 900,
+      "name": "Villa Oak South bough 14",
+      "action": "drop",
+      "why": "inside the bark 13.7 st (30%), then runs straight up for 12.8 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 918,
+      "trunk": 915,
+      "name": "Villa Sycamore South bough 3",
+      "action": "raise",
+      "why": "inside the bark 18.9 st (55%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 920,
+      "trunk": 915,
+      "name": "Villa Sycamore South bough 5",
+      "action": "raise",
+      "why": "inside the bark 14.0 st (39%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 922,
+      "trunk": 915,
+      "name": "Villa Sycamore South bough 7",
+      "action": "raise",
+      "why": "inside the bark 12.2 st (39%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 924,
+      "trunk": 915,
+      "name": "Villa Sycamore South bough 9",
+      "action": "drop",
+      "why": "runs straight up (over 75 degrees) for 18.9 st, which the squirrel can only run level-bodied"
+    },
+    {
+      "route": 925,
+      "trunk": 915,
+      "name": "Villa Sycamore South bough 10",
+      "action": "raise",
+      "why": "inside the bark 9.7 st (31%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 931,
+      "trunk": 928,
+      "name": "Treehouse Oak bough 3",
+      "action": "raise",
+      "why": "inside the bark 12.7 st (33%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "route": 1192,
+      "trunk": 1188,
+      "name": "QUAY WILLOW bough 4",
+      "action": "raise",
+      "why": "inside the bark 9.4 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    }
+  ]
+}

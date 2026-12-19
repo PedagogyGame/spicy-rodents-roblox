@@ -4,7 +4,7 @@
 -- little place to hangout, cozy!"; where they are: Shared/World/BranchNooks). Plain parts, few of them, none solid,
 -- none queried, none touched, no shadows (the motor runs the routes; these are only seen), coloured as the tree's own
 -- stand-in bark (worldgen Builders/Trees' BARKS by trunk id), drawn so the feet on the route's line stand on them
--- (Routes/Motion §14: the feet are BranchNooks.C.lift over a branch's line):
+-- (Routes/Motion §14: the feet are the route's visualOffset, else BranchNooks.C.lift, over a branch's line):
 --   NOOK (6 parts)    a dark floor disc in a bark bowl, three bark walls round its back (the trunk side, clear of the
 --                     way in; the front open to the view out), and a soft low lip across the way in, stepped over
 --   STASH (2)         a knot-hole: a pale bark ring with a dark hole in it, in the wood beside the cup; acorns (up to
@@ -170,9 +170,11 @@ local function disc(
 	)
 end
 
+-- the feet over a route's line: its own lift where it has one (an apple tree's boughs, a woods tree's, scaled), the
+-- branch lift otherwise (BRIEF_ADDENDUM D56: a nodule on an apple bough stood half a stud over the bark)
 local function feetAt(reg: any, route: any, t: number): (number, number, number)
 	local p = reg:pointAt(route, t)
-	return p.x, p.y + BranchNooks.C.lift, p.z
+	return p.x, p.y + (route.visualOffset or BranchNooks.C.lift), p.z
 end
 
 -- the level way the route runs at t (unit)

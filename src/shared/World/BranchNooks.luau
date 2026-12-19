@@ -14,7 +14,7 @@
 --             crook between the bough and the bark; it ends a step lower than the bough, in a cupped hollow drawn round
 --             its end (Client/World/BranchNookView: a floor, bark walls, a soft lip). Up to C.nooksPerTree a tree (one
 --             more on a big tree), on different boughs, lowest first.
---   STASH     each nook has one: a knot-hole cache in the bark beside its cup (off to the side of the branch point),
+--   STASH     each nook has one: a knot-hole cache in the trunk's bark beside its cup (off to the side of the branch point),
 --             a stash spot of the nut system: E in the cup stores what the squirrel carries or takes nuts out, per
 --             player (Server/Foraging/BranchStash; the hint "E  stash" shows within C.stashReach).
 --   HANGOUT   at the wider forks (a bough whose neighbour on that side leaves the trunk at least C.hangoutGap degrees
@@ -35,7 +35,9 @@
 --                                                                  far; blocked(x, y, z): a building's box holds it)
 --   BranchNooks.new(compiled) -> Nooks                            a lookup over generated/BranchNooks.luau
 --   BranchNooks.nodules(route) -> { number }                      arc distances (studs) of a branch's knots (cached)
---   BranchNooks.barkRadius(trunk, t) -> studs                     the bark the game takes a trunk to have at t
+--   BranchNooks.barkRadius(trunk, t) -> studs                     the bark the game takes a trunk to have at t (with
+--                                                                  the climb's pad: where a climbing body is)
+--   BranchNooks.drawnBark(trunk, t) -> studs                      the drawn bark itself at t (Routes/Motion.barkRadius)
 --   BranchNooks.rngOf(text) -> () -> [0, 1)
 --   BranchNooks.C
 -- Compiled: routes { RouteRecord } (origin "branchNook"), places { Place }, trees { { trunk, nooks, hangouts, spurs }
@@ -72,10 +74,15 @@ BranchNooks.C = table.freeze({
 	cupLip = 0.35, -- the soft lip at its front
 	nookSurface = 1.0, -- the nook's surfaceRadius
 	-- a stash: a knot-hole in the bark beside the cup, stashUp over the cup's floor, stashSide studs round the trunk
-	-- from the cup toward the bough it left; used from the cup: the body's point (the motor's, which the server holds)
+	-- from the cup away from the bough it left; used from the cup: the body's point (the motor's, which the server holds)
 	-- within stashReach of the nook's far end
 	stashUp = 0.7,
 	stashSide = 0.9,
+	stashTurns = table.freeze({ 1, 2, -1, 3, -2, 4, 0 }), -- stashSide steps round the trunk, tried in turn (D56)
+	stashClear = 1.8, -- studs from any walk's feet line (a route's line, C.lift under them) but the trunk's
+	stashTop = 0.3, -- under the trunk's top (with the hole's radius)
+	stashFar = 3.3, -- studs from the feet in the cup, at most (none that near: the nearest spots)
+	stashUps = table.freeze({ 0, 0.7 }), -- and higher up the bark by this, where every spot at stashUp is crowded
 	stashReach = 1.5,
 	stashMargin = 0.4, -- no other route comes within stashReach + this of a cup
 	stashHole = 0.55, -- the hole's radius
@@ -168,13 +175,17 @@ function BranchNooks.barkRadius(trunk: any, t: number): number
 	if trunk.flags and (trunk.flags.fixedSurfaceZ or trunk.flags.isPole) then
 		return r + MC.visualTrunkFixedPad
 	end
-	local tapered
-	if trunk.flags and trunk.flags.isGiant then
-		tapered = math.max(MC.visualGiantMinR, r / 0.95 - MC.visualGiantTaper * t)
-	else
-		tapered = math.max(MC.visualTrunkMinR, r * (1 - MC.visualTrunkTaper * t))
+	return Motion.barkRadius(trunk, t) + MC.visualTrunkPad
+end
+
+-- drawnBark(trunk, t): the drawn bark itself at t (Routes/Motion.barkRadius: where a climbing squirrel's paws are), the
+-- surface a knot-hole is set in (BRIEF_ADDENDUM D56: they stood the climb's pad, 0.7 stud, off the bark)
+function BranchNooks.drawnBark(trunk: any, t: number): number
+	local r = if trunk.surfaceRadius > 0 then trunk.surfaceRadius else Motion.C.visualDefaultR
+	if trunk.flags and (trunk.flags.fixedSurfaceZ or trunk.flags.isPole) then
+		return r
 	end
-	return tapered + MC.visualTrunkPad
+	return Motion.barkRadius(trunk, t)
 end
 
 -- nodules(route): the arc distances (studs from its start) of the knots on a branch's run path: none on anything but
@@ -524,39 +535,50 @@ function BranchNooks.plan(
 			local dx, dz = rotate(hx, hz, turn)
 			return pointsFrom(s, dx, dz, len, rise, 0, curl)
 		end
-		-- the knot-hole for a cup ending at `e` (the motor's point): in the nearer wood, the trunk's bark round toward the
-		-- bough it left, or the bough's own bark beside the cup; its middle and level normal out of the wood
-		local function knotHole(b: any, e: V3, side: number): { number }
-			local fx, fy, fz = e.x, e.y + C.lift, e.z -- the feet in the cup
-			local y = fy + C.stashUp
-			local a, ta = trunkAt(reg, trunk, y)
-			local R = BranchNooks.barkRadius(trunk, ta)
-			local ang = math.atan2(e.x - a.x, e.z - a.z) - side * C.stashSide / math.max(R, 0.5)
-			local nx, nz = math.sin(ang), math.cos(ang)
-			local onTrunk = { a.x + nx * R, y, a.z + nz * R, nx, nz }
-			-- the bough: its sample nearest the cup, the bark facing the cup
-			local best, bd = nil, math.huge
-			for _, q in reg:samples(b) do
-				local dd = (q.x - e.x) ^ 2 + (q.y - e.y) ^ 2 + (q.z - e.z) ^ 2
-				if dd < bd then
-					best, bd = q, dd
+		-- the knot-hole for a cup ending at `e` (the motor's point): in the trunk's drawn bark beside the cup, round from
+		-- it away from the bough it left (or further round, or the other way, where a bough's wood or a walk is nearer than
+		-- C.stashClear; where none is that clear, the clearest), under the trunk's top; its middle and level normal out of the bark. (BRIEF_ADDENDUM D56: the hole
+		-- stood the climb's pad, 0.7 stud, off the trunk's bark, one on a bough stood off a bark whose thickness only the
+		-- art knows, and one over a trunk's top hung in the air: the trunk's drawn bark is known for every tree,
+		-- Routes/Motion.barkRadius)
+		local function knotHole(_b: any, e: V3, side: number): { number }
+			local samples = reg:samples(trunk)
+			local top = samples[#samples].y - C.stashHole - C.stashTop
+			local y = math.min(e.y + C.lift + C.stashUp, top)
+			local cands = {}
+			local nd = math.huge
+			for _, up in C.stashUps do
+				local yy = math.min(y + up, top)
+				local a, ta = trunkAt(reg, trunk, yy)
+				local R = BranchNooks.drawnBark(trunk, ta)
+				for _, k in C.stashTurns do
+					local ang = math.atan2(e.x - a.x, e.z - a.z) + side * k * C.stashSide / math.max(R, 0.5)
+					local nx, nz = math.sin(ang), math.cos(ang)
+					local h = { r4(a.x + nx * R), r4(yy), r4(a.z + nz * R), r4(nx), r4(nz) }
+					local far = math.sqrt((h[1] - e.x) ^ 2 + (h[2] - e.y - C.lift) ^ 2 + (h[3] - e.z) ^ 2)
+					nd = math.min(nd, far)
+					table.insert(cands, { h = h, far = far })
 				end
 			end
-			local q = best :: V3
-			local qx, qz = e.x - q.x, e.z - q.z
-			local ql = math.sqrt(qx * qx + qz * qz)
-			local pick = onTrunk
-			if ql > 1e-6 then
-				local rb = C.boughBark
-				local onBough = { q.x + qx / ql * rb, q.y + C.lift * 0.6, q.z + qz / ql * rb, qx / ql, qz / ql }
-				local function far(h: { number }): number
-					return (h[1] - fx) ^ 2 + (h[2] - fy) ^ 2 + (h[3] - fz) ^ 2
-				end
-				if far(onBough) < far(onTrunk) then
-					pick = onBough
+			-- (within reach of the cup: the hole is where the nuts go; a cup that ends further out, along a big bough or over
+			-- the trunk's top, takes the spots nearest it: only a trunk's bark is wide enough for the hole and its ring and is
+			-- drawn where the rules know it; each kept clear of the walks' feet lines, a route's line C.lift under them)
+			local reach = math.max(C.stashFar, nd + 0.6)
+			local best: { number }? = nil
+			local room = -1
+			for _, c in cands do
+				if c.far <= reach then
+					local h = c.h
+					local d = nearestOther(ctx.hash, { x = h[1], y = h[2] - C.lift, z = h[3] }, { [trunk.id] = true })
+					if d >= C.stashClear and c.far <= C.stashFar then
+						return h
+					end
+					if d > room then
+						best, room = h, d
+					end
 				end
 			end
-			return { r4(pick[1]), r4(pick[2]), r4(pick[3]), r4(pick[4]), r4(pick[5]) }
+			return best :: { number }
 		end
 		local function crook(kind: string, b: any, outs: { number }, turns: { number }, len: number, sides: { number })
 			for _, out in outs do

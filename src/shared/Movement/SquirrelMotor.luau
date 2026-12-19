@@ -2131,14 +2131,23 @@ local GS = {
 }
 
 -- drawnOf(world, route): how far the drawn pose (Motion.visualPose) lies off a route's samples, the most across (at its
--- start, where a trunk is widest and a bough's clearance off its trunk most) and the lift (a bough's, a wire's: the same
+-- start, where a tapering trunk is widest and a bough's clearance off its trunk most; a trunk's own drawn bark at its
+-- widest) and the lift (a bough's, a wire's: the same
 -- all along), kept per route (the grab search asks it of every sample a grab may take)
 local drawnCache: { [any]: { across: number, lift: number } } = setmetatable({}, { __mode = "k" }) :: any
 local function drawnOf(world: World, r: Registry.Route): { across: number, lift: number }
 	local d = drawnCache[r]
 	if d == nil then
 		local w = Motion.visualPose(world, r, 0, Curve.vec3(0, 0, 0), 1, 0)
-		d = { across = math.sqrt(w.x * w.x + w.z * w.z), lift = math.max(0, w.y) }
+		local across = math.sqrt(w.x * w.x + w.z * w.z)
+		-- (a trunk with its own drawn bark, D56, need not be widest at its start: its widest)
+		local bark = (r :: any).bark
+		if r.kind == "trunk" and bark and not (r.flags.fixedSurfaceZ or r.flags.isPole) then
+			for _, b in bark do
+				across = math.max(across, b + Motion.C.visualTrunkPad)
+			end
+		end
+		d = { across = across, lift = math.max(0, w.y) }
 		drawnCache[r] = d
 	end
 	return d :: { across: number, lift: number }

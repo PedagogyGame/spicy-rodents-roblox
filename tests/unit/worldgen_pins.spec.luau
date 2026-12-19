@@ -93,9 +93,11 @@ return function(t)
 		-- re-pinned 2026-12-17: the core back-yard pool's glass plate no longer covers its whole lot (D54: the plate is
 		-- the pool's water now, World/WaterSpots), so the yard fence across that lot (Fence_13 Panel_1) stands on the
 		-- ground, 0.11 st lower, instead of on the plate
+		-- re-pinned 2026-12-19: D56 tree fixes (data/tree_fit.json): 45 harvested boughs raised to where they come out of
+		-- the bark and 23 dropped, so the invisible bark proxies along them moved or went (no road, lamp or skyline moved)
 		t.eq(
 			Bake.fnv(table.concat(props, "\n")),
-			"9c9363309ae85db6",
+			"db6d236d651b341b",
 			"props or roads moved: re-pin only on purpose (D41: the start tree keeps 5 boughs)"
 		)
 	end)

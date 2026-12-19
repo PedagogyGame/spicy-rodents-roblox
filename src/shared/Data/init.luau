@@ -15,6 +15,7 @@
 
 local Registry = require("./Routes/Registry")
 local TreeShapes = require("./World/TreeShapes")
+local TreeFixes = require("./World/TreeFixes")
 
 export type Loader = (name: string) -> any?
 
@@ -141,9 +142,12 @@ function Data.new(loader: Loader): Data
 			local entry = self:index().modules.Routes
 			local loaders = {}
 			if entry then
+				-- (the D56 tree fixes, data/tree_fit.json, Shared/World/TreeFixes: a few harvested boughs raised to where
+				-- they come out of the bark or dropped, the hollow trees' drawn bark; the chunks themselves are as harvested)
+				local fixes = if self:index().modules.TreeFixes then loadName(self, "TreeFixes") else nil
 				for i, chunk in entry.chunks do
 					loaders[i] = function()
-						return loadName(self, chunk) or {}
+						return TreeFixes.patchRecords(loadName(self, chunk) or {}, fixes)
 					end
 				end
 			else
@@ -226,6 +230,10 @@ function Data.new(loader: Loader): Data
 			return cached
 		end
 		local merged: { any } = self:module("Forks")
+		-- (the D56 tree fixes: a dropped bough's fork gone, a raised one's where it now leaves the trunk)
+		if self:index().modules.TreeFixes then
+			merged = TreeFixes.patchForks(merged, loadName(self, "TreeFixes"))
+		end
 		if self:index().modules.TreeShapes then
 			local s = loadName(self, "TreeShapes")
 			if s and s.forks and #s.forks > 0 then

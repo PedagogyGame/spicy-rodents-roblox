@@ -522,10 +522,10 @@ return {
 			forks = {
 				{
 					branch = 9860,
-					height = 19.0821,
-					origin = { -200.1704, 19.175, -200.0051 },
-					outward = { 0.9262044690626728, 0, 0.377021592867481 },
-					t = 0.4230769230769231,
+					height = 35.4595,
+					origin = { -200.299, 35.4595, -200.8104 },
+					outward = { 0.7793667803014245, 0, 0.6265679705846693 },
+					t = 0.8076923076923077,
 					trunkClearance = 2.95,
 				},
 				{
@@ -546,10 +546,10 @@ return {
 				},
 				{
 					branch = 9863,
-					height = 25.6577,
-					origin = { -199.739, 25.275, -199.3793 },
-					outward = { -0.3794430827752739, 0, -0.9252150814453882 },
-					t = 0.5769230769230769,
+					height = 37.9238,
+					origin = { -200.1954, 37.9238, -201.065 },
+					outward = { -0.4332443442965575, 0, -0.9012765048169435 },
+					t = 0.8653846153846154,
 					trunkClearance = 2.95,
 				},
 				{
@@ -2253,15 +2253,22 @@ return {
 				isPole = false,
 				treeTravel = true,
 			},
-			length = 41.9225,
+			length = 27.7964,
 			origin = "treeShape",
 			points = {
-				{ -200.1704, 19.175, -200.0051 },
-				{ -196.7694, 44.4991, -198.74 },
-				{ -188.3083, 54.386, -196.091 },
+				{ -200.299, 35.4595, -200.8104 },
+				{ -198.8295, 35.3271, -199.4485 },
+				{ -198.4622, 38.1559, -199.311 },
+				{ -197.9227, 40.9531, -199.1217 },
+				{ -197.1071, 43.6743, -198.8498 },
+				{ -195.8812, 46.2189, -198.456 },
+				{ -194.3037, 48.5448, -197.9591 },
+				{ -192.4905, 50.676, -197.393 },
+				{ -190.4993, 52.6259, -196.7737 },
+				{ -188.3374, 54.3656, -196.1002 },
 				{ -185.7809, 55.2915, -195.2998 },
 			},
-			sampleCount = 52,
+			sampleCount = 35,
 			speedMult = 1,
 			sprintMult = 1,
 			surfaceRadius = 3.375,
@@ -2331,15 +2338,22 @@ return {
 				isPole = false,
 				treeTravel = true,
 			},
-			length = 40.011,
+			length = 28.8452,
 			origin = "treeShape",
 			points = {
-				{ -199.739, 25.275, -199.3793 },
-				{ -203.1089, 48.8528, -205.6106 },
-				{ -209.3008, 59.3051, -207.7827 },
+				{ -200.1954, 37.9238, -201.065 },
+				{ -201.0535, 37.929, -202.7857 },
+				{ -201.3874, 40.7918, -203.5517 },
+				{ -201.817, 43.6453, -204.3032 },
+				{ -202.4056, 46.4771, -205.0285 },
+				{ -203.2551, 49.2523, -205.7047 },
+				{ -204.4583, 51.9155, -206.29 },
+				{ -205.9284, 54.4589, -206.7986 },
+				{ -207.5713, 56.9023, -207.2702 },
+				{ -209.2933, 59.2944, -207.78 },
 				{ -211.1504, 61.5196, -208.4315 },
 			},
-			sampleCount = 50,
+			sampleCount = 36,
 			speedMult = 1,
 			sprintMult = 1,
 			surfaceRadius = 3.375,
@@ -2824,10 +2838,10 @@ return {
 		{
 			kind = "planted",
 			boughs = {
-				{ at = 18.2071, route = 9860, tier = "copy" },
+				{ at = 34.5845, route = 9860, tier = "copy" },
 				{ at = 18.2071, route = 9861, tier = "copy" },
 				{ at = 24.7827, route = 9862, tier = "copy" },
-				{ at = 24.7827, route = 9863, tier = "copy" },
+				{ at = 37.0488, route = 9863, tier = "copy" },
 				{ at = 30.5364, route = 9864, tier = "copy" },
 			},
 			label = "BACK LOT OAK",
@@ -2867,7 +2881,11 @@ return {
 				z = -1408.077,
 				y = 13.685,
 				climb = {
-					trunk = { height = 11.947, radius = 1 },
+					trunk = {
+						bark = { 0.425 },
+						height = 11.947,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 3.54,
@@ -2878,7 +2896,11 @@ return {
 				z = -1420.459,
 				y = 14.713,
 				climb = {
-					trunk = { height = 18.117, radius = 1 },
+					trunk = {
+						bark = { 0.652 },
+						height = 18.117,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 5.436,
@@ -2889,7 +2911,11 @@ return {
 				z = -1405.461,
 				y = 15.399,
 				climb = {
-					trunk = { height = 17.943, radius = 1 },
+					trunk = {
+						bark = { 0.638 },
+						height = 17.943,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 5.318,
@@ -2900,7 +2926,11 @@ return {
 				z = -1410.666,
 				y = 15.049,
 				climb = {
-					trunk = { height = 14.797, radius = 1 },
+					trunk = {
+						bark = { 0.485 },
+						height = 14.797,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.044,
@@ -2911,7 +2941,11 @@ return {
 				z = -1485.363,
 				y = 2.839,
 				climb = {
-					trunk = { height = 15.338, radius = 1 },
+					trunk = {
+						bark = { 0.596 },
+						height = 15.338,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.966,
@@ -2922,7 +2956,11 @@ return {
 				z = -1479.124,
 				y = 3.729,
 				climb = {
-					trunk = { height = 12.462, radius = 1 },
+					trunk = {
+						bark = { 0.478 },
+						height = 12.462,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 3.982,
@@ -2933,7 +2971,11 @@ return {
 				z = -1453.593,
 				y = 1.515,
 				climb = {
-					trunk = { height = 16.331, radius = 1 },
+					trunk = {
+						bark = { 0.636 },
+						height = 16.331,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 5.299,
@@ -2944,7 +2986,11 @@ return {
 				z = -1727.45,
 				y = 20.153,
 				climb = {
-					trunk = { height = 19.316, radius = 1 },
+					trunk = {
+						bark = { 0.638 },
+						height = 19.316,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 5.32,
@@ -2955,7 +3001,11 @@ return {
 				z = -1740.443,
 				y = 16.587,
 				climb = {
-					trunk = { height = 15.579, radius = 1 },
+					trunk = {
+						bark = { 0.622 },
+						height = 15.579,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 5.183,
@@ -2966,7 +3016,11 @@ return {
 				z = -1785.623,
 				y = 35.581,
 				climb = {
-					trunk = { height = 17.391, radius = 1 },
+					trunk = {
+						bark = { 0.569 },
+						height = 17.391,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.744,
@@ -2977,7 +3031,11 @@ return {
 				z = -1789.085,
 				y = 34.541,
 				climb = {
-					trunk = { height = 14.375, radius = 1 },
+					trunk = {
+						bark = { 0.523 },
+						height = 14.375,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.355,
@@ -2988,7 +3046,11 @@ return {
 				z = -1796.746,
 				y = 29.57,
 				climb = {
-					trunk = { height = 16.4, radius = 1 },
+					trunk = {
+						bark = { 0.629 },
+						height = 16.4,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 5.241,
@@ -2999,7 +3061,11 @@ return {
 				z = -1803.641,
 				y = 33.988,
 				climb = {
-					trunk = { height = 16.227, radius = 1 },
+					trunk = {
+						bark = { 0.563 },
+						height = 16.227,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.688,
@@ -3010,7 +3076,11 @@ return {
 				z = -1546.31,
 				y = 54.788,
 				climb = {
-					trunk = { height = 15.191, radius = 1 },
+					trunk = {
+						bark = { 0.605 },
+						height = 15.191,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 5.042,
@@ -3021,7 +3091,11 @@ return {
 				z = -1559.624,
 				y = 54.212,
 				climb = {
-					trunk = { height = 13.188, radius = 1 },
+					trunk = {
+						bark = { 0.457 },
+						height = 13.188,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 3.809,
@@ -3032,7 +3106,11 @@ return {
 				z = -1552.091,
 				y = 50.762,
 				climb = {
-					trunk = { height = 12.68, radius = 1 },
+					trunk = {
+						bark = { 0.463 },
+						height = 12.68,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 3.858,
@@ -3043,7 +3121,11 @@ return {
 				z = -1543.999,
 				y = 48.525,
 				climb = {
-					trunk = { height = 14.402, radius = 1 },
+					trunk = {
+						bark = { 0.462 },
+						height = 14.402,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 3.85,
@@ -3054,7 +3136,11 @@ return {
 				z = -1560.447,
 				y = 54.782,
 				climb = {
-					trunk = { height = 11.445, radius = 1 },
+					trunk = {
+						bark = { 0.402 },
+						height = 11.445,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 3.346,
@@ -3065,7 +3151,11 @@ return {
 				z = -1782.269,
 				y = 77.556,
 				climb = {
-					trunk = { height = 13.493, radius = 1 },
+					trunk = {
+						bark = { 0.495 },
+						height = 13.493,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.128,
@@ -3076,7 +3166,11 @@ return {
 				z = -1773.388,
 				y = 74.55,
 				climb = {
-					trunk = { height = 18.505, radius = 1 },
+					trunk = {
+						bark = { 0.695 },
+						height = 18.505,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 5.791,
@@ -3087,7 +3181,11 @@ return {
 				z = -1685.302,
 				y = 96.086,
 				climb = {
-					trunk = { height = 11.534, radius = 1 },
+					trunk = {
+						bark = { 0.373 },
+						height = 11.534,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 3.109,
@@ -3098,7 +3196,11 @@ return {
 				z = -1684.137,
 				y = 96.952,
 				climb = {
-					trunk = { height = 18.965, radius = 1 },
+					trunk = {
+						bark = { 0.738 },
+						height = 18.965,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 6.15,
@@ -3109,7 +3211,11 @@ return {
 				z = -1647.486,
 				y = 23.337,
 				climb = {
-					trunk = { height = 15.211, radius = 1 },
+					trunk = {
+						bark = { 0.593 },
+						height = 15.211,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.939,
@@ -3120,7 +3226,11 @@ return {
 				z = -1648.51,
 				y = 27.448,
 				climb = {
-					trunk = { height = 13.365, radius = 1 },
+					trunk = {
+						bark = { 0.523 },
+						height = 13.365,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.355,
@@ -3131,7 +3241,11 @@ return {
 				z = -1643.847,
 				y = 25.523,
 				climb = {
-					trunk = { height = 12.72, radius = 1 },
+					trunk = {
+						bark = { 0.436 },
+						height = 12.72,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 3.63,
@@ -3142,7 +3256,11 @@ return {
 				z = -1846.422,
 				y = 22.405,
 				climb = {
-					trunk = { height = 15.652, radius = 1 },
+					trunk = {
+						bark = { 0.521 },
+						height = 15.652,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.344,
@@ -3153,7 +3271,11 @@ return {
 				z = -1846.358,
 				y = 24.721,
 				climb = {
-					trunk = { height = 14, radius = 1 },
+					trunk = {
+						bark = { 0.512 },
+						height = 14,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.265,
@@ -3164,7 +3286,11 @@ return {
 				z = -1844.527,
 				y = 27.058,
 				climb = {
-					trunk = { height = 11.634, radius = 1 },
+					trunk = {
+						bark = { 0.429 },
+						height = 11.634,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 3.577,
@@ -3175,7 +3301,11 @@ return {
 				z = -1858.175,
 				y = 22.289,
 				climb = {
-					trunk = { height = 17.968, radius = 1 },
+					trunk = {
+						bark = { 0.582 },
+						height = 17.968,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.848,
@@ -3186,7 +3316,11 @@ return {
 				z = -1865.114,
 				y = 23.918,
 				climb = {
-					trunk = { height = 16.183, radius = 1 },
+					trunk = {
+						bark = { 0.586 },
+						height = 16.183,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.882,
@@ -3197,7 +3331,11 @@ return {
 				z = -1563.963,
 				y = 65.869,
 				climb = {
-					trunk = { height = 15.562, radius = 1 },
+					trunk = {
+						bark = { 0.55 },
+						height = 15.562,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 4.58,
@@ -3208,7 +3346,11 @@ return {
 				z = -1572.788,
 				y = 72.962,
 				climb = {
-					trunk = { height = 15.861, radius = 1 },
+					trunk = {
+						bark = { 0.609 },
+						height = 15.861,
+						radius = 1,
+					},
 				},
 				label = "LOOKOUT CONIFER",
 				reach = 5.074,
@@ -3219,7 +3361,11 @@ return {
 				z = -1018.616,
 				y = 7.33,
 				climb = {
-					trunk = { height = 10.5, radius = 1.2 },
+					trunk = {
+						bark = { 0.84 },
+						height = 10.5,
+						radius = 1.2,
+					},
 				},
 				label = "HEDGEROW OAK",
 				reach = 8,
@@ -3230,7 +3376,11 @@ return {
 				z = -1098.513,
 				y = 8.685,
 				climb = {
-					trunk = { height = 10.5, radius = 1.2 },
+					trunk = {
+						bark = { 0.84 },
+						height = 10.5,
+						radius = 1.2,
+					},
 				},
 				label = "HEDGEROW OAK",
 				reach = 8,
@@ -3241,7 +3391,11 @@ return {
 				z = -1166.191,
 				y = 7.96,
 				climb = {
-					trunk = { height = 10.5, radius = 1.2 },
+					trunk = {
+						bark = { 0.84 },
+						height = 10.5,
+						radius = 1.2,
+					},
 				},
 				label = "HEDGEROW OAK",
 				reach = 8,
@@ -3252,7 +3406,11 @@ return {
 				z = -1214.848,
 				y = 11.278,
 				climb = {
-					trunk = { height = 10.5, radius = 1.2 },
+					trunk = {
+						bark = { 0.84 },
+						height = 10.5,
+						radius = 1.2,
+					},
 				},
 				label = "HEDGEROW OAK",
 				reach = 8,
@@ -3263,7 +3421,11 @@ return {
 				z = -978.347,
 				y = 3.322,
 				climb = {
-					trunk = { height = 10.5, radius = 1.2 },
+					trunk = {
+						bark = { 0.84 },
+						height = 10.5,
+						radius = 1.2,
+					},
 				},
 				label = "HEDGEROW OAK",
 				reach = 8,
@@ -3274,7 +3436,11 @@ return {
 				z = -1158.935,
 				y = 8.326,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3285,7 +3451,11 @@ return {
 				z = -1173.28,
 				y = 8.622,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3296,7 +3466,11 @@ return {
 				z = -1172.585,
 				y = 9.071,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3307,7 +3481,11 @@ return {
 				z = -1179.614,
 				y = 8.111,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3318,7 +3496,11 @@ return {
 				z = -1193.959,
 				y = 8.349,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3329,7 +3511,11 @@ return {
 				z = -1193.265,
 				y = 8.857,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3340,7 +3526,11 @@ return {
 				z = -1200.293,
 				y = 7.697,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3351,7 +3541,11 @@ return {
 				z = -1214.638,
 				y = 7.873,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3362,7 +3556,11 @@ return {
 				z = -1213.944,
 				y = 8.449,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3373,7 +3571,11 @@ return {
 				z = -1220.973,
 				y = 7.097,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3384,7 +3586,11 @@ return {
 				z = -1235.318,
 				y = 7.206,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
@@ -3395,7 +3601,11 @@ return {
 				z = -1234.623,
 				y = 7.837,
 				climb = {
-					trunk = { height = 5, radius = 1 },
+					trunk = {
+						bark = { 0.465 },
+						height = 5,
+						radius = 1,
+					},
 				},
 				label = "ORCHARD APPLE",
 				reach = 4.3,
