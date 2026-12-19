@@ -27,6 +27,10 @@
 --     and the voxel terrain (whose surface can sit up to about a stud above the analytic height).
 --     Possessed bodies stand on their own motor's raycast ground or Humanoid, so they get smoothing
 --     only (people none); squirrels up trees and on roofs keep their route heights.
+--   * Lying along the ground (owner D56): an AI squirrel's probe asks the ground under all four paws
+--     (Shared/Movement/GroundPose) and the visible body is pitched and rolled about its soles to lie along it, as
+--     a held squirrel is drawn (Movement/SquirrelVisual); until D56 it stood level on the ground under its hind
+--     toes, its fore paws and head in any rise. Liveliness then adds only the slope its root does not show.
 --   * Kinematic bodies (Controllers/KinematicPose: the held squirrel) draw their own eased pose, so
 --     nothing is layered on it: no height smoothing, no probe; the stride phase advances at the motor's
 --     cadence and the swing follows the motor's speed, never the observed displacement. Whatever
@@ -104,6 +108,7 @@ local PeopleMotion = require("./PeopleMotion")
 local KinematicPose = require("../Controllers/KinematicPose")
 local Import = require("../Import")
 local AirTrick = Import.shared("Movement/AirTrick") :: typeof(require("../../shared/Movement/AirTrick"))
+local GroundPose = Import.shared("Movement/GroundPose") :: typeof(require("../../shared/Movement/GroundPose"))
 local PossessionState =
 	Import.shared("Actors/PossessionState") :: typeof(require("../../shared/Actors/PossessionState"))
 local Height = Import.shared("World/Height") :: typeof(require("../../shared/World/Height"))
@@ -170,6 +175,12 @@ type Entry = {
 	settle: Settle,
 	fix: number, -- studs, the ground-contact correction now (eased)
 	fixTarget: number,
+	-- a squirrel's attitude on the ground under its paws (owner D56, Movement/GroundPose): nose-up pitch and roll
+	-- (+: right side up) about its soles, now (eased) and as the last probe found them
+	groundPitch: number,
+	groundRoll: number,
+	groundPitchTarget: number,
+	groundRollTarget: number,
 	nextProbe: number,
 	anchored: boolean,
 	applied: number,
@@ -258,6 +269,9 @@ AnimationDriver.FIX_MIN = -0.75
 AnimationDriver.FIX_MAX = 1.4
 AnimationDriver.CLEARANCE = 0.04 -- soles rest this much above the surface found
 AnimationDriver.NEAR_GROUND = 2 -- only soles this close to the terrain are probed (not squirrels up trees)
+-- (owner D56) a squirrel whose ground is within this of the terrain's height lies along the ground under its paws (a
+-- fence, a roof or a bough it stands on is not ground: it stays level)
+AnimationDriver.GROUND_FIT = 1.5
 AnimationDriver.KIN_RATE = 23 -- 1/s: a kinematic body sheds its carried offset at v5.4's visual easing rate
 AnimationDriver.SIT_SEAT = 1.35 -- studs from an R15 root down to what the sit clip sits on
 AnimationDriver.POSE_RATE = 6 -- 1/s: how fast a patient sinks into (or rises out of) the pose
@@ -1040,6 +1054,10 @@ function AnimationDriver.start(opts: Opts): Driver
 			settle = AnimationDriver.newSettle(),
 			fix = 0,
 			fixTarget = 0,
+			groundPitch = 0,
+			groundRoll = 0,
+			groundPitchTarget = 0,
+			groundRollTarget = 0,
 			nextProbe = os.clock() + ((#model.Name * 0.173) % 1) * AnimationDriver.PROBE_EVERY,
 			anchored = root.Anchored,
 			applied = 0,
@@ -1277,6 +1295,7 @@ function AnimationDriver.start(opts: Opts): Driver
 			-- on the sky lift (Client/Rides/SkyLiftView puts the root on its seat each frame): no settle, no probe
 			e.settle.live = false
 			e.fix, e.fixTarget = 0, 0
+			e.groundPitch, e.groundRoll, e.groundPitchTarget, e.groundRollTarget = 0, 0, 0, 0
 			if e.follow then
 				e.follow.live = false
 			end
@@ -1288,6 +1307,8 @@ function AnimationDriver.start(opts: Opts): Driver
 				e.kin = true
 				e.fix, e.fixTarget = e.applied, 0
 				e.settle.live = false
+				-- (the controller draws the held body's attitude on the ground itself: SquirrelVisual)
+				e.groundPitch, e.groundRoll, e.groundPitchTarget, e.groundRollTarget = 0, 0, 0, 0
 			end
 			e.anchored = anchored
 			e.fix *= math.exp(-dt * AnimationDriver.KIN_RATE)
@@ -1318,7 +1339,7 @@ function AnimationDriver.start(opts: Opts): Driver
 		if anchored then
 			if now >= e.nextProbe then
 				e.nextProbe = now + AnimationDriver.PROBE_EVERY
-				local target = 0
+				local target, pitch, roll = 0, 0, 0
 				local sole = pos.Y - e.footDrop
 				if
 					(pos - camPos).Magnitude < AnimationDriver.PROBE_RANGE
@@ -1327,18 +1348,36 @@ function AnimationDriver.start(opts: Opts): Driver
 					local hit =
 						workspace:Raycast(Vector3.new(pos.X, sole + AnimationDriver.PROBE_UP, pos.Z), DOWN, probe)
 					if hit and hit.Normal.Y > 0.6 then
-						local lift = hit.Position.Y + AnimationDriver.CLEARANCE - sole
+						local ground = hit.Position.Y
+						if
+							e.species == "squirrel"
+							and math.abs(ground - Height.at(pos.X, pos.Z)) < AnimationDriver.GROUND_FIT
+						then
+							-- (owner D56) on the ground under all four paws, lying along it, as a held squirrel is drawn
+							local look = e.root.CFrame.LookVector
+							ground, pitch, roll = GroundPose.fit(function(x: number, z: number, refY: number): number
+								local h = workspace:Raycast(Vector3.new(x, refY + 1, z), DOWN, probe)
+								return if h and h.Normal.Y > 0.6 then h.Position.Y else refY - GroundPose.C.lookUp
+							end, pos.X, ground, pos.Z, math.atan2(look.X, look.Z))
+						end
+						local lift = ground + AnimationDriver.CLEARANCE - sole
 						if lift >= AnimationDriver.FIX_MIN and lift <= AnimationDriver.FIX_MAX then
 							target = lift
+						else
+							pitch, roll = 0, 0
 						end
 					end
 				end
 				e.fixTarget = target
+				e.groundPitchTarget, e.groundRollTarget = pitch, roll
 			end
 		else
 			e.fixTarget = 0
+			e.groundPitchTarget, e.groundRollTarget = 0, 0
 		end
 		e.fix += (e.fixTarget - e.fix) * (1 - math.exp(-dt * 8))
+		e.groundPitch = GroundPose.ease(e.groundPitch, e.groundPitchTarget, 8, dt)
+		e.groundRoll = GroundPose.ease(e.groundRoll, e.groundRollTarget, 8, dt)
 		off += e.fix
 		-- a patient's pose lowers the visible body (sitting on the ground, or up on the cot)
 		local task = AnimationDriver.actTask(e.act, e.task)
@@ -1363,11 +1402,15 @@ function AnimationDriver.start(opts: Opts): Driver
 			end
 		end
 		local dx, dz, dyaw = followRoot(e, pos, dt, anchored and (pos - camPos).Magnitude < PeopleMotion.RANGE)
+		local gRoll, gPitch = e.groundRoll, e.groundPitch
+		if math.abs(gRoll) < 1e-3 and math.abs(gPitch) < 1e-3 then
+			gRoll, gPitch = 0, 0
+		end
 		if e.lean > 0 then
 			local roll, pitch = AnimationDriver.sway("symptomatic", now, e.phase)
-			applyOffset(e, off, roll * e.lean, pitch * e.lean, dx, dz, dyaw)
+			applyOffset(e, off, roll * e.lean + gRoll, pitch * e.lean + gPitch, dx, dz, dyaw)
 		else
-			applyOffset(e, off, nil, nil, dx, dz, dyaw)
+			applyOffset(e, off, gRoll, gPitch, dx, dz, dyaw)
 		end
 	end
 
@@ -1731,7 +1774,9 @@ function AnimationDriver.start(opts: Opts): Driver
 				local idleTrack = e.tracks.Idle
 				local stance = if idleTrack then idleTrack.WeightCurrent else 0 -- (fading out too)
 				local sample = AnimationDriver.liveSample(
-					cf,
+					if e.groundPitch ~= 0 or e.groundRoll ~= 0
+						then cf * CFrame.Angles(e.groundPitch, 0, e.groundRoll)
+						else cf,
 					e.speed,
 					e.mode,
 					KinematicPose.get(e.body),

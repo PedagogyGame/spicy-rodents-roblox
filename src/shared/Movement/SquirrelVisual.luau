@@ -15,7 +15,12 @@
 --   * heading: the motor's yaw on the ground and on branches and wires; on a trunk or a pole the body faces
 --     the bark with its nose up (0.83 rad near the ground, straight up once the paws grip: v5.4's 1.43
 --     rad, L6797-6846, leaves a sculpted body's fore paws in the bark and its hind feet off it);
---   * lean: a roll into turns from the yaw rate (L6817-6822), never on a trunk.
+--   * lean: a roll into turns from the yaw rate (L6817-6822), never on a trunk;
+--   * ground attitude (owner D56): on the ground the body lies along the ground under its four paws
+--     (Movement/GroundPose: pitch about the hind toes, roll about its centre line, the feet point where no paw is
+--     under its own ground), eased at groundRate; level in the air, on rails and on trunks (whose pose is the nose-up
+--     pitch above). Until D56 it was drawn level at the ground under its feet point alone, so on any rise the fore
+--     paws and the head went into the turf.
 -- Nothing here feeds back into the motor: animation and drawing never move the authoritative position
 -- (owner rule 2026-11-09). Pure numbers (Lune-tested); the client controller builds the CFrame.
 -- `frame` is the whole drawn pose for one motor state (what Controllers/Squirrel draws): the eased point
@@ -30,10 +35,13 @@
 --   junctionT(world, route, t) -> the t a bough is drawn at, or nil for the motor's own pose;
 --   update(v, tx, ty, tz, dt, mode, groundAt?) -> snapped;
 --   lean(v, yaw, dt, hold?) -> radians; trunkYaw(nx, nz) -> html yaw; trunkPitch(heightAboveGround) -> radians;
---   cadence(moveSpeed, rail, boosted) -> rad/s; params
+--   cadence(moveSpeed, rail, boosted) -> rad/s; params. The drawn attitude on the ground: v.tilt (nose up), v.roll
+--   (+: right side up) and v.rise (studs over v.y), added by the controller to the trunk pitch, the turn lean and the
+--   drawn feet height.
 
 local Units = require("../Config/Units")
 local Height = require("../World/Height")
+local GroundPose = require("./GroundPose")
 local Motion = require("../Routes/Motion")
 local SquirrelMotor = require("./SquirrelMotor")
 
@@ -61,6 +69,10 @@ export type Visual = {
 	yaw: number?,
 	yawOff: number,
 	pitch: number,
+	-- the ground's attitude under the paws (GroundPose), eased: nose-up tilt and roll (+: right side up)
+	tilt: number,
+	roll: number,
+	rise: number, -- studs the feet point is drawn over v.y so that no paw is under its own ground
 	trunk: boolean,
 	climb: number,
 	-- for the animation layer: the motor's speed (studs/s) and the stride rate (rad/s)
@@ -139,6 +151,9 @@ SquirrelVisual.params = {
 	collarGap = 0,
 	collarMax = 0.7,
 	poseRate = 16,
+	-- 1/s: the ground attitude (tilt, roll) eases toward the ground under the paws at this rate (a kerb's nose-up
+	-- blip and bumpy turf at a sprint come through smoothed, a slope is taken in a tenth of a second)
+	groundRate = 12,
 }
 local P = SquirrelVisual.params
 
@@ -216,6 +231,9 @@ function SquirrelVisual.new(): Visual
 		yaw = nil,
 		yawOff = 0,
 		pitch = 0,
+		tilt = 0,
+		roll = 0,
+		rise = 0,
 		trunk = false,
 		climb = 0,
 		moveSpeed = 0,
@@ -385,6 +403,7 @@ function SquirrelVisual.frame(
 		end
 	end
 	local rail = route ~= nil
+	local baseGround = groundAt or world.groundAt
 	local snapped = SquirrelVisual.update(v, tx, ty, tz, dt, {
 		ground = not rail and state.grounded,
 		rail = rail,
@@ -393,7 +412,7 @@ function SquirrelVisual.frame(
 		mounted = rail and not v.rail and state.bridge == nil,
 		travel = math.max(state.moveSpeed, math.sqrt(state.vx * state.vx + state.vy * state.vy + state.vz * state.vz))
 			* dt,
-	}, groundAt or world.groundAt)
+	}, baseGround)
 	local targetYaw = if onTrunk then SquirrelVisual.trunkYaw(nx, nz) else state.yaw
 	local targetPitch = if onTrunk then SquirrelVisual.trunkPitch(v.y - Height.at(v.x, v.z)) else 0
 	local last = v.yaw
@@ -408,6 +427,21 @@ function SquirrelVisual.frame(
 		local k = math.exp(-dt * P.poseRate)
 		v.yawOff *= k
 		v.pitch = targetPitch + (v.pitch - targetPitch) * k
+	end
+	-- the ground's attitude (owner D56): while the drawn feet are on the ground, the plane under the four paws
+	-- (GroundPose.fit at the drawn point, heading the motor's way) and the feet point raised where a paw's ground is
+	-- higher than that plane says (rise); level, and on the drawn point's own ground, everywhere else
+	local wantTilt, wantRoll, wantRise = 0, 0, 0
+	if not rail and state.grounded and v.contact then
+		local feet, p, r = GroundPose.fit(baseGround, v.x, v.y, v.z, state.yaw)
+		wantTilt, wantRoll, wantRise = p, r, math.clamp(feet - v.y, 0, GroundPose.C.step)
+	end
+	if snapped then
+		v.tilt, v.roll, v.rise = wantTilt, wantRoll, wantRise
+	else
+		v.tilt = GroundPose.ease(v.tilt, wantTilt, P.groundRate, dt)
+		v.roll = GroundPose.ease(v.roll, wantRoll, P.groundRate, dt)
+		v.rise = GroundPose.ease(v.rise, wantRise, P.groundRate, dt)
 	end
 	v.trunk = onTrunk
 	v.rail = rail
