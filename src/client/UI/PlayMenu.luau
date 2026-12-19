@@ -55,6 +55,7 @@ local InputMap = require("../Input/InputMap")
 local Import = require("../Import")
 local MoveDiag = Import.shared("Movement/MoveDiag") :: typeof(require("../../shared/Movement/MoveDiag"))
 local MoveDiagPanel = require("./MoveDiagPanel")
+local LawnReadout = require("./LawnReadout")
 local MinigameUI = require("./MinigameUI")
 local Conduct = Import.shared("Reputation/Conduct") :: typeof(require("../../shared/Reputation/Conduct"))
 
@@ -105,7 +106,8 @@ function PlayMenu.standingLine(attrs: { [string]: any }): string
 end
 
 -- The help panel's lines for a role and device (device: nil | "vehicle" | "drone"); `owner`: the place's owner also
--- gets the line for the movement diagnostics panel (UI/MoveDiagPanel, Shared/Movement/MoveDiag.HELP).
+-- gets the line for the movement diagnostics panel (UI/MoveDiagPanel, Shared/Movement/MoveDiag.HELP) and the lawn
+-- readout's (UI/LawnReadout.HELP).
 function PlayMenu.helpLines(role: string?, device: string?, owner: boolean?): { string }
 	if device == "vehicle" then
 		return {
@@ -156,6 +158,7 @@ function PlayMenu.helpLines(role: string?, device: string?, owner: boolean?): { 
 	table.insert(lines, "M  menu   ·   Esc > Reset  if you get stuck")
 	if owner then
 		table.insert(lines, MoveDiag.HELP)
+		table.insert(lines, LawnReadout.HELP)
 	end
 	return lines
 end

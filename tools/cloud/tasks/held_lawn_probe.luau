@@ -51,6 +51,7 @@ local function conn(list: { any }, fn: any): any
 		end,
 	}
 end
+-- selene: allow(global_usage)
 _G.D56 = {
 	bind = function(name: string, fn: (number) -> ())
 		binds[name] = fn
@@ -84,33 +85,53 @@ local driverModule = client.Animation.AnimationDriver
 patch(driverModule, "RunService.RenderStepped:Connect(step),", "(_G :: any).D56.render(step),")
 patch(driverModule, "RunService.Stepped:Connect(gaitStep),", "(_G :: any).D56.stepped(gaitStep),")
 
--- the ground: nothing but a flat lawn and one sidewalk plate on it
-for _, c in workspace:GetChildren() do
-	if not c:IsA("Terrain") and not c:IsA("Camera") then
-		pcall(function()
-			c:Destroy()
-		end)
+-- the flat ground: nothing but a lawn and one sidewalk plate on it
+local function flatGround()
+	for _, c in workspace:GetChildren() do
+		if not c:IsA("Terrain") and not c:IsA("Camera") and c.Name ~= "Bodies" then
+			pcall(function()
+				c:Destroy()
+			end)
+		end
 	end
+	local TerrainBake = (require :: any)(server.WorldGen.TerrainBake)
+	TerrainBake.write(workspace.Terrain, {
+		rect = { minX = -160, maxX = 480, minZ = -160, maxZ = 160 },
+		heightAt = function(_x: number, _z: number): number
+			return 0
+		end,
+		materialAt = function(): Enum.Material
+			return Enum.Material.Grass
+		end,
+		yieldEvery = 1,
+	})
+	local pave = Instance.new("Part")
+	pave.Name = "Sidewalk"
+	pave.Anchored = true
+	pave.Material = Enum.Material.Concrete
+	pave.Size = Vector3.new(120, 0.4, 60)
+	pave.CFrame = CFrame.new(360, 0.025, 0)
+	pave.Parent = workspace
+	task.wait(1)
 end
-local TerrainBake = (require :: any)(server.WorldGen.TerrainBake)
-TerrainBake.write(workspace.Terrain, {
-	rect = { minX = -160, maxX = 480, minZ = -160, maxZ = 160 },
-	heightAt = function(_x: number, _z: number): number
-		return 0
-	end,
-	materialAt = function(): Enum.Material
-		return Enum.Material.Grass
-	end,
-	yieldEvery = 1,
-})
-local pave = Instance.new("Part")
-pave.Name = "Sidewalk"
-pave.Anchored = true
-pave.Material = Enum.Material.Concrete
-pave.Size = Vector3.new(120, 0.4, 60)
-pave.CFrame = CFrame.new(360, 0.025, 0)
-pave.Parent = workspace
-task.wait(1)
+
+-- the town's own ground: the boot terrain as Boot/Game writes it (lawns, yards' paint, the burrows' humps), the Town
+local function townGround()
+	local worldGen = server.WorldGen;
+	(require :: any)(worldGen.WorldTerrain).write(workspace.Terrain)
+	pcall(function()
+		(require :: any)(worldGen.WaterTerrain).write(workspace.Terrain)
+	end)
+	pcall(function()
+		local BurrowService = (require :: any)(server.World.BurrowService)
+		BurrowService.dig(workspace.Terrain, (require :: any)(RS.Shared.World.BurrowLayout).default())
+	end)
+	local editor = workspace:FindFirstChild("EditorGround")
+	if editor then
+		editor:Destroy()
+	end
+	task.wait(2)
+end
 
 local terrainOnly = RaycastParams.new()
 terrainOnly.FilterType = Enum.RaycastFilterType.Include
@@ -120,7 +141,6 @@ local function terrainRay(x: number, z: number): number?
 	local hit = workspace:Raycast(Vector3.new(x, 20, z), Vector3.new(0, -60, 0), terrainOnly)
 	return if hit then hit.Position.Y else nil
 end
-result.ground = { lawn = r3(terrainRay(0, 0)), pavementTerrain = r3(terrainRay(360, 0)) }
 
 -- the engine's Bone.Transform read back (gaitStep's layer() compares what it wrote with what it reads)
 do
@@ -149,10 +169,13 @@ local folder = Instance.new("Folder")
 folder.Name = "Bodies"
 folder.Parent = workspace
 local world = ClientWorld.get()
-world.ignore({ folder })-- no routes: the run stays on the ground (the rail world builds in the background otherwise)
-;
-(world :: any).rail = function(): any
-	return nil
+world.ignore({ folder })
+-- the routes: on in the town (the real rail world, built in the background as on a client), off on the flat ground
+local realRail = world.rail
+local railsOn = true
+local w: any = world
+w.rail = function(): any
+	return if railsOn then realRail() else nil
 end
 local driver = AnimationDriver.start({ container = folder })
 
@@ -272,13 +295,16 @@ local function summary(rows: { any }, top: number?): { [string]: any }
 	if n == 0 then
 		return { n = 0 }
 	end
-	local acc = { root = 0, rootBone = 0, soles = 0, hips = 0, ground = 0 }
-	local lo = { root = math.huge, soles = math.huge, rootBone = math.huge }
-	local hi = { root = -math.huge, soles = -math.huge, rootBone = -math.huge }
+	local acc: { [string]: number } = { root = 0, rootBone = 0, soles = 0, hips = 0, ground = 0 }
+	local lo: { [string]: number } = { root = math.huge, soles = math.huge, rootBone = math.huge }
+	local hi: { [string]: number } = { root = -math.huge, soles = -math.huge, rootBone = -math.huge }
 	local speed = 0
+	local modes: { [string]: number } = {}
 	for _, r in rows do
+		local m = tostring(r.mode)
+		modes[m] = (modes[m] or 0) + 1
 		local g = top or r.terrainRay or 0
-		local vals = {
+		local vals: { [string]: number } = {
 			root = r.rootY - g,
 			rootBone = (r.rootBoneY or 0) - g,
 			soles = r.soles - g,
@@ -310,6 +336,14 @@ local function summary(rows: { any }, top: number?): { [string]: any }
 			soles = { r3(lo.soles), r3(hi.soles) },
 		},
 		meanSpeed = r3(speed),
+		modes = (function(): string
+			local parts = {}
+			for k, v in modes do
+				table.insert(parts, `{k}:{v}`)
+			end
+			table.sort(parts)
+			return table.concat(parts, ",")
+		end)(),
 		last = {
 			rootBoneOffsetY = r3(last.rootBoneOffsetY),
 			rootBoneTransformY = r3(last.rootBoneTransformY),
@@ -319,12 +353,19 @@ local function summary(rows: { any }, top: number?): { [string]: any }
 	}
 end
 
-local function run(label: string, x0: number, top: number?, index: number): { [string]: any }
+local function run(
+	label: string,
+	x0: number,
+	z0: number,
+	top: number?,
+	index: number,
+	short: boolean?
+): { [string]: any }
 	local body = BodyFactory.build("squirrel", "spicy", index)
 	local root = body.PrimaryPart :: BasePart
 	local hip = body:GetAttribute("HipHeight") :: number
-	local feet = top or terrainRay(x0, 0) or 0
-	body:PivotTo(CFrame.new(x0, feet + hip, 0))
+	local feet = top or world.groundAt(x0, z0, (terrainRay(x0, z0) or 0) + 1) or 0
+	body:PivotTo(CFrame.new(x0, feet + hip, z0))
 	root.Anchored = true
 	body.Parent = folder
 	local bones = bonesOf(body)
@@ -338,18 +379,21 @@ local function run(label: string, x0: number, top: number?, index: number): { [s
 		table.insert(rows, r)
 	end
 	-- a computer's body for a second (anchored, the driver's ground probe and fix)
-	frames(1.2, body, bones, collect)
+	frames(if short then 0.6 else 1.2, body, bones, collect)
 	out.computer = summary(rows, top)
 	-- held (the hand-over: unanchored, the controller and the motor)
 	root.Anchored = false
-	keys.fw, keys.yaw = 0, -math.pi / 2 -- (camera yaw -90 degrees: forward is +X)
+	keys.fw = 0
+	if not short then
+		keys.yaw = -math.pi / 2 -- (camera yaw -90 degrees: forward is +X)
+	end
 	local stop = Squirrel.start(body, { snapshot = { yaw = 0, vx = 0, vz = 0 }, holdSeconds = 0 }, {}, {
 		world = world,
 		input = input,
 		variant = "spicy",
 	})
 	rows = {}
-	frames(3, body, bones, collect)
+	frames(if short then 2 else 3, body, bones, collect)
 	out.heldStill = summary(rows, top)
 	rows = {}
 	keys.fw = 1
@@ -358,8 +402,16 @@ local function run(label: string, x0: number, top: number?, index: number): { [s
 	rows = {}
 	keys.fw = 0
 	frames(0.6, body, bones, function() end)
-	frames(6, body, bones, collect)
+	frames(if short then 3 else 6, body, bones, collect)
 	out.stopped = summary(rows, top)
+	if short then
+		stop()
+		body:Destroy()
+		note(
+			`{label}: still {out.heldStill.meanOverGround.soles}, running {out.running.meanOverGround.soles}, stopped {out.stopped.meanOverGround.soles} (modes {out.stopped.modes})`
+		)
+		return out
+	end
 	rows = {}
 	keys.fw, keys.yaw = 1, math.pi / 2
 	frames(1.2, body, bones, collect)
@@ -377,9 +429,41 @@ local function run(label: string, x0: number, top: number?, index: number): { [s
 	return out
 end
 
-local okLawn, lawn = pcall(run, "lawn", 0, nil, 961)
+-- the town first: the held body on real lawns, yards and parks, with the routes (Data's), stood, run and stopped
+local okTown, townErr = pcall(townGround :: any)
+if not okTown then
+	note(`town ground: {townErr}`)
+end
+local waited = 0
+while realRail() == nil and waited < 120 do
+	waited += task.wait(0.5)
+end
+result.railReady = realRail() ~= nil
+result.town = {}
+local SPOTS: { { any } } = {
+	{ "yard", -83.88, -125.425 },
+	{ "yard", -94.214, -94.111 },
+	{ "yard", -97.279, -100.701 },
+	{ "yard", -130.648, 224.46 },
+	{ "lawn", 1775.487, 761.419 },
+	{ "park", 139.982, 811.856 },
+	{ "cemetery", 822.68, 1016.579 },
+	{ "estate", -174.091, -1064.846 },
+	{ "estate", 321.432, -1123.933 },
+	{ "sidewalk", -30.25, -208.069 },
+}
+for i, spot in SPOTS do
+	keys.yaw = (i * 1.7) % (2 * math.pi)
+	local ok, out = pcall(run, `{spot[1]} {spot[2]},{spot[3]}`, spot[2], spot[3], nil, 970 + i, true)
+	table.insert(result.town, if ok then { spot = spot, out = out } else { spot = spot, error = tostring(out) })
+end
+
+-- then the flat ground, no routes
+railsOn = false
+flatGround()
+local okLawn, lawn = pcall(run, "lawn", 0, 0, nil, 961)
 result.lawn = if okLawn then lawn else { error = tostring(lawn) }
-local okPave, paved = pcall(run, "pavement", 330, 0.225, 962)
+local okPave, paved = pcall(run, "pavement", 330, 0, 0.225, 962)
 result.pavement = if okPave then paved else { error = tostring(paved) }
 driver.stop()
 result.ok = okLawn and okPave

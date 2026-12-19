@@ -83,6 +83,7 @@ local TramView = require("./Rides/TramView")
 local SneakMeter = require("./UI/SneakMeter")
 local NutMeter = require("./UI/NutMeter")
 local MoveDiagPanel = require("./UI/MoveDiagPanel")
+local LawnReadout = require("./UI/LawnReadout")
 local Telescope = require("./Rides/Telescope")
 local StillHere = require("./Input/StillHere")
 
@@ -215,6 +216,12 @@ end
 local diagOk, diagErr = pcall(MoveDiagPanel.start)
 if not diagOk then
 	warn(`Client: MoveDiagPanel failed: {diagErr}`)
+end
+-- the owner's lawn readout (owner D56; /lawn in the chat or F7; nothing for anyone else): every height that decides
+-- where the held squirrel is drawn, and markers at the ground rays' heights under it
+local lawnOk, lawnErr = pcall(LawnReadout.start, { world = world, bodies = bodies :: Instance })
+if not lawnOk then
+	warn(`Client: LawnReadout failed: {lawnErr}`)
 end
 -- the squirrel's nuts: carried, and the hollow tree it holds (the server's Foraging/ForageService and HollowService)
 local nutOk, nutErr = pcall(NutMeter.start)

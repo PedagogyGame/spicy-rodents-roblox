@@ -1361,7 +1361,14 @@ function Game.start(opts: Opts?): any
 			if net then
 				for _, player in Players:GetPlayers() do
 					if Game.placeOwner(player) then
-						net:fire(player, "Move.Diag", report)
+						-- (owner D56: the place the server holds for the owner's own body, for the lawn readout:
+						-- Client/UI/LawnReadout; heldPlace, never the root)
+						local actor = possession:actorOf(player)
+						local hx, hy, hz = nil, nil, nil
+						if actor then
+							hx, hy, hz = movement:heldPlace(actor.id)
+						end
+						net:fire(player, "Move.Diag", MoveDiag.withHeld(report, hx, hy, hz))
 					end
 				end
 			end
