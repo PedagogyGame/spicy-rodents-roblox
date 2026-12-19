@@ -11,7 +11,8 @@
 -- motorcycles, Traffic/Fleet ids 8 and 11, drawn by Traffic/Ghost: not here as well), squirrels running the 1,332 harvested
 -- routes (Routes/Registry + Graph through AI/RouteAdapter), the AI rodent wandering and stalking
 -- from a v5.4 hide, the fox roaming and 6 deer grazing at their v5.4 origins. Ground is
--- World/Ground over Town pavement (walkers never take roofs). Steppable and pure: Lune runs the
+-- World/Ground over Town pavement (walkers never take roofs), on the terrain as the boot draws it where that is not
+-- World/Height (World/DrawnGround, owner D56: the pond's and the brook's dips, the burrows' humps). Steppable and pure: Lune runs the
 -- SimFull-style liveness test; Server/Actors/ActorsRuntime adds bodies and possession in the engine.
 -- NOBODY WALKS THROUGH A WALL (the owner's playtest, 19 November): the people are kinematic, so every walk that is
 -- not a lane or a round (both clear of every building) goes by the town's way on foot (World/WalkWay, `world.way`;
@@ -58,6 +59,7 @@ local Species = Import.shared("Actors/Species") :: typeof(require("../../shared/
 local Population = Import.shared("Actors/Population") :: typeof(require("../../shared/Actors/Population"))
 local Height = Import.shared("World/Height") :: typeof(require("../../shared/World/Height"))
 local Ground = Import.shared("World/Ground") :: typeof(require("../../shared/World/Ground"))
+local DrawnGround = Import.shared("World/DrawnGround") :: typeof(require("../../shared/World/DrawnGround"))
 local Town = Import.shared("World/Town") :: typeof(require("../../shared/World/Town"))
 local RailWorld = Import.shared("Movement/RailWorld") :: typeof(require("../../shared/Movement/RailWorld"))
 local HumanAIMotor = Import.shared("Movement/HumanAIMotor") :: typeof(require("../../shared/Movement/HumanAIMotor"))
@@ -383,6 +385,10 @@ function TownAI.build(opts: Opts): World
 	-- (the way on foot over the same bounds: a body a player leaves anywhere in them has a way back)
 	local way = WalkWay.new({ data = data, hospital = if okLayout then layout else nil, bounds = bounds })
 	local ground = Ground.world({ town = town })
+	-- the dips and humps the boot writes over World/Height (D54, D53): a body stood on Height floated over a dip's
+	-- bank by up to 2.9 studs and walked inside a hump by up to 6 (tools/ground/standing.luau)
+	local okDrawn, drawn = pcall(DrawnGround.default)
+	local drawnAt: ((x: number, z: number, h: number) -> number)? = if okDrawn then drawn.at else nil
 	local rail = opts.rail or RailWorld.get(data, Height.at)
 	local routes = RouteAdapter.new(rail)
 
@@ -427,7 +433,16 @@ function TownAI.build(opts: Opts): World
 			if inside then
 				return inside
 			end
-			local y = rampAt(x, z, ground.groundAt(x, z, Height.at(x, z) + 1))
+			local h = Height.at(x, z)
+			local y = ground.groundAt(x, z, h + 1)
+			if drawnAt then
+				-- the terrain as drawn: a dip's bed where the terrain was the ground, a hump's top over anything
+				local d = drawnAt(x, z, h)
+				if d > y or (d < h and y == h) then
+					y = d
+				end
+			end
+			y = rampAt(x, z, y)
 			-- the river bridge's ramps and deck (World/WalkWay walks people over it): its height, wherever it stands
 			local deck = Height.riverDeckAt(x, z)
 			if deck and deck > y then

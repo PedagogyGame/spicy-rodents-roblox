@@ -14,7 +14,8 @@
 --   * a leap: the body pitches along its flight (nose up rising, nose down falling), the back stretches on
 --     the way up, the tail trails the fall; the landing squashes it (the root drops, all four legs fold,
 --     the back rounds) and the tail whips down and recovers;
---   * a slope or a kerb: the body pitches with the ground it is running over;
+--   * a slope or a kerb: the body pitches with the ground it is running over (by what its root does not already show:
+--     a held squirrel's root lies along the ground under its paws, owner D56);
 --   * at speed the tail streams: a ripple runs down it, wider the faster the body goes;
 --   * breathing, which quickens after a sprint and when out of fumes, and never stops;
 --   * standing still (owner D55), the repertoire of Animation/Idle, for the squirrel and the Spicy Rodent alike:
@@ -657,6 +658,8 @@ function Liveliness.step(st: State, input: Input, dt: number): Pose
 	-- how much of each answer this body gives: a body standing on end does not answer turns; braking
 	-- shows less on a rail and little on a trunk; in the air nothing is braced against a surface
 	local level = 1 - smooth(P.turn.levelFrom, P.turn.levelTo, math.abs(input.pitch or 0))
+	-- the root's own pitch on the ground: the slope it already shows (a trunk's nose-up is never this)
+	local groundPitch = if mode == "ground" then math.clamp(input.pitch or 0, -P.tilt.max, P.tilt.max) else 0
 	local onGround = mode == "ground"
 	local inAir = mode == "air"
 	local braced = if onGround then 1 elseif mode == "rail" then P.brake.rail elseif inAir then 0 else P.brake.trunk
@@ -730,9 +733,11 @@ function Liveliness.step(st: State, input: Input, dt: number): Pose
 				P.flight.max
 			)
 		elseif onGround then
+			-- (only what the drawn root does not already show: a held squirrel's root lies along the ground under
+			-- its paws, owner D56, Movement/GroundPose; a body the server moves is drawn level and takes it all)
 			slope = settled
 				* math.clamp(
-					P.tilt.share * math.atan2(st.vy, math.max(st.pace, P.tilt.minPace)),
+					P.tilt.share * (math.atan2(st.vy, math.max(st.pace, P.tilt.minPace)) - groundPitch),
 					-P.tilt.max,
 					P.tilt.max
 				)

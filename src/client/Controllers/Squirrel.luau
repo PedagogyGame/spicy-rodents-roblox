@@ -581,9 +581,10 @@ function Squirrel.start(
 		-- (a branch's nodules: a little lift and roll; sat in a nook or on a ledge: down on its haunches, facing out)
 		local baseYaw = visual.yaw or state.yaw
 		local lift, roll, drop, sitPitch, turn = BranchNookClient.draw(state, motorWorld.registry, dt, baseYaw)
-		local cf = Units.yawCFrame(baseYaw + turn, Vector3.new(visual.x, visual.y + lift - drop, visual.z))
-			* CFrame.Angles(visual.pitch + sitPitch, 0, -visual.lean + roll)
-			* CFrame.new(0, hip, 0)
+		-- (on the ground the body lies along the ground under its paws, owner D56: SquirrelVisual's tilt, roll, rise)
+		local drawnAt = Vector3.new(visual.x, visual.y + visual.rise + lift - drop, visual.z)
+		local attitude = CFrame.Angles(visual.pitch + visual.tilt + sitPitch, 0, -visual.lean + roll + visual.roll)
+		local cf = Units.yawCFrame(baseYaw + turn, drawnAt) * attitude * CFrame.new(0, hip, 0)
 		local p = cf.Position
 		local vel = if snapped or dt <= 0 then Vector3.zero else (p - last) / dt
 		last, lastSpeed = p, vel.Magnitude

@@ -448,6 +448,20 @@ return function(t: any)
 			t.eq(last.FrontL_Upper, nil, "the ground tilts with it: nothing to fold")
 			t.near(sum(last, TAILS, 1), 0, 0.06, "(the tail only ripples)")
 		end
+		-- a root that already lies along the slope (the held squirrel, owner D56: Movement/GroundPose) is not pitched
+		-- again; one half along it takes the rest
+		for _, angle in { 0.25, -0.3 } do
+			for _, shown in { 1, 0.5 } do
+				local st = Liveliness.new(4, "rodent")
+				local last: Liveliness.Pose = {}
+				run(st, 0, 1.5, 60, function(_now)
+					return input({ speed = 18, pace = 18, vy = 18 * math.tan(angle), pitch = angle * shown })
+				end, function(_now, pose)
+					last = pose
+				end)
+				t.near(at(last, "Root", 1), P.tilt.share * angle * (1 - shown), 0.01, `{angle} rad, {shown} shown`)
+			end
+		end
 		-- on a trunk the climb is not a slope
 		local st = Liveliness.new(4, "rodent")
 		run(st, 0, 1, 60, function(_now)
