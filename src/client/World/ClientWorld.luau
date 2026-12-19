@@ -82,7 +82,9 @@ local singleton: ClientWorld? = nil
 
 -- Where a route's line may be from the feet of a body standing on it: a body is drawn above the line (a wire's
 -- top 0.08 studs over it, a bough's 1.25: Routes/Motion's visual lifts), never beside it.
-ClientWorld.PERCH = { reach = 2.5, side = 0.6, below = 0.3, above = 1.6 }
+-- An enclosed run (a burrow's or a storm drain's tunnel) draws the body on its line (no lift): feet more than
+-- `tunnelAbove` over it are on the ground above the tunnel, not in it (D56: the lawn over a burrow read as a hollow).
+ClientWorld.PERCH = { reach = 2.5, side = 0.6, below = 0.3, above = 1.6, tunnelAbove = 0.6 }
 
 -- The kind of route (Routes/Registry.KINDS) the feet at (x, y, z) stand on, and whether that route is inside a
 -- hollow tree (`spaceOf`: World/HollowLayout's), or nil: on no route (the ground, a roof's flat). A trunk is not
@@ -109,7 +111,7 @@ function ClientWorld.perchOn(
 		or route.kind == "trunk"
 		or dx * dx + dz * dz > P.side * P.side
 		or up < -P.below
-		or up > P.above
+		or up > (if route.kind == "tunnel" then P.tunnelAbove else P.above)
 	then
 		return nil, nil
 	end
