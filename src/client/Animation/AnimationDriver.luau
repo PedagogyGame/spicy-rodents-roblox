@@ -1578,18 +1578,22 @@ function AnimationDriver.start(opts: Opts): Driver
 		if g.active and not g.warned and math.abs(g.target) >= FootGuard.C.below then
 			g.warned = true
 			local rb = e.rootAttach
+			-- (and where the skinned Body part stands against the drawn Root bone: 0.60 at rest, as imported)
+			local skin = body:FindFirstChild("Body")
+			local rootWorld = if rb and rb:IsA("Bone") then (rb :: Bone).TransformedWorldCFrame.Position.Y else nil
 			warn(
 				FootGuard.warnLine(
 					body.Name,
 					g,
 					string.format(
-						"%s, %s, %.1f st/s; root %.3f over the ground, lowest toe %.3f, Root bone CFrame y %.3f",
+						"%s, %s, %.1f st/s; root %.3f over the ground, lowest toe %.3f, Root bone CFrame y %.3f, Body part %.3f over the Root bone",
 						if kin then "held here" else "not held here",
 						tostring(mode),
 						e.speed,
 						pos.Y - lowGround,
 						lowToe - lowGround,
-						if rb then rb.CFrame.Position.Y else 0
+						if rb then rb.CFrame.Position.Y else 0,
+						if skin and skin:IsA("BasePart") and rootWorld then skin.Position.Y - rootWorld else 0
 					)
 				)
 			)
