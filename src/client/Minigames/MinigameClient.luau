@@ -170,7 +170,7 @@ function MinigameClient.start(opts: { [string]: any }): any
 		if not camOn then
 			camOn = true
 			CameraRig.hold(true) -- the orbit camera stops writing while the game's own shot is up
-			RunService:BindToRenderStep(CAMERA_BIND, Enum.RenderPriority.Camera.Value + 2, function()
+			RunService:BindToRenderStep(CAMERA_BIND, Enum.RenderPriority.Camera.Value + 2, function(dt: number)
 				local c = workspace.CurrentCamera
 				if camCF then
 					c.CameraType = Enum.CameraType.Scriptable
@@ -180,8 +180,10 @@ function MinigameClient.start(opts: { [string]: any }): any
 						c.CFrame = camCF
 						c.FieldOfView = camFov
 					else
-						c.CFrame = c.CFrame:Lerp(camCF, 0.35)
-						c.FieldOfView = c.FieldOfView + (camFov - c.FieldOfView) * 0.25
+						-- the same glide at any frame rate (a phone at 30 frames a second as at 60)
+						local f = math.clamp(dt * 60, 0, 4)
+						c.CFrame = c.CFrame:Lerp(camCF, 1 - 0.65 ^ f)
+						c.FieldOfView = c.FieldOfView + (camFov - c.FieldOfView) * (1 - 0.75 ^ f)
 					end
 				end
 			end)

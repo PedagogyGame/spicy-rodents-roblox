@@ -230,7 +230,7 @@ return function(t)
 	)
 
 	t.test(
-		"the throw: the camera rides behind the ball, cuts once to the pins, and is handed back when the frame is over",
+		"the throw: the camera rides behind the ball, settles on the pins (no cut), and is handed back when the frame is over",
 		function()
 			FakeEngine.with(function()
 				local r = rig()
@@ -248,7 +248,7 @@ return function(t)
 				r.bowler:onRoll({ seat = 1 }, script)
 				t.eq(dots(), 0, "the aim line goes away")
 				state(r, 1, false) -- the lane is busy
-				frames(r, Shots.cutTime(script) - 0.1)
+				frames(r, Shots.settleTime(script) - 0.1)
 				local follow = #r.shots
 				t.truthy(follow > 30)
 				local cutsBefore = 0
@@ -257,8 +257,7 @@ return function(t)
 						cutsBefore += 1
 					end
 				end
-				-- (the first roll frame is a change of shot from aiming: that one cut is right)
-				t.truthy(cutsBefore <= 1)
+				t.eq(cutsBefore, 0, "from aiming to the ride down the lane: a glide")
 				frames(r, 0.3)
 				local cuts = 0
 				for i = follow + 1, #r.shots do
@@ -266,11 +265,11 @@ return function(t)
 						cuts += 1
 					end
 				end
-				t.eq(cuts, 1, "one cut to the pins")
+				t.eq(cuts, 0, "the ride settles on the pins: no cut")
 				-- the server counts the strike and the turn passes while the pin shot is still up
 				state(r, 2, false)
 				t.eq(r.released, 0, "the pin shot holds through the pinfall")
-				frames(r, Shots.doneTime(script) - Shots.cutTime(script))
+				frames(r, Shots.doneTime(script) - Shots.settleTime(script))
 				t.eq(r.released, 1, "then your own camera comes back")
 				t.deepEq(r.controls, { false, true }, "and your legs")
 				local n = #r.shots

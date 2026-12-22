@@ -14,6 +14,10 @@
 --               stops: the perch. Flags: treeTravel (the
 --               trees' pace up and down), isPole (as a telephone pole: E or a walk into it takes it within the
 --               pole gate, the body drawn a fixed distance off the axis, the post being one width all the way up);
+--               `perch` (BRIEF_ADDENDUM D57, owner: "climbing up and then turning horizontal on top"): where the post's top
+--               has room to stand on (its finial), the studs over the climb's end at which the DRAWN feet stand there
+--               (Movement/SquirrelVisual: the body comes over the top, level, feet on the finial); none where a lantern
+--               or a globe sits over the top (the porch lights, the bowling forecourt's), which keep the climbing pose;
 --   the arm     where a post has one (the town's lamps, Bowl Lane's, Lift Road's): a route of kind "branch" along
 --               the curved arm from the post to the lamp head (the arm's shape, armPoints), leaving the climb at a
 --               trunk sample with a canopy fork made by the harvest's own rule, as a tree's bough does: A/D on the
@@ -26,6 +30,7 @@
 --   LampPosts.build(doc) -> Compiled          (the compiler only)
 --   LampPosts.armPoints(x, z, top, arm) -> { {x,y,z} }   the arm's centre line, post axis to tip (four points)
 --   LampPosts.cut(points, run) -> { {x,y,z} }            that line up to `run` studs out from the axis
+--   LampPosts.perchTop(path) -> number?                 the finial's top over the post's top (C.perchTops), or nil
 --   LampPosts.C                               the fixed numbers below
 -- doc: { idBase, posts { Post } }, Post = { id, source, path, x, z, ground, top, radius, arm = { ox, oz, reach }? }
 -- (studs, world space, y up; `ground` the height a squirrel stands at the post's foot, `top` the post's top).
@@ -51,7 +56,25 @@ LampPosts.C = table.freeze({
 	-- start (at or under armDrop below the top) is out of the end-of-route switch's reach (Motion.C.autoSwitchGap, 1.2):
 	-- the top is a stop, the perch, and the arm is the fork A/D picks
 	finial = 0.5,
+	-- the drawn tops a squirrel stands on (perch), by the post's part name (the last part of its path): the street
+	-- lamps' "Post_<id>" (worldgen LampPlan: a ball finial 1.0 across, centred 0.15 over the top) and the kit lamps'
+	-- "Post" (Bowl Lane's Street, Lift Road's Approach: a finial 0.5 tall standing on the top): studs over the post's
+	-- top where the finial's top is. Any other post (a porch light's lantern, the forecourt's globe) has none
+	perchTops = table.freeze({ plan = 0.65, kit = 0.5 }),
 })
+
+-- perchTop(path): the finial's top over the post's top (studs), or nil where nothing on the top can be stood on
+function LampPosts.perchTop(path: string?): number?
+	local name = if path then string.match(path, "[^/]+$") else nil
+	if name == nil then
+		return nil
+	elseif string.sub(name, 1, 5) == "Post_" then
+		return LampPosts.C.perchTops.plan
+	elseif name == "Post" then
+		return LampPosts.C.perchTops.kit
+	end
+	return nil
+end
 
 -- reach: the drawn arm's tip from the post's axis (level, studs); run: where the route along it stops when that is
 -- short of the tip (a tip over a road's car lane: tools/bake/LampScan.armRun), else nil
@@ -174,6 +197,10 @@ function LampPosts.build(doc: Doc): Compiled
 			{ r4(p.x), r4(top), r4(p.z) },
 		}, p.source)
 		climb.surfaceRadius = r4(p.radius)
+		local perchTop = LampPosts.perchTop(p.path)
+		if perchTop then
+			climb.perch = r4(math.max(p.top + perchTop - top, 0))
+		end
 		table.insert(routes, climb)
 		local entry: PostRoutes = { id = p.id, source = p.source, climb = id }
 		if arm and arm.run ~= 0 then

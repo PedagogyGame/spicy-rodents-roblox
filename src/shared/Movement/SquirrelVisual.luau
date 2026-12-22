@@ -16,6 +16,16 @@
 --     the bark with its nose up (0.83 rad near the ground, straight up once the paws grip: v5.4's 1.43
 --     rad, L6797-6846, leaves a sculpted body's fore paws in the bark and its hind feet off it);
 --   * lean: a roll into turns from the yaw rate (L6817-6822), never on a trunk;
+--   * a light post's top (owner D57: "climbing up and then turning horizontal on top"): on a climb whose top can be
+--     stood on (the route's `perch`: Shared/World/LampPosts), the last perchSpan studs below the top bring the body
+--     over it. Until D57 it stayed in the climbing pose at the top, standing on end in the air beside the finial with
+--     its whole body over the post. Now the drawn feet go on up the bark to the finial's top, then over onto it while
+--     the nose comes down level, and the body stands on the top facing on the way it climbed (over the far side: from
+--     the sidewalk, along a street lamp's arm), its heading never turned (no spin on a cap that small); S takes it back
+--     over the edge and down the bark the same way. v.perch
+--     (0..1) is how far over it is, moved toward where the motor is at perchUp / perchDown a second, so the move takes a
+--     third of a second at any climbing speed. Drawing only: the motor still holds the climb's end on the axis, and a
+--     leap, a drop or the arm leave from there as before;
 --   * ground attitude (owner D56): on the ground the body lies along the ground under its four paws
 --     (Movement/GroundPose: pitch about the hind toes, roll about its centre line, the feet point where no paw is
 --     under its own ground), eased at groundRate; level in the air, on rails and on trunks (whose pose is the nose-up
@@ -36,6 +46,8 @@
 --   junctionT(world, route, t) -> the t a bough is drawn at, or nil for the motor's own pose;
 --   update(v, tx, ty, tz, dt, mode, groundAt?) -> snapped;
 --   lean(v, yaw, dt, hold?) -> radians; trunkYaw(nx, nz) -> html yaw; trunkPitch(heightAboveGround) -> radians;
+--   perchTarget(route?, t) -> 0..1 (where on a light post's climb the perch wants to be); perchShares(k) -> (rise,
+--   over, tip); v.perch (0..1, how far over a light post's top the body is drawn: a rig shows it standing from 0.5);
 --   cadence(moveSpeed, rail, boosted) -> rad/s; params. The drawn attitude on the ground: v.tilt (nose up), v.roll
 --   (+: right side up) and v.rise (studs over v.y), added by the controller to the trunk pitch, the turn lean and the
 --   drawn feet height.
@@ -76,6 +88,8 @@ export type Visual = {
 	rise: number, -- studs the feet point is drawn over v.y so that no paw is under its own ground
 	trunk: boolean,
 	climb: number,
+	-- 0..1: how far over a light post's top the body is drawn (the perch; 0 everywhere else)
+	perch: number,
 	-- for the animation layer: the motor's speed (studs/s) and the stride rate (rad/s)
 	moveSpeed: number,
 	cadence: number,
@@ -154,6 +168,16 @@ SquirrelVisual.params = {
 	collarMax = 0.7,
 	lateMax = 0.34,
 	poseRate = 16,
+	-- a light post's top (the perch, owner D57): studs under the climb's end over which the body comes over the top;
+	-- the share of the move (v.perch) by which the feet have come up to the finial's top (perchRise), from which they
+	-- go over it toward the axis (perchOver), and from which the nose comes down (perchTip); v.perch's pace a second
+	-- going over (perchUp) and coming back (perchDown: the motor does not wait, so the way back is quicker)
+	perchSpan = 1.4,
+	perchRise = 0.45,
+	perchOver = 0.4,
+	perchTip = 0.35,
+	perchUp = 2.5,
+	perchDown = 8,
 	-- 1/s: the ground attitude (tilt, roll) eases toward the ground under the paws at this rate (a kerb's nose-up
 	-- blip and bumpy turf at a sprint come through smoothed, a slope is taken in a tenth of a second)
 	groundRate = 12,
@@ -284,6 +308,7 @@ function SquirrelVisual.new(): Visual
 		rise = 0,
 		trunk = false,
 		climb = 0,
+		perch = 0,
 		moveSpeed = 0,
 		cadence = 0,
 	}
@@ -411,6 +436,28 @@ local function shortest(a: number): number
 	return math.atan2(math.sin(a), math.cos(a))
 end
 
+local function smooth(x: number): number
+	local g = math.clamp(x, 0, 1)
+	return g * g * (3 - 2 * g)
+end
+
+-- The perch's three shares at v.perch = k (P.perchRise, perchOver, perchTip): how far the feet have come up to the top
+-- (rise), how far over it toward the axis (over), and how much of the climbing pitch is gone (tip). Pure.
+function SquirrelVisual.perchShares(k: number): (number, number, number)
+	return smooth(k / P.perchRise),
+		smooth((k - P.perchOver) / (1 - P.perchOver)),
+		smooth((k - P.perchTip) / (1 - P.perchTip))
+end
+
+-- Where the motor on a light post's climb asks the perch to be (0 down the post, 1 at its top): by how far under the
+-- climb's end it is, over the last P.perchSpan studs. 0 on any route without a `perch`.
+function SquirrelVisual.perchTarget(route: any, t: number): number
+	if route == nil or route.kind ~= "trunk" or route.perch == nil then
+		return 0
+	end
+	return math.clamp(1 - (1 - t) * route.length / P.perchSpan, 0, 1)
+end
+
 -- The drawn pose for the motor's state after its step this frame: v.x, v.y, v.z (the feet point), v.yaw
 -- (html), v.pitch (nose up), v.lean (v5.4 sign), v.climb, v.moveSpeed, v.cadence. `groundAt` is the drawn
 -- surface (the motor world's own when omitted). Returns true when the point snapped.
@@ -426,6 +473,18 @@ function SquirrelVisual.frame(
 	local route = if state.routeId then world.registry:get(state.routeId) else nil
 	local onTrunk = route ~= nil and route.kind == "trunk"
 	local nx, nz = 0, 1
+	-- a light post's top (the perch): toward where the motor is, at a bounded pace; at once on a first frame
+	local perchWant = SquirrelVisual.perchTarget(route, state.railT)
+	if route == nil or route.kind ~= "trunk" or route.perch == nil then
+		v.perch = 0
+	elseif not v.live then
+		v.perch = perchWant
+	elseif perchWant > v.perch then
+		v.perch = math.min(perchWant, v.perch + P.perchUp * dt)
+	else
+		v.perch = math.max(perchWant, v.perch - P.perchDown * dt)
+	end
+	local tip = 0
 	if route and onTrunk then
 		if not route.flags.fixedSurfaceZ then
 			nx, nz = state.trunkNormalX, state.trunkNormalZ
@@ -436,6 +495,16 @@ function SquirrelVisual.frame(
 		pull -= P.foreReach * math.max(math.cos(v.pitch), 0)
 		tx -= nx * pull
 		tz -= nz * pull
+		if v.perch > 0 then
+			-- up the bark to the finial's top, then over it onto the axis (never through the post: the feet are at
+			-- the top before they go in from the bark)
+			local rise, over, t = SquirrelVisual.perchShares(v.perch)
+			tip = t
+			local top = world.registry:pointAt(route, 1)
+			ty += (top.y + (route.perch :: number) - ty) * rise
+			tx += (top.x - tx) * over
+			tz += (top.z - tz) * over
+		end
 	elseif route and route.kind == "wire" then
 		ty -= C.visualWireLift - P.wireLift
 	elseif route then
@@ -463,6 +532,10 @@ function SquirrelVisual.frame(
 	}, baseGround)
 	local targetYaw = if onTrunk then SquirrelVisual.trunkYaw(nx, nz) else state.yaw
 	local targetPitch = if onTrunk then SquirrelVisual.trunkPitch(v.y - Height.at(v.x, v.z)) else 0
+	if onTrunk and v.perch > 0 then
+		-- coming over the top: the nose comes down level (the heading is the climb's)
+		targetPitch *= 1 - tip
+	end
 	local last = v.yaw
 	if last == nil or snapped then
 		v.yawOff = 0
@@ -496,8 +569,10 @@ function SquirrelVisual.frame(
 	v.yaw = targetYaw + v.yawOff
 	v.climb = math.clamp(v.pitch / P.trunkPitchHigh, 0, 1)
 	SquirrelVisual.lean(v, state.yaw, dt, onTrunk)
-	v.moveSpeed = state.moveSpeed
-	v.cadence = SquirrelVisual.cadence(state.moveSpeed, rail, state.boostRemaining > 0)
+	-- (held against the top of the climb, standing on it, the body is still: no stride in place)
+	local still = v.perch >= 1 and state.railT >= 1
+	v.moveSpeed = if still then 0 else state.moveSpeed
+	v.cadence = if still then 0 else SquirrelVisual.cadence(state.moveSpeed, rail, state.boostRemaining > 0)
 	return snapped
 end
 

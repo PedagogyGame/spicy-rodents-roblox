@@ -12,9 +12,9 @@
 -- target too; Z / X, the mouse wheel or
 -- LB / RB put hook on; hold Space, the mouse button or R2 to run the power meter and let go: your person walks
 -- four steps, swings the ball back and through, slides and lets go at the line (in the green band the ball goes
--- exactly where you aimed). Touch players get buttons for all of it. The camera rides behind the ball, cuts to
--- the pins a moment before it arrives, holds on the pinfall, then comes back for your next ball or hands your
--- own camera back. A turn clock counts down on screen before an idle turn is skipped. A throw the server
+-- exactly where you aimed). Touch players get buttons for all of it. The camera (Bowling/Shots, D57) aims over
+-- your right shoulder, rides behind the ball down the lane, settles on the pins as it arrives, holds on the
+-- pinfall, then cuts back for your next ball or hands your own camera back. A turn clock counts down on screen before an idle turn is skipped. A throw the server
 -- refuses, or that never reaches it, puts you straight back to aiming with a line on screen: input is never
 -- swallowed. Typing in chat moves nothing.
 -- The approach is drawn on your own body: its root's place (which everyone sees) and its joints (on your
@@ -63,7 +63,7 @@ function BowlingClient.new(ctx: { [string]: any }): any
 	self.canBowl = false -- and the lane is set
 	self.controlsOff = false
 	self.sentAt = 0
-	self.watch = nil :: { script: any, t0: number }?
+	self.watch = nil :: { script: any, t0: number, from: any }?
 	self.approachT = -1 -- seconds into the approach (and its follow-through); -1 standing
 	self.pending = nil :: { number }? -- the throw, waiting for the release at the end of the approach
 	self.jointBase = {} :: { [Motor6D]: CFrame }
@@ -321,11 +321,15 @@ end
 function BowlingClient._shot(self: any, shot: any)
 	local eye = PartPose.world(self.place, self.lane, shot.ex, shot.ey, shot.ed)
 	local look = PartPose.world(self.place, self.lane, shot.lx, shot.ly, shot.ld)
-	-- to and from the pin shot is a cut (never a swoop the length of the lane); the other changes glide
+	-- back from the pin shot is a cut (never a swoop the length of the lane), and so is straight to it (a pinfall
+	-- with no ball); the ride down the lane settles onto it, and the other changes glide
 	local last = self.lastShot
-	local cut = last ~= nil and last ~= shot.phase and (last == "pins" or shot.phase == "pins")
+	local cut = last ~= nil and last ~= shot.phase and (last == "pins" or (shot.phase == "pins" and last ~= "follow"))
 	self.lastShot = shot.phase
-	self.ctx.camera(CFrame.lookAt(eye, look), shot.fov, cut)
+	-- a phone held upright sees as much of the lane across as a landscape screen
+	local size = workspace.CurrentCamera.ViewportSize
+	local fov = if size.Y > 0 then Shots.fovFor(shot.fov, size.X / size.Y) else shot.fov
+	self.ctx.camera(CFrame.lookAt(eye, look), fov, cut)
 end
 
 -- Where the body's root stands across the lane (from the lane's centre) for a stand on the line: the ball in
@@ -431,7 +435,7 @@ function BowlingClient._frame(self: any, dt: number)
 		local left = if self.turnLeft then math.max(0, self.turnLeft - (now - self.turnLeftAt)) else nil
 		ctx.ui:clock(left, AimModel.warning(left))
 		ctx.ui:status(AimModel.statusText(aim, UIS.TouchEnabled and not UIS.KeyboardEnabled))
-		self:_shot(Shots.aim(aim.offset, aim.angle))
+		self:_shot(Shots.aim(aim.offset, aim.angle, BowlingClient.bodyX(self.lane, aim.offset)))
 	else
 		if #self.dots > 0 then
 			self:_clearDots()
@@ -456,7 +460,7 @@ function BowlingClient._frame(self: any, dt: number)
 	if watch then
 		-- the throw: behind the ball, the cut to the pins, then back
 		local t = now - watch.t0
-		local shot = Shots.roll(watch.script, t)
+		local shot = Shots.roll(watch.script, t, watch.from)
 		if shot.phase == "done" or t > BowlingClient.WATCH_LIMIT then
 			self.watch = nil
 		else
@@ -464,7 +468,7 @@ function BowlingClient._frame(self: any, dt: number)
 		end
 	elseif self.turnMine and not aiming then
 		-- between your two balls (the pinsetter is working): look at the deck from behind the approach
-		self:_shot(Shots.between())
+		self:_shot(Shots.between(aim.offset, aim.angle, BowlingClient.bodyX(self.lane, aim.offset)))
 	elseif not self.turnMine and self.controlsOff and self.approachT < 0 then
 		-- your frame is over: your own camera and legs back
 		self.controlsOff = false
@@ -536,7 +540,9 @@ end
 -- counted, so you stop waiting for an answer and watch the deck from the approach instead of riding the ball.
 function BowlingClient.onRoll(self: any, msg: { [string]: any }, script: any?)
 	local aim = self.aim
-	local watch = if script ~= nil then { script = script, t0 = BowlingClient.clock() } else nil
+	-- the ride down the lane leaves from where the aiming camera stood
+	local from = Shots.aim(aim.offset, aim.angle, BowlingClient.bodyX(self.lane, aim.offset))
+	local watch = if script ~= nil then { script = script, t0 = BowlingClient.clock(), from = from } else nil
 	if aim.phase == "sent" then
 		AimModel.sent(aim)
 		self.watch = watch
