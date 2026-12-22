@@ -98,6 +98,7 @@ COLLAR_MAX = 0.7  # SquirrelVisual.params.collarMax
 # stands this far outside the trunk's bark (junctionT), never nearer the trunk: with --clearance-warn those samples
 # stand on trunk bark ("over"), as the samples within TOL of the bark always do
 COLLAR_GAP = 0.3
+COLLAR_TOP = 1.5  # SquirrelVisual.params.collarTop: over the trunk's top by this many of its top radii is out
 
 
 # ---- the game's curve (three.js r160 CatmullRomCurve3, centripetal; Curve.luau) --------------------
@@ -423,7 +424,10 @@ def check_tree(info, parts, routes, clearance_warn=False):
             """Feet height minus the bark the squirrel stands on at f; "over" while the feet are still
             over the trunk (within `gap` of its bark), None when there is no bark in the column."""
             i = int(np.argmin(np.abs(TP[:, 1] - f[1])))
-            if TP[0][1] <= f[1] <= TP[-1][1] + 0.5 and math.hypot(f[0] - TP[i][0], f[2] - TP[i][2]) < TR[i] + gap:
+            # (with the collar gap, as SquirrelVisual.junctionT: feet over the trunk's top count as over it up to
+            # collarTop of its top radius above it, where the game has not drawn them on the bough yet)
+            above = max(0.5, COLLAR_TOP * TR[-1]) if gap >= COLLAR_GAP else 0.5
+            if TP[0][1] <= f[1] <= TP[-1][1] + above and math.hypot(f[0] - TP[i][0], f[2] - TP[i][2]) < TR[i] + gap:
                 return "over"
             tops = [f[1] + 6.0 - x[0] for x in crossings(bark, f + np.array([0, 6.0, 0]), (0, -1, 0), 12.0) if x[1] < 0]
             if not tops:

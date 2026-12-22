@@ -831,7 +831,10 @@ class TreeBuilder:
             # the first fifth of a walk: the squirrel is drawn on the bough's own top line there too,
             # from where that line leaves the trunk, so the leader's wood keeps off it
             so = self.s_out(mp, sm, lift_of(m))
-            pts = mp[(sm >= so) & (sm < 0.2 * sm[-1])] + Y[None] * lift_of(m)
+            # (D57: a walk raised to start at the trunk's top crosses the top's cap over the axis before it leaves:
+            # its feet there are on the cap, and the leader keeps off them too)
+            s0 = 0.0 if np.linalg.norm(mp[0] - top) < 1.0 else so
+            pts = mp[(sm >= s0) & (sm < 0.2 * sm[-1])] + Y[None] * lift_of(m)
             pts = pts[np.linalg.norm(pts - top[None], axis=1) < lead_len + 8.0]
             if len(pts):
                 feet1.append(pts)
@@ -1085,6 +1088,25 @@ class TreeBuilder:
             keep.append(L)
         keep[-1] = L
         s = np.array(keep)
+        # (D57: a walk raised to start on the trunk's top can wander over the top's cap before it climbs away, where
+        # the game does not draw the squirrel on it yet (SquirrelVisual.junctionT: within collarGap of the bark and
+        # under collarTop of the top's radius over it). A hairpin there twists the tube's rings round the feet line;
+        # the tube starts at the first drawn ring instead, and its lead-in runs back down its own line into the cap)
+        lead_in = 0.45
+        if on_trunk and kind == "branch" and route.get("trunkClearance"):
+            top, rtop = self.trunkP[-1], float(self.Rt(1.0))
+            Fs = at_s(P, sP, s) + Y[None] * lift
+            hover = ((Fs[:, 1] > top[1] + 0.5) & (Fs[:, 1] <= top[1] + 1.5 * rtop)
+                     & (np.hypot(Fs[:, 0] - top[0], Fs[:, 2] - top[2]) < rtop + 0.3) & (s < 0.2 * L))
+            j = 0
+            while j < len(s) - 2 and (hover[j] or (j == 0 and Fs[0, 1] > top[1] + 0.5 and hover[1])):
+                j += 1
+            if j >= 2:
+                t0 = norm(at_s(P, sP, np.array([s[j] + 0.25]))[0] - at_s(P, sP, np.array([s[j]]))[0])
+                drop = max(Fs[j, 1] - lift - (top[1] + 0.3), 0.0)
+                lead_in = float(np.clip(drop / max(t0[1], 0.3), 0.45, 3.0))
+                s = s[j:]
+                self.log["lead_in_boughs"] = self.log.get("lead_in_boughs", 0) + 1
         Q = at_s(P, sP, s)
         u = s / L
         a2 = r_tip ** 2 + 0.38 * area * (1 - u) ** 1.2
@@ -1114,7 +1136,8 @@ class TreeBuilder:
         b = {"route": route, "P": P, "sP": sP, "s": s, "radii": radii, "L": L, "lift": lift, "kind": kind,
              "on_trunk": on_trunk, "rt": rt, "zone": zone, "clear": clear, "kids": kids, "give": give, "r_tip": r_tip,
              "rail": Q, "ups": ups, "sides": sides, "u_rep": u_rep, "v_tile": circ / u_rep * 1.3,
-             "k": 0.5, "wob": rng.random() * 6.28, "s_out": self.s_out(P, sP, lift) if on_trunk else 0.0}
+             "k": 0.5, "wob": rng.random() * 6.28, "s_out": self.s_out(P, sP, lift) if on_trunk else 0.0,
+             "lead_in": lead_in}
         self.bough_limb(b)
         self.limbs.append(b["limb"])
         self.boughs.append(b)
@@ -1128,7 +1151,7 @@ class TreeBuilder:
         # one more ring before the rail's start and one past its end, so the walk's first and last
         # steps still have bark under them
         t0, tend = norm(Q[1] - Q[0]), norm(Q[-1] - Q[-2])
-        feet = np.concatenate([Q[:1] - t0 * 0.45, Q, Q[-1:] + tend * 1.0]) + Y[None] * lift
+        feet = np.concatenate([Q[:1] - t0 * b.get("lead_in", 0.45), Q, Q[-1:] + tend * 1.0]) + Y[None] * lift
         R = np.concatenate([radii[:1], radii, radii[-1:]])
         # ring planes square to the feet line, except through a tight bend (a willow bough arching
         # over): there they turn no faster than the tube's far side can follow without folding
