@@ -1,7 +1,7 @@
 --!strict
 -- tools/review/tree_fit_dump.luau: what tools/review/tree_fit_render.py draws for a few trees (D56 before/after renders):
 -- each tree's drawn wood (tests/lib/TreeFit's tubes), every walk's drawn feet with where the body is in wood, the
--- knot-holes, and the climb's paws round the trunk at a few heights.
+-- knot-holes, the climb's paws round the trunk at a few heights, and where each walk leaves the trunk (D57).
 -- Usage (repo root): lune run tools/review/tree_fit_dump.luau OUT.json TRUNK [TRUNK ...]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -59,6 +59,9 @@ for _, tree in fit.trees do
 					id = id,
 					kind = r.kind,
 					pts = pts,
+					-- (where it leaves the trunk: its fork on the trunk's axis, D57)
+					start = { r2(r.points[1].x), r2(r.points[1].y), r2(r.points[1].z) },
+					nook = r.origin == "branchNook",
 					deep = if w then r2(w.deep) else 0,
 					fork = if w then r2(w.fork) else 0,
 					upright = if w then r2(w.uprightRun) else 0,
@@ -88,8 +91,16 @@ for _, tree in fit.trees do
 				end
 			end
 		end
+		-- (the biggest spot where several walks leave the trunk together, D57)
+		local fan = 1
+		for _, f in TreeFit.fans(fit) do
+			if f.tree == tree then
+				fan = math.max(fan, #f.ids)
+			end
+		end
 		table.insert(trees, {
 			label = tree.label,
+			fan = fan,
 			trunk = tree.trunk,
 			hollow = tree.hollow,
 			art = tree.art,

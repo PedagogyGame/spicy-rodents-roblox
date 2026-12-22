@@ -59,6 +59,8 @@ TreeFit.C = table.freeze({
 	upright = 75, -- degrees: a stretch steeper than this is run straight up, level-bodied (the harvest's boughs leave at 54)
 	wire = 0.5, -- a walk's feet this near a wire's line run through it
 	cross = 1.2, -- Motion.C.autoSwitchGap (st 0.48): two walks this near switch on their own
+	fanGap = 1.5, -- studs: walks leaving a trunk this near each other leave it at one spot (D57)
+	fanOut = 0.19, -- a walk's way out of the trunk: its start -> its point at this t, level (rebuildCanopyForks)
 	step = 0.5, -- studs between the points measured along a walk
 	climbStep = 1.0, -- studs of height between the climb's rings
 	bearings = 16,
@@ -240,6 +242,16 @@ local function sdAt(
 		end
 	end
 	return best, bi
+end
+
+-- TreeFit.woodAt(fit, tree, x, y, z, own): the nearest drawn wood at a point that is not the limb `own` (any tree's
+-- tubes but the nooks' spurs, which are laid over the walks, the tree's own hollow shell): (signed distance, what)
+-- (D57: where a bough's walk is clear of the others)
+function TreeFit.woodAt(fit: Fit, tree: Tree, x: number, y: number, z: number, own: string): (number, string?)
+	local d, si = sdAt(fit, x, y, z, function(s: Seg): boolean
+		return s.limb ~= own and s.kind ~= "spur"
+	end, tree.n)
+	return d, if si then fit.segs[si].limb else nil
 end
 
 -- a polyline tube (points and radii) as segs
@@ -832,29 +844,102 @@ local function checkWalk(fit: Fit, tree: Tree, route: any, crook: boolean): Walk
 	return rep
 end
 
+-- TreeFit.fans(fit): the spots where several walks leave a tree's trunk together (BRIEF_ADDENDUM D57, owner
+-- 2026-12-22: "where they all leave the same exact spot, like 8 branches or so ... it means you run right through the
+-- branch"): per tree, its walks (the boughs and grown boughs, not the nooks' spurs) whose starts lie within C.fanGap of
+-- one another, chained, as { tree, ids, least } (least: the smallest angle, degrees, between two of them on their
+-- way out, level); spots of one walk are not listed
+export type Fan = { tree: Tree, ids: { number }, least: number }
+function TreeFit.fans(fit: Fit): { Fan }
+	local reg = fit.reg
+	local out: { Fan } = {}
+	for _, tree in fit.trees do
+		local walks = {}
+		for _, id in tree.walks do
+			local r = reg:get(id)
+			if r and r.kind == "branch" and r.origin ~= "branchNook" then
+				local p = r.points[1]
+				local q = reg:pointAt(r, C.fanOut)
+				table.insert(walks, { id = id, p = p, bearing = math.deg(math.atan2(q.x - p.x, q.z - p.z)) })
+			end
+		end
+		local group: { [number]: number } = {}
+		for i in walks do
+			group[i] = i
+		end
+		local function root(i: number): number
+			while group[i] ~= i do
+				i = group[i]
+			end
+			return i
+		end
+		for i, a in walks do
+			for j = i + 1, #walks do
+				local b = walks[j]
+				if math.sqrt((a.p.x - b.p.x) ^ 2 + (a.p.y - b.p.y) ^ 2 + (a.p.z - b.p.z) ^ 2) < C.fanGap then
+					group[root(j)] = root(i)
+				end
+			end
+		end
+		local byRoot: { [number]: { number } } = {}
+		for i in walks do
+			local k = root(i)
+			byRoot[k] = byRoot[k] or {}
+			table.insert(byRoot[k], i)
+		end
+		for _, members in byRoot do
+			if #members > 1 then
+				local ids, least = {}, 360
+				for x, i in members do
+					table.insert(ids, walks[i].id)
+					for y = x + 1, #members do
+						local db = math.abs((walks[members[y]].bearing - walks[i].bearing + 180) % 360 - 180)
+						least = math.min(least, db)
+					end
+				end
+				table.sort(ids)
+				table.insert(out, { tree = tree, ids = ids, least = least })
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		if #a.ids ~= #b.ids then
+			return #a.ids > #b.ids
+		end
+		return a.ids[1] < b.ids[1]
+	end)
+	return out
+end
+
+-- TreeFit.insidePoints(fit, tree, reg, route): where a walk's feet line runs inside its trunk's drawn wood (C.cross:
+-- past its first stud, 0.3 or more inside), every half stud; reg is the registry the route is in
+function TreeFit.insidePoints(fit: Fit, tree: Tree, reg: any, r: any): { V }
+	local trunkOnly = function(s: Seg): boolean
+		return s.tree == tree.n and s.limb == "trunk"
+	end
+	local pts = {}
+	local n = math.max(4, math.ceil(r.length / 0.5))
+	for i = 0, n do
+		local p = reg:pointAt(r, i / n)
+		if i / n * r.length > 1.0 then
+			local d = sdAt(fit, p.x, p.y + liftOf(r), p.z, trunkOnly, nil)
+			if d < -0.3 then
+				table.insert(pts, { x = p.x, y = p.y + liftOf(r), z = p.z })
+			end
+		end
+	end
+	return pts
+end
+
 -- forks where two walks of the tree come within C.cross inside the trunk's wood (past their first stud)
 local function crossings(fit: Fit, tree: Tree): { { number } }
 	local reg = fit.reg
 	local out = {}
 	local inside: { [number]: { V } } = {}
-	local trunkOnly = function(s: Seg): boolean
-		return s.tree == tree.n and s.limb == "trunk"
-	end
 	for _, id in tree.walks do
 		local r = reg:get(id)
 		if r and r.origin ~= "branchNook" then
-			local pts = {}
-			local n = math.max(4, math.ceil(r.length / 0.5))
-			for i = 0, n do
-				local p = reg:pointAt(r, i / n)
-				if i / n * r.length > 1.0 then
-					local d = sdAt(fit, p.x, p.y + liftOf(r), p.z, trunkOnly, nil)
-					if d < -0.3 then
-						table.insert(pts, { x = p.x, y = p.y + liftOf(r), z = p.z })
-					end
-				end
-			end
-			inside[id] = pts
+			inside[id] = TreeFit.insidePoints(fit, tree, reg, r)
 		end
 	end
 	local ids = {}

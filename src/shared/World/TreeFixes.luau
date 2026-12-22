@@ -14,6 +14,12 @@
 --          its feet line leaves the bark (TreeFixes.exitT), straight out to that point and on along its own control
 --          points from there. Its canopy fork moves with it (the harvest's rule: the trunk sample nearest the start,
 --          the outward level to 0.19 along it). The drawn bough is where it was: the part dropped was inside the bark.
+--          D57 (owner 2026-12-22: "where they all leave the same exact spot, like 8 branches or so so often ... you run
+--          right through the branch"): v5.4 hung every bough of a harvested tree off one point, so 3 to 9 walks left
+--          the trunk together; an entry's `height` puts its fork on the trunk sample nearest that height instead
+--          (tools/review/tree_fit_spread.luau staggers a tree's forks up its trunk, each near where its walk comes out
+--          of the bark), C.lead studs back along the bough's own line inside the bark when the fork is off that
+--          height, and the bough's own points past the bark kept (its crook, the hook at its tip).
 --   DROP   a walk the tree does not carry well (one that runs straight up the trunk's side for many studs, which the
 --          squirrel can only run level-bodied): it leaves the registry and its fork; the drawn bough stays, as wood.
 --   KEEP   a walk the check would fault that is left as it is on purpose, with the reason (data/tree_fit.json: five
@@ -23,9 +29,12 @@
 -- Pure: no engine calls. Studs, world space, y up. No side effects on require.
 -- THE INTERFACE
 --   TreeFixes.exitT(reg, route, trunk) -> t        where a bough's feet line leaves the trunk's drawn bark (or its top)
---   TreeFixes.raise(reg, route, trunk) -> (record fields { points, length, sampleCount }, fork entry)
+--   TreeFixes.raise(reg, route, trunk, height?) -> (record fields { points, length, sampleCount }, fork entry)
 --   TreeFixes.hollowBark(reg, trunk, hollow) -> { number }?   a hollow tree's drawn outside along its climb
 --   TreeFixes.patchRecords(records, fixes) -> records   (Shared/Data: a harvest chunk with the fixes applied)
+--   TreeFixes.drawnWood(records, fixes) -> { { id, samples } }   the harvest's own lines of the boughs raised or
+--                                                       dropped (the drawn boughs hang under them: the branch nooks'
+--                                                       knot-holes keep clear of that wood)
 --   TreeFixes.patchForks(forks, fixes) -> forks
 --   TreeFixes.C
 -- Fixes (compiled): { drop { id }, raised { RouteRecord } (the raised walks, whole), raisedForks { { trunk, branch, t,
@@ -34,6 +43,7 @@
 
 local Curve = require("../Routes/Curve")
 local Motion = require("../Routes/Motion")
+local Registry = require("../Routes/Registry")
 
 local TreeFixes = {}
 
@@ -45,6 +55,9 @@ TreeFixes.C = table.freeze({
 	barkSteps = 16, -- a hollow tree's `bark`: radii at t = 0, 1/16, .. 1
 	bearings = 24,
 	resample = 3, -- studs between a raised bough's points past where it comes out
+	lead = 0.5, -- studs back along its line inside the bark: a raised bough's point before it comes out (D57)
+	leadMin = 0.3, -- studs: a fork this far off the height where its bough comes out has that point
+	find = 200, -- steps along a bough to find where its own points are
 	barkMin = 0.05, -- studs past the taper before a trunk carries its own bark
 })
 local C = TreeFixes.C
@@ -99,23 +112,60 @@ function TreeFixes.exitT(reg: any, route: any, trunk: any): number
 	return 1
 end
 
--- raise(reg, route, trunk): the bough started again where it comes out of the bark: its points, length and sample count
--- (studs), and its canopy fork by the harvest's rule
-function TreeFixes.raise(reg: any, route: any, trunk: any): ({ [string]: any }, { [string]: any })
+-- raise(reg, route, trunk, height?): the bough started again where it comes out of the bark: its points, length and
+-- sample count (studs), and its canopy fork by the harvest's rule. Its fork is the trunk sample nearest `height` (D57:
+-- the forks of a tree staggered up its trunk), by default the one level with where it comes out
+function TreeFixes.raise(reg: any, route: any, trunk: any, height: number?): ({ [string]: any }, { [string]: any })
 	local te = TreeFixes.exitT(reg, route, trunk)
 	local e = reg:pointAt(route, te)
-	local a, ta = trunkAt(reg, trunk, e.y)
-	local pts: { { number } } = { { a.x, a.y, a.z }, arr(e) }
-	-- on along the bough's own curve from there: its points every C.resample studs (a centripetal Catmull-Rom through
-	-- them keeps to the drawn bough), its last point its own
+	local a, ta = trunkAt(reg, trunk, height or e.y)
+	local pts: { { number } } = { { a.x, a.y, a.z } }
+	-- (a fork off its own height: a point C.lead studs back along the bough's line inside the bark, between the fork's
+	-- height and where it comes out, so the bough leaves the bark on its own line and the turn from the fork is inside
+	-- the trunk)
 	local total = route.length
+	if math.abs(a.y - e.y) > C.leadMin and te * total > C.lead + 0.5 then
+		local b = reg:pointAt(route, te - C.lead / total)
+		if (b.y - a.y) * (e.y - b.y) > 0 then
+			table.insert(pts, arr(b))
+		end
+	end
+	table.insert(pts, arr(e))
+	-- on along the bough's own curve from there: its own points past the bark (D57: a bough's crook or the hook at its
+	-- tip kept), and between them points every C.resample studs (a centripetal Catmull-Rom through them keeps to the
+	-- drawn bough), its last point its own
 	local sExit = te * total
+	local at: { number } = {}
+	for k = 2, #route.points - 1 do
+		local q = route.points[k]
+		local best, bd = 0, math.huge
+		for i = 0, C.find do
+			local p = reg:pointAt(route, i / C.find)
+			local dd = (p.x - q.x) ^ 2 + (p.y - q.y) ^ 2 + (p.z - q.z) ^ 2
+			if dd < bd then
+				best, bd = i / C.find * total, dd
+			end
+		end
+		if best - sExit >= C.resample * 0.5 and total - best >= C.resample * 0.5 then
+			table.insert(at, best)
+		end
+	end
 	local n = math.max(2, math.ceil((total - sExit) / C.resample))
 	for i = 1, n do
 		local s = sExit + (total - sExit) * i / n
-		if s - sExit >= C.resample * 0.5 then
-			table.insert(pts, arr(reg:pointAt(route, math.clamp(s / total, 0, 1))))
+		local free = s - sExit >= C.resample * 0.5
+		for _, m in at do
+			if math.abs(m - s) < C.resample * 0.5 and i < n then
+				free = false
+			end
 		end
+		if free then
+			table.insert(at, s)
+		end
+	end
+	table.sort(at)
+	for _, s in at do
+		table.insert(pts, arr(reg:pointAt(route, math.clamp(s / total, 0, 1))))
 	end
 	local vecs = {}
 	for i, p in pts do
@@ -217,6 +267,34 @@ end
 
 -- patchRecords(records, fixes): a chunk of route records with the fixes applied (a new list; the dropped left out, the
 -- raised replaced by their records, a trunk's `bark` set); records the fixes do not name are the same tables
+-- drawnWood(records, fixes): where the drawn boughs whose walks the fixes raise or drop still are: each one's line as
+-- harvested (records: the harvest's own), whole (the drawn bough is thick where it leaves the trunk), as { id, samples }
+-- (D57: the branch nooks keep their knot-holes clear of that wood)
+function TreeFixes.drawnWood(records: { any }, fixes: any?): { { id: number, samples: { V3 } } }
+	if fixes == nil then
+		return {}
+	end
+	local moved: { [number]: boolean } = {}
+	for _, id in fixes.drop or {} do
+		moved[id] = true
+	end
+	for _, r in fixes.raised or {} do
+		moved[r.id] = true
+	end
+	local recs = {}
+	for _, r in records do
+		if moved[r.id] then
+			table.insert(recs, r)
+		end
+	end
+	local reg = Registry.fromRecords(recs)
+	local out = {}
+	for _, r in reg:all() do
+		table.insert(out, { id = r.id, samples = reg:samples(r) })
+	end
+	return out
+end
+
 function TreeFixes.patchRecords(records: { any }, fixes: any?): { any }
 	if fixes == nil then
 		return records

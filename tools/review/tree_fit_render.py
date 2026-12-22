@@ -1,4 +1,4 @@
-"""Before/after pictures of a few trees for the D56 tree fit (PIL only).
+"""Before/after pictures of a few trees for the D56 tree fit and the D57 spread (PIL only).
 
   lune run tools/review/tree_fit_dump.luau build/review/fit_after.json 900 845 ...   (and the same at the base commit)
   python3 -I tools/review/tree_fit_render.py BEFORE.json AFTER.json OUTDIR
@@ -7,7 +7,7 @@ Per tree one PNG: two side views (looking along -Z and along -X) for before and 
 tubes: trunk, boughs, leader, roots, side branches) in bark colours, every walk's drawn feet (where SquirrelVisual draws
 the squirrel's feet) green where it stands on its own bark, red where its body is in other wood past the fork, orange
 where it is drawn in wood at the fork, the climb's paws round the trunk as small blue dots and the knot-holes as dark
-rings (red when off the bark). Orthographic, the same scale and frame before and after.
+rings (red when off the bark), where each bough's walk leaves the trunk (its fork) as white dots. Orthographic, the same scale and frame before and after.
 """
 import json
 import math
@@ -77,6 +77,11 @@ def panel(t, axis, box, title):
             if b[3] == 0 and w["deep"] > 0.5:
                 col = (220, 40, 40)
             d.line([P(a), P(b)], fill=col, width=3)
+    # where each walk leaves the trunk (its fork, on the trunk's axis): white dots, D57
+    for w in t["walks"]:
+        if w.get("start") and not w.get("nook"):
+            q = P(w["start"])
+            d.ellipse([q[0] - 5, q[1] - 5, q[0] + 5, q[1] + 5], fill=(255, 255, 255), outline=(20, 20, 20), width=2)
     for hle in t["holes"]:
         q = P(hle)
         col = (200, 30, 30) if hle[3] > 0.3 else (30, 22, 16)
@@ -91,7 +96,8 @@ def summary(t):
     deep = sum(1 for w in t["walks"] if w["deep"] > 0.5)
     up = sum(1 for w in t["walks"] if w["upright"] >= 12)
     float_ = sum(1 for h in t["holes"] if h[3] > 0.3)
-    return (f"walks {len(t['walks'])}  in wood at fork {fork}  in wood {deep}  upright>=12st {up}  "
+    boughs = sum(1 for w in t["walks"] if not w.get("nook"))
+    return (f"boughs {boughs}  most leaving at one spot {t.get('fan', '?')}  in wood at fork {fork}  in wood {deep}  upright>=12st {up}  "
             f"crossings {t['crossings']}  holes off bark {float_}  score {t['score']}")
 
 
@@ -117,7 +123,7 @@ def main():
         d.text((12, 2 * H + 36), "before: " + summary(b), fill=(20, 20, 20), font=f)
         d.text((12, 2 * H + 64), "after:  " + summary(a), fill=(20, 20, 20), font=f)
         d.text((12, 2 * H + 92), "green feet on own bark, orange in wood at the fork, red in other wood; blue the climb's paws; "
-               "rings the knot-holes (red: off the bark)", fill=(90, 90, 90), font=font(14))
+               "rings the knot-holes (red: off the bark); white dots where each bough's walk leaves the trunk", fill=(90, 90, 90), font=font(14))
         slug = a["label"].lower().replace(" ", "_")
         p = os.path.join(out, f"{slug}_{trunk}.png")
         sheet.save(p, optimize=True)

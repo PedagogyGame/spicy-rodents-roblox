@@ -11,8 +11,12 @@
 --   * no walk through a building, nor run straight up for 12 studs (but the bridges to the wires), forks crossing
 --     inside a trunk few;
 --   * the knot-holes in the bark, none in the air or buried, none under the paws;
---   * the fixes few (data/tree_fit.json: most trees as they were), every harvested tree still with its boughs, the
---     hollows' ways out and the nooks' boughs still there.
+--   * the fixes few (data/tree_fit.json: D56's light polish), every harvested tree still with its boughs, the
+--     hollows' ways out and the nooks' boughs still there;
+--   * no fans (D57, owner 2026-12-22: "where they all leave the same exact spot, like 8 branches or so so often, i dont
+--     like that, it means you run right through the branch"): never three walks leaving a trunk within 1.5 studs of
+--     each other, two only on opposite sides; the walks staggered up the trunk (tools/review/tree_fit_spread.luau),
+--     forks crossing inside a trunk fewer.
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local Data = require("@shared/Data")
@@ -122,7 +126,7 @@ return function(t)
 		end
 		t.truthy(wires <= 2.5, `{wires} st by a wire`)
 		t.truthy(trees <= 2, `{trees} st in another tree`)
-		t.truthy(crossings <= 12, `{crossings} forks crossing inside a trunk`)
+		t.truthy(crossings <= 4, `{crossings} forks crossing inside a trunk`)
 		print(`      {wires} st by a wire, {trees} st in another tree's wood, {crossings} crossings in a trunk`)
 	end)
 
@@ -141,50 +145,71 @@ return function(t)
 		t.truthy(near <= 8, `{near} knot-holes within 0.9 st of the paws`)
 	end)
 
-	t.test("the fixes are few and each has its reason; every harvested tree keeps its boughs", function()
-		local trees: { [number]: boolean } = {}
-		local raised, dropped, kept = 0, 0, 0
-		for _, e in doc.routes do
-			if e.action == "keep" then
-				kept += 1
-				t.truthy(type(e.why) == "string" and #e.why > 10, `{e.route}: why kept`)
-				continue
+	t.test(
+		"the fixes each have their reason, D56's few; the D57 spread drops few; every tree keeps its boughs",
+		function()
+			local trees: { [number]: boolean } = {}
+			local d56Trees: { [number]: boolean } = {}
+			local raised, dropped, kept, d56Dropped, d57Dropped = 0, 0, 0, 0, 0
+			local d57DropsOf: { [number]: number } = {}
+			for _, e in doc.routes do
+				t.truthy(type(e.why) == "string" and #e.why > 10, `{e.route}: why`)
+				if e.action == "keep" then
+					kept += 1
+					continue
+				end
+				trees[e.trunk] = true
+				-- (D57 spread the fans of every harvested tree: its entries say so; the rest are D56's light polish)
+				local d57 = string.find(e.why, "D57", 1, true) ~= nil
+				if not d57 then
+					d56Trees[e.trunk] = true
+				end
+				if e.action == "raise" then
+					raised += 1
+				elseif e.action == "drop" then
+					dropped += 1
+					if d57 then
+						d57Dropped += 1
+						d57DropsOf[e.trunk] = (d57DropsOf[e.trunk] or 0) + 1
+					else
+						d56Dropped += 1
+					end
+				end
 			end
-			trees[e.trunk] = true
-			if e.action == "raise" then
-				raised += 1
-			elseif e.action == "drop" then
-				dropped += 1
+			local changed, d56Changed = 0, 0
+			for _ in trees do
+				changed += 1
 			end
-			t.truthy(type(e.why) == "string" and #e.why > 10, `{e.route}: why`)
-		end
-		local changed = 0
-		for _ in trees do
-			changed += 1
-		end
-		t.truthy(changed <= 30, `{changed} trees changed`)
-		t.truthy(dropped <= 25, `{dropped} boughs dropped`)
-		-- (most trees as they were: of the 95 harvested, at least two thirds untouched)
-		t.truthy(95 - changed >= 64, `{95 - changed} trees untouched`)
-		local reg = d:routes()
-		local fixes = d:module("TreeFixes") :: any
-		for _, id in fixes.drop do
-			t.eq(reg:get(id), nil, `{id} dropped`)
-		end
-		local forksOf: { [number]: number } = {}
-		for _, rec in d:forks() do
-			forksOf[rec.trunk] = #rec.forks
-			for _, f in rec.forks do
-				t.truthy(reg:get(f.branch) ~= nil, `fork {rec.trunk} -> {f.branch}`)
+			for _ in d56Trees do
+				d56Changed += 1
 			end
+			t.truthy(d56Changed <= 30, `{d56Changed} trees changed by D56`)
+			t.truthy(d56Dropped <= 25, `{d56Dropped} boughs dropped by D56`)
+			-- (D57: a walk whose drawn bough leaves in a fan with no free spot near it is dropped: few, at most 3 a tree)
+			t.truthy(d57Dropped <= 30, `{d57Dropped} boughs dropped by the D57 spread`)
+			for trunk, n in d57DropsOf do
+				t.truthy(n <= 3, `trunk {trunk}: {n} boughs dropped by the spread`)
+			end
+			local reg = d:routes()
+			local fixes = d:module("TreeFixes") :: any
+			for _, id in fixes.drop do
+				t.eq(reg:get(id), nil, `{id} dropped`)
+			end
+			local forksOf: { [number]: number } = {}
+			for _, rec in d:forks() do
+				forksOf[rec.trunk] = #rec.forks
+				for _, f in rec.forks do
+					t.truthy(reg:get(f.branch) ~= nil, `fork {rec.trunk} -> {f.branch}`)
+				end
+			end
+			for trunk in trees do
+				t.truthy((forksOf[trunk] or 0) >= 5, `trunk {trunk}: {forksOf[trunk]} boughs left`)
+			end
+			print(
+				`      {changed} trees changed: {raised} boughs raised, {dropped} dropped ({d57Dropped} by the D57 spread); {kept} kept on purpose`
+			)
 		end
-		for trunk in trees do
-			t.truthy((forksOf[trunk] or 0) >= 5, `trunk {trunk}: {forksOf[trunk]} boughs left`)
-		end
-		print(
-			`      {changed} trees changed: {raised} boughs raised, {dropped} dropped; {95 - changed} untouched; {kept} kept on purpose`
-		)
-	end)
+	)
 
 	t.test(
 		"a raised bough leaves its trunk where it comes out of the bark, on a trunk sample, its fork with it",
@@ -215,6 +240,22 @@ return function(t)
 			end
 		end
 	)
+
+	t.test("no fans: never three walks leaving a trunk at one spot, two only on opposite sides (D57)", function()
+		local pairs_ = 0
+		for _, f in TreeFit.fans(fit) do
+			t.truthy(
+				#f.ids <= 2,
+				`{f.tree.label} ({f.tree.trunk}): {#f.ids} walks leave at one spot ({table.concat(f.ids, " ")})`
+			)
+			t.truthy(
+				f.least >= 60,
+				`{f.tree.label}: walks {table.concat(f.ids, " ")} leave together {f.least} degrees apart`
+			)
+			pairs_ += 1
+		end
+		print(`      {pairs_} spots where two walks leave a trunk together, on opposite sides`)
+	end)
 
 	t.test("the hollows' ways out and perches, and every nook's bough, are still routes", function()
 		local reg = d:routes()

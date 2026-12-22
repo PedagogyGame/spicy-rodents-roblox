@@ -1,489 +1,5462 @@
 {
   "$schema": "tree fit v1 (Shared/World/TreeFixes: its header is the format)",
-  "src": "BRIEF_ADDENDUM D56 (owner, 2026-12-19): 'make the branches, on some trees work better, you can lower or raise or remove at will, but dont alter most of them, polish lightly most of them and make sure the mechanics work for the trees'. Chosen by the tree-fit check (tests/lib/TreeFit, lune run tools/review/tree_fit.luau): a harvested bough whose feet line stays inside the trunk's drawn bark for 9 studs or more, or for 30 % of its length or more, is raised to where it comes out (Shared/World/TreeFixes.raise); one that then runs straight up (over 75 degrees) for 12 studs or more is dropped. Never a hollow tree whose mouths open onto a bough (H1, H2, H12). Bridges, lookouts and the D32 grown boughs are left as they are. Three more of the ESTATE OAK SOUTH 1's boughs are dropped: they leave its trunk inside the estate mansion's walls. Five street trees' upright boughs are kept (`keep`): the computer's squirrels' road crossings (D21) need them.",
-  "rules": {
-    "raiseInside": 9,
-    "raiseShare": 0.3,
-    "dropUpright": 12,
-    "uprightDeg": 75,
-    "keep": "a named route left as it is, with the reason"
-  },
   "routes": [
     {
+      "action": "raise",
+      "height": 22.33,
+      "name": "BUR OAK bough 1",
+      "route": 221,
+      "trunk": 220,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.88,
+      "name": "BUR OAK bough 3",
+      "route": 223,
+      "trunk": 220,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 22.33,
+      "name": "BUR OAK bough 4",
+      "route": 224,
+      "trunk": 220,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 23.97,
+      "name": "BUR OAK bough 5",
+      "route": 225,
+      "trunk": 220,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.26,
+      "name": "BUR OAK bough 6",
+      "route": 226,
+      "trunk": 220,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 23.97,
+      "name": "BUR OAK bough 7",
+      "route": 227,
+      "trunk": 220,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.88,
+      "name": "BUR OAK bough 8",
+      "route": 228,
+      "trunk": 220,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.96,
+      "name": "AMERICAN ELM bough 1",
+      "route": 232,
+      "trunk": 231,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +1.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.32,
+      "name": "AMERICAN ELM bough 2",
+      "route": 233,
+      "trunk": 231,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.19,
+      "name": "AMERICAN ELM bough 3",
+      "route": 234,
+      "trunk": 231,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -3.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.96,
+      "name": "AMERICAN ELM bough 4",
+      "route": 235,
+      "trunk": 231,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.19,
+      "name": "AMERICAN ELM bough 6",
+      "route": 237,
+      "trunk": 231,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 25.71,
+      "name": "AMERICAN ELM bough 7",
+      "route": 238,
+      "trunk": 231,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.62,
+      "name": "SYCAMORE bough 2",
+      "route": 243,
+      "trunk": 241,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.97,
+      "name": "SYCAMORE bough 3",
+      "route": 244,
+      "trunk": 241,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.62,
+      "name": "SYCAMORE bough 4",
+      "route": 245,
+      "trunk": 241,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.41,
+      "name": "SYCAMORE bough 5",
+      "route": 246,
+      "trunk": 241,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.28,
+      "name": "SYCAMORE bough 6",
+      "route": 247,
+      "trunk": 241,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.8,
+      "name": "RED MAPLE bough 1",
+      "route": 252,
+      "trunk": 251,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.05,
+      "name": "RED MAPLE bough 2",
+      "route": 253,
+      "trunk": 251,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.69,
+      "name": "RED MAPLE bough 3",
+      "route": 254,
+      "trunk": 251,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 20.65,
+      "name": "RED MAPLE bough 4",
+      "route": 255,
+      "trunk": 251,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 23.12,
+      "name": "RED MAPLE bough 5",
+      "route": 256,
+      "trunk": 251,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 20.65,
+      "name": "RED MAPLE bough 6",
+      "route": 257,
+      "trunk": 251,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork -3.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.16,
+      "name": "RED MAPLE bough 7",
+      "route": 258,
+      "trunk": 251,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 24.77,
+      "name": "RED MAPLE bough 8",
+      "route": 259,
+      "trunk": 251,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.41,
+      "name": "RED MAPLE bough 9",
+      "route": 260,
+      "trunk": 251,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.79,
+      "name": "outer 0 bough 0",
+      "route": 284,
+      "trunk": 283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.42,
+      "name": "outer 0 bough 1",
+      "route": 285,
+      "trunk": 283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.79,
+      "name": "outer 0 bough 2",
+      "route": 286,
+      "trunk": 283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.14,
+      "name": "outer 0 bough 3",
+      "route": 287,
+      "trunk": 283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.42,
+      "name": "outer 0 bough 4",
+      "route": 288,
+      "trunk": 283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.62,
+      "name": "outer 1 bough 0",
+      "route": 291,
+      "trunk": 290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.99,
+      "name": "outer 1 bough 1",
+      "route": 292,
+      "trunk": 290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.35,
+      "name": "outer 1 bough 2",
+      "route": 293,
+      "trunk": 290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -3.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.62,
+      "name": "outer 1 bough 3",
+      "route": 294,
+      "trunk": 290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.23,
+      "name": "outer 1 bough 4",
+      "route": 295,
+      "trunk": 290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 49.82,
+      "name": "outer 1 bough 5",
+      "route": 296,
+      "trunk": 290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.68,
+      "name": "outer 2 bough 0",
+      "route": 299,
+      "trunk": 298,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.05,
+      "name": "outer 2 bough 1",
+      "route": 300,
+      "trunk": 298,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.4,
+      "name": "outer 2 bough 2",
+      "route": 301,
+      "trunk": 298,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.05,
+      "name": "outer 2 bough 3",
+      "route": 302,
+      "trunk": 298,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.68,
+      "name": "outer 2 bough 4",
+      "route": 303,
+      "trunk": 298,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.75,
+      "name": "outer 2 bough 5",
+      "route": 304,
+      "trunk": 298,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.4,
+      "name": "outer 2 bough 6",
+      "route": 305,
+      "trunk": 298,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.18,
+      "name": "outer 3 bough 0",
+      "route": 307,
+      "trunk": 306,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.63,
+      "name": "outer 3 bough 1",
+      "route": 308,
+      "trunk": 306,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -3.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.91,
+      "name": "outer 3 bough 2",
+      "route": 309,
+      "trunk": 306,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.27,
+      "name": "outer 3 bough 3",
+      "route": 310,
+      "trunk": 306,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.55,
+      "name": "outer 3 bough 4",
+      "route": 311,
+      "trunk": 306,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +1.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.18,
+      "name": "outer 3 bough 5",
+      "route": 312,
+      "trunk": 306,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.91,
+      "name": "outer 3 bough 6",
+      "route": 313,
+      "trunk": 306,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.55,
+      "name": "outer 3 bough 7",
+      "route": 314,
+      "trunk": 306,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork +1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.25,
+      "name": "outer 4 bough 0",
+      "route": 316,
+      "trunk": 315,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +1.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 30.99,
+      "name": "outer 4 bough 1",
+      "route": 317,
+      "trunk": 315,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.63,
+      "name": "outer 4 bough 2",
+      "route": 318,
+      "trunk": 315,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 4 bough 3",
+      "route": 319,
+      "trunk": 315,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 9; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 28.51,
+      "name": "outer 4 bough 4",
+      "route": 320,
+      "trunk": 315,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -4.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.25,
+      "name": "outer 4 bough 5",
+      "route": 321,
+      "trunk": 315,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 30.99,
+      "name": "outer 4 bough 6",
+      "route": 322,
+      "trunk": 315,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -3.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.63,
+      "name": "outer 4 bough 7",
+      "route": 323,
+      "trunk": 315,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.85,
+      "name": "outer 4 bough 8",
+      "route": 324,
+      "trunk": 315,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.01,
+      "name": "outer 5 bough 0",
+      "route": 327,
+      "trunk": 326,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.12,
+      "name": "outer 5 bough 1",
+      "route": 328,
+      "trunk": 326,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34,
+      "name": "outer 5 bough 2",
+      "route": 329,
+      "trunk": 326,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.42,
+      "name": "outer 5 bough 3",
+      "route": 330,
+      "trunk": 326,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.2 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 30.79,
+      "name": "outer 5 bough 4",
+      "route": 331,
+      "trunk": 326,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.2 st in), its fork -3.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.8,
+      "name": "outer 6 bough 0",
+      "route": 334,
+      "trunk": 333,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.48,
+      "name": "outer 6 bough 1",
+      "route": 335,
+      "trunk": 333,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -3.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.45,
+      "name": "outer 6 bough 2",
+      "route": 336,
+      "trunk": 333,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.14,
+      "name": "outer 6 bough 3",
+      "route": 337,
+      "trunk": 333,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.8,
+      "name": "outer 6 bough 4",
+      "route": 338,
+      "trunk": 333,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.91,
+      "name": "outer 6 bough 5",
+      "route": 339,
+      "trunk": 333,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.7 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.83,
+      "name": "outer 7 bough 0",
+      "route": 342,
+      "trunk": 341,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.59,
+      "name": "outer 7 bough 1",
+      "route": 343,
+      "trunk": 341,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -3.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.23,
+      "name": "outer 7 bough 2",
+      "route": 344,
+      "trunk": 341,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.38,
+      "name": "outer 7 bough 3",
+      "route": 345,
+      "trunk": 341,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.83,
+      "name": "outer 7 bough 4",
+      "route": 346,
+      "trunk": 341,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.08,
+      "name": "outer 7 bough 5",
+      "route": 347,
+      "trunk": 341,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.0 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.89,
+      "name": "outer 7 bough 6",
+      "route": 348,
+      "trunk": 341,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 57.01,
+      "name": "outer 8 bough 0",
+      "route": 351,
+      "trunk": 350,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 58.64,
+      "name": "outer 8 bough 1",
+      "route": 352,
+      "trunk": 350,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.5 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 57.01,
+      "name": "outer 8 bough 2",
+      "route": 353,
+      "trunk": 350,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.7 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 54.56,
+      "name": "outer 8 bough 3",
+      "route": 354,
+      "trunk": 350,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -1.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 51.29,
+      "name": "outer 8 bough 4",
+      "route": 355,
+      "trunk": 350,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 52.93,
+      "name": "outer 8 bough 5",
+      "route": 356,
+      "trunk": 350,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.84,
+      "name": "outer 8 bough 6",
+      "route": 357,
+      "trunk": 350,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -4.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 54.56,
+      "name": "outer 8 bough 7",
+      "route": 358,
+      "trunk": 350,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.3,
+      "name": "outer 9 bough 0",
+      "route": 360,
+      "trunk": 359,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.87,
+      "name": "outer 9 bough 1",
+      "route": 361,
+      "trunk": 359,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +2.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.71,
+      "name": "outer 9 bough 2",
+      "route": 362,
+      "trunk": 359,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 9 bough 3",
+      "route": 363,
+      "trunk": 359,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 8; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "keep",
+      "name": "outer 9 bough 4",
       "route": 364,
       "trunk": 359,
-      "name": "outer 9 bough 4",
-      "action": "keep",
       "why": "runs straight up (over 75 degrees) for 16.5 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
     },
     {
+      "action": "raise",
+      "height": 41.3,
+      "name": "outer 9 bough 5",
+      "route": 365,
+      "trunk": 359,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.64,
+      "name": "outer 9 bough 6",
+      "route": 366,
+      "trunk": 359,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -4.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.71,
+      "name": "outer 9 bough 7",
+      "route": 367,
+      "trunk": 359,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 9 bough 8",
+      "route": 368,
+      "trunk": 359,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 8; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 27.21,
+      "name": "outer 10 bough 0",
+      "route": 371,
+      "trunk": 370,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.65,
+      "name": "outer 10 bough 1",
+      "route": 372,
+      "trunk": 370,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.21,
+      "name": "outer 10 bough 2",
+      "route": 373,
+      "trunk": 370,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.65,
+      "name": "outer 10 bough 3",
+      "route": 374,
+      "trunk": 370,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 25.59,
+      "name": "outer 10 bough 4",
+      "route": 375,
+      "trunk": 370,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.81,
+      "name": "outer 11 bough 0",
+      "route": 378,
+      "trunk": 377,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.17,
+      "name": "outer 11 bough 1",
+      "route": 379,
+      "trunk": 377,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -1.2 st from there"
+    },
+    {
+      "action": "keep",
+      "name": "outer 11 bough 2",
       "route": 380,
       "trunk": 377,
-      "name": "outer 11 bough 2",
-      "action": "keep",
       "why": "runs straight up (over 75 degrees) for 18.4 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
     },
     {
+      "action": "raise",
+      "height": 44.44,
+      "name": "outer 11 bough 3",
+      "route": 381,
+      "trunk": 377,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.17,
+      "name": "outer 11 bough 4",
+      "route": 382,
+      "trunk": 377,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.44,
+      "name": "outer 11 bough 5",
+      "route": 383,
+      "trunk": 377,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.6,
+      "name": "outer 12 bough 0",
+      "route": 386,
+      "trunk": 385,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.44,
+      "name": "outer 12 bough 1",
+      "route": 387,
+      "trunk": 385,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.91,
+      "name": "outer 12 bough 2",
+      "route": 388,
+      "trunk": 385,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.3,
+      "name": "outer 12 bough 3",
+      "route": 389,
+      "trunk": 385,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.65,
+      "name": "outer 12 bough 4",
+      "route": 390,
+      "trunk": 385,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -3.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.6,
+      "name": "outer 12 bough 5",
+      "route": 391,
+      "trunk": 385,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 12 bough 6",
       "route": 392,
       "trunk": 385,
-      "name": "outer 12 bough 6",
-      "action": "raise",
       "why": "inside the bark 12.0 st (34%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "name": "outer 13 bough 0",
       "route": 395,
       "trunk": 394,
-      "name": "outer 13 bough 0",
-      "action": "raise",
       "why": "inside the bark 10.4 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "drop",
+      "name": "outer 13 bough 1",
+      "route": 396,
+      "trunk": 394,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 7; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 37.57,
+      "name": "outer 13 bough 2",
+      "route": 397,
+      "trunk": 394,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork +1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36,
+      "name": "outer 13 bough 3",
+      "route": 398,
+      "trunk": 394,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.75,
+      "name": "outer 13 bough 4",
+      "route": 399,
+      "trunk": 394,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -3.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.39,
+      "name": "outer 13 bough 5",
+      "route": 400,
+      "trunk": 394,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -1.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.09,
+      "name": "outer 13 bough 6",
+      "route": 401,
+      "trunk": 394,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.32,
+      "name": "outer 13 bough 7",
+      "route": 402,
+      "trunk": 394,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.5 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 14 bough 0",
+      "route": 404,
+      "trunk": 403,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 8; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 31.74,
+      "name": "outer 14 bough 1",
+      "route": 405,
+      "trunk": 403,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.95,
+      "name": "outer 14 bough 2",
+      "route": 406,
+      "trunk": 403,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.36,
+      "name": "outer 14 bough 3",
+      "route": 407,
+      "trunk": 403,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.99,
+      "name": "outer 14 bough 4",
+      "route": 408,
+      "trunk": 403,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +2.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.49,
+      "name": "outer 14 bough 5",
+      "route": 409,
+      "trunk": 403,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork -1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 14 bough 6",
       "route": 410,
       "trunk": 403,
-      "name": "outer 14 bough 6",
-      "action": "raise",
       "why": "inside the bark 12.4 st (33%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 37.99,
+      "name": "outer 14 bough 7",
+      "route": 411,
+      "trunk": 403,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.49,
+      "name": "outer 14 bough 8",
+      "route": 412,
+      "trunk": 403,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.24,
+      "name": "outer 15 bough 0",
+      "route": 414,
+      "trunk": 413,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.04,
+      "name": "outer 15 bough 1",
+      "route": 415,
+      "trunk": 413,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -1.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.42,
+      "name": "outer 15 bough 2",
+      "route": 416,
+      "trunk": 413,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.64,
+      "name": "outer 15 bough 3",
+      "route": 417,
+      "trunk": 413,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 51.82,
+      "name": "outer 15 bough 4",
+      "route": 418,
+      "trunk": 413,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.2 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.22,
+      "name": "outer 16 bough 0",
+      "route": 421,
+      "trunk": 420,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.85,
+      "name": "outer 16 bough 1",
+      "route": 422,
+      "trunk": 420,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.42,
+      "name": "outer 16 bough 2",
+      "route": 423,
+      "trunk": 420,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 16 bough 3",
       "route": 424,
       "trunk": 420,
-      "name": "outer 16 bough 3",
-      "action": "raise",
       "why": "inside the bark 11.2 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 46.42,
+      "name": "outer 16 bough 4",
+      "route": 425,
+      "trunk": 420,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -1.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.61,
+      "name": "outer 16 bough 5",
+      "route": 426,
+      "trunk": 420,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork +1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.66,
+      "name": "outer 17 bough 0",
+      "route": 428,
+      "trunk": 427,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork +1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.02,
+      "name": "outer 17 bough 1",
+      "route": 429,
+      "trunk": 427,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.66,
+      "name": "outer 17 bough 2",
+      "route": 430,
+      "trunk": 427,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.02,
+      "name": "outer 17 bough 3",
+      "route": 431,
+      "trunk": 427,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.06,
+      "name": "outer 17 bough 4",
+      "route": 432,
+      "trunk": 427,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.76,
+      "name": "outer 17 bough 5",
+      "route": 433,
+      "trunk": 427,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -3.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.42,
+      "name": "outer 17 bough 6",
+      "route": 434,
+      "trunk": 427,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 25.03,
+      "name": "outer 18 bough 0",
+      "route": 436,
+      "trunk": 435,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -3.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.29,
+      "name": "outer 18 bough 1",
+      "route": 437,
+      "trunk": 435,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.68,
+      "name": "outer 18 bough 2",
+      "route": 438,
+      "trunk": 435,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 18 bough 3",
+      "route": 439,
+      "trunk": 435,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 8; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 32.5,
+      "name": "outer 18 bough 4",
+      "route": 440,
+      "trunk": 435,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.47,
+      "name": "outer 18 bough 5",
+      "route": 441,
+      "trunk": 435,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork +2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.5,
+      "name": "outer 18 bough 6",
+      "route": 442,
+      "trunk": 435,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork +1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 30.49,
+      "name": "outer 18 bough 7",
+      "route": 443,
+      "trunk": 435,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork +2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 19 bough 0",
       "route": 446,
       "trunk": 445,
-      "name": "outer 19 bough 0",
-      "action": "raise",
       "why": "inside the bark 13.4 st (40%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 42.7,
+      "name": "outer 19 bough 1",
+      "route": 447,
+      "trunk": 445,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.2 st in), its fork +0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39,
+      "name": "outer 19 bough 2",
+      "route": 448,
+      "trunk": 445,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.13,
+      "name": "outer 19 bough 3",
+      "route": 449,
+      "trunk": 445,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -4.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.52,
+      "name": "outer 19 bough 4",
+      "route": 450,
+      "trunk": 445,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.79,
+      "name": "outer 19 bough 5",
+      "route": 451,
+      "trunk": 445,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.42,
+      "name": "outer 19 bough 6",
+      "route": 452,
+      "trunk": 445,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39,
+      "name": "outer 19 bough 7",
+      "route": 453,
+      "trunk": 445,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.52,
+      "name": "outer 19 bough 8",
+      "route": 454,
+      "trunk": 445,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 24.71,
+      "name": "outer 20 bough 0",
+      "route": 457,
+      "trunk": 456,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.05,
+      "name": "outer 20 bough 1",
+      "route": 458,
+      "trunk": 456,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.93,
+      "name": "outer 20 bough 2",
+      "route": 459,
+      "trunk": 456,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork +1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 21.53,
+      "name": "outer 20 bough 3",
+      "route": 460,
+      "trunk": 456,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.2 st in), its fork -2.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 23.14,
+      "name": "outer 20 bough 4",
+      "route": 461,
+      "trunk": 456,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.26,
+      "name": "outer 21 bough 0",
+      "route": 463,
+      "trunk": 462,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.68,
+      "name": "outer 21 bough 1",
+      "route": 464,
+      "trunk": 462,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.07,
+      "name": "outer 21 bough 2",
+      "route": 465,
+      "trunk": 462,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.44,
+      "name": "outer 21 bough 3",
+      "route": 466,
+      "trunk": 462,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.8,
+      "name": "outer 21 bough 4",
+      "route": 467,
+      "trunk": 462,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -3.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.68,
+      "name": "outer 21 bough 5",
+      "route": 468,
+      "trunk": 462,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.57,
+      "name": "outer 22 bough 0",
+      "route": 471,
+      "trunk": 470,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -2.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.79,
+      "name": "outer 22 bough 1",
+      "route": 472,
+      "trunk": 470,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork +1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.12,
+      "name": "outer 22 bough 2",
+      "route": 473,
+      "trunk": 470,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.19,
+      "name": "outer 22 bough 3",
+      "route": 474,
+      "trunk": 470,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.57,
+      "name": "outer 22 bough 4",
+      "route": 475,
+      "trunk": 470,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.79,
+      "name": "outer 22 bough 5",
+      "route": 476,
+      "trunk": 470,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 22 bough 6",
       "route": 477,
       "trunk": 470,
-      "name": "outer 22 bough 6",
-      "action": "raise",
       "why": "inside the bark 9.2 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 26.43,
+      "name": "outer 23 bough 0",
+      "route": 480,
+      "trunk": 479,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 23.22,
+      "name": "outer 23 bough 1",
+      "route": 481,
+      "trunk": 479,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.96,
+      "name": "outer 23 bough 2",
+      "route": 482,
+      "trunk": 479,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork +1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 24.85,
+      "name": "outer 23 bough 3",
+      "route": 483,
+      "trunk": 479,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.43,
+      "name": "outer 23 bough 4",
+      "route": 484,
+      "trunk": 479,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.35,
+      "name": "outer 23 bough 5",
+      "route": 485,
+      "trunk": 479,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.7 st in), its fork +1.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.96,
+      "name": "outer 23 bough 6",
+      "route": 486,
+      "trunk": 479,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 23 bough 7",
+      "route": 487,
+      "trunk": 479,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 8; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 32.77,
+      "name": "outer 24 bough 0",
+      "route": 490,
+      "trunk": 489,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork +1.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.67,
+      "name": "outer 24 bough 1",
+      "route": 491,
+      "trunk": 489,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.02,
+      "name": "outer 24 bough 2",
+      "route": 492,
+      "trunk": 489,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -3.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.26,
+      "name": "outer 24 bough 3",
+      "route": 493,
+      "trunk": 489,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 24 bough 4",
+      "route": 494,
+      "trunk": 489,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 7; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "name": "outer 24 bough 5",
       "route": 495,
       "trunk": 489,
-      "name": "outer 24 bough 5",
-      "action": "raise",
       "why": "inside the bark 9.2 st (22%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "name": "outer 24 bough 6",
       "route": 496,
       "trunk": 489,
-      "name": "outer 24 bough 6",
-      "action": "raise",
       "why": "inside the bark 12.4 st (36%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 31.26,
+      "name": "outer 24 bough 7",
+      "route": 497,
+      "trunk": 489,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 24 bough 8",
+      "route": 498,
+      "trunk": 489,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 7; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 39.49,
+      "name": "outer 25 bough 0",
+      "route": 501,
+      "trunk": 500,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.49,
+      "name": "outer 25 bough 1",
+      "route": 502,
+      "trunk": 500,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.24,
+      "name": "outer 25 bough 2",
+      "route": 503,
+      "trunk": 500,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.04,
+      "name": "outer 25 bough 3",
+      "route": 504,
+      "trunk": 500,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -2.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.67,
+      "name": "outer 25 bough 4",
+      "route": 505,
+      "trunk": 500,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 25.2,
+      "name": "outer 26 bough 0",
+      "route": 507,
+      "trunk": 506,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 23.59,
+      "name": "outer 26 bough 1",
+      "route": 508,
+      "trunk": 506,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.75,
+      "name": "outer 26 bough 2",
+      "route": 509,
+      "trunk": 506,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 25.2,
+      "name": "outer 26 bough 3",
+      "route": 510,
+      "trunk": 506,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -3.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.15,
+      "name": "outer 26 bough 4",
+      "route": 511,
+      "trunk": 506,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.7 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.75,
+      "name": "outer 26 bough 5",
+      "route": 512,
+      "trunk": 506,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.9,
+      "name": "outer 27 bough 0",
+      "route": 515,
+      "trunk": 514,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.18,
+      "name": "outer 27 bough 1",
+      "route": 516,
+      "trunk": 514,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "keep",
+      "name": "outer 27 bough 2",
       "route": 517,
       "trunk": 514,
-      "name": "outer 27 bough 2",
-      "action": "keep",
       "why": "runs straight up (over 75 degrees) for 19.4 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
     },
     {
+      "action": "raise",
+      "height": 40.96,
+      "name": "outer 27 bough 3",
+      "route": 518,
+      "trunk": 514,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.72,
+      "name": "outer 27 bough 4",
+      "route": 519,
+      "trunk": 514,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.18,
+      "name": "outer 27 bough 5",
+      "route": 520,
+      "trunk": 514,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -1.8 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 27 bough 6",
       "route": 521,
       "trunk": 514,
-      "name": "outer 27 bough 6",
-      "action": "raise",
       "why": "inside the bark 11.0 st (21%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 42.45,
+      "name": "outer 28 bough 0",
+      "route": 524,
+      "trunk": 523,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +2.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.55,
+      "name": "outer 28 bough 1",
+      "route": 525,
+      "trunk": 523,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.19,
+      "name": "outer 28 bough 2",
+      "route": 526,
+      "trunk": 523,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.9,
+      "name": "outer 28 bough 3",
+      "route": 527,
+      "trunk": 523,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -3.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.82,
+      "name": "outer 28 bough 4",
+      "route": 528,
+      "trunk": 523,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.55,
+      "name": "outer 28 bough 5",
+      "route": 529,
+      "trunk": 523,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.67,
+      "name": "outer 28 bough 6",
+      "route": 530,
+      "trunk": 523,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.5 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.82,
+      "name": "outer 28 bough 7",
+      "route": 531,
+      "trunk": 523,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.05,
+      "name": "outer 29 bough 0",
+      "route": 534,
+      "trunk": 533,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 29 bough 1",
+      "route": 535,
+      "trunk": 533,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 8; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "drop",
+      "name": "outer 29 bough 2",
+      "route": 536,
+      "trunk": 533,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 8; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 43.78,
+      "name": "outer 29 bough 3",
+      "route": 537,
+      "trunk": 533,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -3.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.67,
+      "name": "outer 29 bough 4",
+      "route": 538,
+      "trunk": 533,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.27,
+      "name": "outer 29 bough 5",
+      "route": 539,
+      "trunk": 533,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 29 bough 6",
+      "route": 540,
+      "trunk": 533,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 8; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "keep",
+      "name": "outer 29 bough 7",
       "route": 541,
       "trunk": 533,
-      "name": "outer 29 bough 7",
-      "action": "keep",
       "why": "runs straight up (over 75 degrees) for 13.5 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
     },
     {
+      "action": "raise",
+      "height": 48.67,
+      "name": "outer 29 bough 8",
+      "route": 542,
+      "trunk": 533,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork +1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.41,
+      "name": "outer 30 bough 0",
+      "route": 544,
+      "trunk": 543,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 30 bough 1",
+      "route": 545,
+      "trunk": 543,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 4; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "keep",
+      "name": "outer 30 bough 2",
       "route": 546,
       "trunk": 543,
-      "name": "outer 30 bough 2",
-      "action": "keep",
       "why": "runs straight up (over 75 degrees) for 17.4 st: kept as it is, a street tree by a road whose upright bough the computer's squirrels use on their way down to cross (owner D21: dropping these five halved their crossings in the town's ten-minute run, 37 to 12)"
     },
     {
+      "action": "raise",
+      "height": 21.48,
+      "name": "outer 30 bough 3",
+      "route": 547,
+      "trunk": 543,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.1 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 30 bough 4",
+      "route": 548,
+      "trunk": 543,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 4; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 43.18,
+      "name": "outer 31 bough 0",
+      "route": 551,
+      "trunk": 550,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.6,
+      "name": "outer 31 bough 1",
+      "route": 552,
+      "trunk": 550,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.33,
+      "name": "outer 31 bough 2",
+      "route": 553,
+      "trunk": 550,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -2.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.98,
+      "name": "outer 31 bough 3",
+      "route": 554,
+      "trunk": 550,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.18,
+      "name": "outer 31 bough 4",
+      "route": 555,
+      "trunk": 550,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.73,
+      "name": "outer 31 bough 5",
+      "route": 556,
+      "trunk": 550,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.36,
+      "name": "outer 32 bough 0",
+      "route": 559,
+      "trunk": 558,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.51,
+      "name": "outer 32 bough 1",
+      "route": 560,
+      "trunk": 558,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.63,
+      "name": "outer 32 bough 2",
+      "route": 561,
+      "trunk": 558,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.6,
+      "name": "outer 32 bough 3",
+      "route": 562,
+      "trunk": 558,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork +1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.51,
+      "name": "outer 32 bough 4",
+      "route": 563,
+      "trunk": 558,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.98,
+      "name": "outer 32 bough 5",
+      "route": 564,
+      "trunk": 558,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 30.7,
+      "name": "outer 32 bough 6",
+      "route": 565,
+      "trunk": 558,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.59,
+      "name": "outer 33 bough 0",
+      "route": 567,
+      "trunk": 566,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.3,
+      "name": "outer 33 bough 1",
+      "route": 568,
+      "trunk": 566,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.12,
+      "name": "outer 33 bough 2",
+      "route": 569,
+      "trunk": 566,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.35,
+      "name": "outer 33 bough 3",
+      "route": 570,
+      "trunk": 566,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.98,
+      "name": "outer 33 bough 4",
+      "route": 571,
+      "trunk": 566,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -2.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.59,
+      "name": "outer 33 bough 5",
+      "route": 572,
+      "trunk": 566,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.3,
+      "name": "outer 33 bough 6",
+      "route": 573,
+      "trunk": 566,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 33 bough 7",
       "route": 574,
       "trunk": 566,
-      "name": "outer 33 bough 7",
-      "action": "raise",
       "why": "inside the bark 10.0 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 42.1,
+      "name": "outer 34 bough 0",
+      "route": 577,
+      "trunk": 576,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.83,
+      "name": "outer 34 bough 1",
+      "route": 578,
+      "trunk": 576,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.46,
+      "name": "outer 34 bough 2",
+      "route": 579,
+      "trunk": 576,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.33,
+      "name": "outer 34 bough 3",
+      "route": 580,
+      "trunk": 576,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork +1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.72,
+      "name": "outer 34 bough 4",
+      "route": 581,
+      "trunk": 576,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.1,
+      "name": "outer 34 bough 5",
+      "route": 582,
+      "trunk": 576,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.46,
+      "name": "outer 34 bough 6",
+      "route": 583,
+      "trunk": 576,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.19,
+      "name": "outer 34 bough 7",
+      "route": 584,
+      "trunk": 576,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -3.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.72,
+      "name": "outer 34 bough 8",
+      "route": 585,
+      "trunk": 576,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.88,
+      "name": "outer 35 bough 0",
+      "route": 588,
+      "trunk": 587,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.46,
+      "name": "outer 35 bough 1",
+      "route": 589,
+      "trunk": 587,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.84,
+      "name": "outer 35 bough 2",
+      "route": 590,
+      "trunk": 587,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.88,
+      "name": "outer 35 bough 3",
+      "route": 591,
+      "trunk": 587,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.09,
+      "name": "outer 35 bough 4",
+      "route": 592,
+      "trunk": 587,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 108.95,
+      "name": "SENTINEL OAK high lookout bough 1",
+      "route": 595,
+      "trunk": 594,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -3.4 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "SENTINEL OAK high lookout bough 2",
+      "route": 596,
+      "trunk": 594,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 7; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "drop",
+      "name": "SENTINEL OAK high lookout bough 3",
+      "route": 597,
+      "trunk": 594,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 7; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 110.62,
+      "name": "SENTINEL OAK high lookout bough 4",
+      "route": 598,
+      "trunk": 594,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 108.95,
+      "name": "SENTINEL OAK high lookout bough 5",
+      "route": 599,
+      "trunk": 594,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 107.29,
+      "name": "SENTINEL OAK high lookout bough 6",
+      "route": 600,
+      "trunk": 594,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -4.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 110.62,
+      "name": "SENTINEL OAK high lookout bough 7",
+      "route": 601,
+      "trunk": 594,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 128.64,
+      "name": "HIGHLAND ELM high lookout bough 1",
+      "route": 605,
+      "trunk": 604,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -2.4 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "HIGHLAND ELM high lookout bough 2",
+      "route": 606,
+      "trunk": 604,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 7; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "drop",
+      "name": "HIGHLAND ELM high lookout bough 3",
+      "route": 607,
+      "trunk": 604,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 7; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 130.3,
+      "name": "HIGHLAND ELM high lookout bough 4",
+      "route": 608,
+      "trunk": 604,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -1.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 128.64,
+      "name": "HIGHLAND ELM high lookout bough 5",
+      "route": 609,
+      "trunk": 604,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 126.98,
+      "name": "HIGHLAND ELM high lookout bough 6",
+      "route": 610,
+      "trunk": 604,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -3.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 130.3,
+      "name": "HIGHLAND ELM high lookout bough 7",
+      "route": 611,
+      "trunk": 604,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 117.01,
+      "name": "OLD WATCH SYCAMORE high lookout bough 1",
+      "route": 615,
+      "trunk": 614,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -3.4 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "OLD WATCH SYCAMORE high lookout bough 2",
+      "route": 616,
+      "trunk": 614,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 7; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "drop",
+      "name": "OLD WATCH SYCAMORE high lookout bough 3",
+      "route": 617,
+      "trunk": 614,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 7; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 118.66,
+      "name": "OLD WATCH SYCAMORE high lookout bough 4",
+      "route": 618,
+      "trunk": 614,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 117.01,
+      "name": "OLD WATCH SYCAMORE high lookout bough 5",
+      "route": 619,
+      "trunk": 614,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 115.35,
+      "name": "OLD WATCH SYCAMORE high lookout bough 6",
+      "route": 620,
+      "trunk": 614,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -4.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 118.66,
+      "name": "OLD WATCH SYCAMORE high lookout bough 7",
+      "route": 621,
+      "trunk": 614,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.36,
+      "name": "estate oak major bough 0",
+      "route": 631,
+      "trunk": 630,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -2.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 58.02,
+      "name": "estate oak major bough 1",
+      "route": 632,
+      "trunk": 630,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.36,
+      "name": "estate oak major bough 2",
+      "route": 633,
+      "trunk": 630,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -2.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 59.68,
+      "name": "estate oak major bough 3",
+      "route": 634,
+      "trunk": 630,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 58.02,
+      "name": "estate oak major bough 4",
+      "route": 635,
+      "trunk": 630,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 59.68,
+      "name": "estate oak major bough 5",
+      "route": 636,
+      "trunk": 630,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 54.72,
+      "name": "estate oak major bough 0",
+      "route": 638,
+      "trunk": 637,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.38,
+      "name": "estate oak major bough 1",
+      "route": 639,
+      "trunk": 637,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 53.06,
+      "name": "estate oak major bough 2",
+      "route": 640,
+      "trunk": 637,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 54.72,
+      "name": "estate oak major bough 3",
+      "route": 641,
+      "trunk": 637,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 53.06,
+      "name": "estate oak major bough 4",
+      "route": 642,
+      "trunk": 637,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.38,
+      "name": "estate oak major bough 5",
+      "route": 643,
+      "trunk": 637,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 59.21,
+      "name": "estate oak major bough 0",
+      "route": 645,
+      "trunk": 644,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 57.55,
+      "name": "estate oak major bough 1",
+      "route": 646,
+      "trunk": 644,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 60.87,
+      "name": "estate oak major bough 2",
+      "route": 647,
+      "trunk": 644,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 59.21,
+      "name": "estate oak major bough 3",
+      "route": 648,
+      "trunk": 644,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 60.87,
+      "name": "estate oak major bough 4",
+      "route": 649,
+      "trunk": 644,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 57.55,
+      "name": "estate oak major bough 5",
+      "route": 650,
+      "trunk": 644,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 57.27,
+      "name": "estate oak major bough 0",
+      "route": 652,
+      "trunk": 651,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 59.76,
+      "name": "estate oak major bough 1",
+      "route": 653,
+      "trunk": 651,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 55.61,
+      "name": "estate oak major bough 2",
+      "route": 654,
+      "trunk": 651,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -3.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 59.76,
+      "name": "estate oak major bough 3",
+      "route": 655,
+      "trunk": 651,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 57.27,
+      "name": "estate oak major bough 4",
+      "route": 656,
+      "trunk": 651,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -2.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 61.42,
+      "name": "estate oak major bough 5",
+      "route": 657,
+      "trunk": 651,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.72,
+      "name": "outer 90 bough 0",
+      "route": 673,
+      "trunk": 672,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.85,
+      "name": "outer 90 bough 1",
+      "route": 674,
+      "trunk": 672,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.89,
+      "name": "outer 90 bough 2",
+      "route": 675,
+      "trunk": 672,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.7 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.85,
+      "name": "outer 90 bough 3",
+      "route": 676,
+      "trunk": 672,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.34,
+      "name": "outer 90 bough 4",
+      "route": 677,
+      "trunk": 672,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.86,
+      "name": "outer 91 bough 0",
+      "route": 679,
+      "trunk": 678,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.7 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 53.66,
+      "name": "outer 91 bough 1",
+      "route": 680,
+      "trunk": 678,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 55.26,
+      "name": "outer 91 bough 2",
+      "route": 681,
+      "trunk": 678,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 53.66,
+      "name": "outer 91 bough 3",
+      "route": 682,
+      "trunk": 678,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.43,
+      "name": "outer 91 bough 4",
+      "route": 683,
+      "trunk": 678,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 52.05,
+      "name": "outer 91 bough 5",
+      "route": 684,
+      "trunk": 678,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.95,
+      "name": "outer 92 bough 0",
+      "route": 686,
+      "trunk": 685,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork +2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.63,
+      "name": "outer 92 bough 1",
+      "route": 687,
+      "trunk": 685,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.84,
+      "name": "outer 92 bough 2",
+      "route": 688,
+      "trunk": 685,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.25,
+      "name": "outer 92 bough 3",
+      "route": 689,
+      "trunk": 685,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.41,
+      "name": "outer 92 bough 4",
+      "route": 690,
+      "trunk": 685,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 92 bough 5",
       "route": 691,
       "trunk": 685,
-      "name": "outer 92 bough 5",
-      "action": "raise",
       "why": "inside the bark 9.9 st (23%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 39.41,
+      "name": "outer 92 bough 6",
+      "route": 692,
+      "trunk": 685,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.25,
+      "name": "outer 93 bough 0",
+      "route": 694,
+      "trunk": 693,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork +0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.52,
+      "name": "outer 93 bough 1",
+      "route": 695,
+      "trunk": 693,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.2 st in), its fork -3.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.16,
+      "name": "outer 93 bough 2",
+      "route": 696,
+      "trunk": 693,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.75,
+      "name": "outer 93 bough 3",
+      "route": 697,
+      "trunk": 693,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 49.35,
+      "name": "outer 93 bough 4",
+      "route": 698,
+      "trunk": 693,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.25,
+      "name": "outer 93 bough 5",
+      "route": 699,
+      "trunk": 693,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 51.38,
+      "name": "outer 93 bough 6",
+      "route": 700,
+      "trunk": 693,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.7 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.75,
+      "name": "outer 93 bough 7",
+      "route": 701,
+      "trunk": 693,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.64,
+      "name": "outer 94 bough 0",
+      "route": 703,
+      "trunk": 702,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.25,
+      "name": "outer 94 bough 1",
+      "route": 704,
+      "trunk": 702,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +2.0 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 94 bough 2",
+      "route": 705,
+      "trunk": 702,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 9; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "drop",
+      "name": "outer 94 bough 3",
+      "route": 706,
+      "trunk": 702,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 9; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 30.56,
+      "name": "outer 94 bough 4",
+      "route": 707,
+      "trunk": 702,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.64,
+      "name": "outer 94 bough 5",
+      "route": 708,
+      "trunk": 702,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "outer 94 bough 6",
+      "route": 709,
+      "trunk": 702,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 9; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 28.92,
+      "name": "outer 94 bough 7",
+      "route": 710,
+      "trunk": 702,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 30.56,
+      "name": "outer 94 bough 8",
+      "route": 711,
+      "trunk": 702,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.09,
+      "name": "outer 95 bough 0",
+      "route": 713,
+      "trunk": 712,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.33,
+      "name": "outer 95 bough 1",
+      "route": 714,
+      "trunk": 712,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 95 bough 2",
       "route": 715,
       "trunk": 712,
-      "name": "outer 95 bough 2",
-      "action": "raise",
       "why": "inside the bark 9.5 st (23%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 50.33,
+      "name": "outer 95 bough 3",
+      "route": 716,
+      "trunk": 712,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.71,
+      "name": "outer 95 bough 4",
+      "route": 717,
+      "trunk": 712,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.35,
+      "name": "outer 96 bough 0",
+      "route": 719,
+      "trunk": 718,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.54,
+      "name": "outer 96 bough 1",
+      "route": 720,
+      "trunk": 718,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.35,
+      "name": "outer 96 bough 2",
+      "route": 721,
+      "trunk": 718,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 24.52,
+      "name": "outer 96 bough 3",
+      "route": 722,
+      "trunk": 718,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.17,
+      "name": "outer 96 bough 4",
+      "route": 723,
+      "trunk": 718,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.8,
+      "name": "outer 96 bough 5",
+      "route": 724,
+      "trunk": 718,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.11,
+      "name": "outer 97 bough 0",
+      "route": 726,
+      "trunk": 725,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.65,
+      "name": "outer 97 bough 1",
+      "route": 727,
+      "trunk": 725,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +1.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.87,
+      "name": "outer 97 bough 2",
+      "route": 728,
+      "trunk": 725,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "outer 97 bough 3",
       "route": 729,
       "trunk": 725,
-      "name": "outer 97 bough 3",
-      "action": "raise",
       "why": "inside the bark 12.7 st (31%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 44.65,
+      "name": "outer 97 bough 4",
+      "route": 730,
+      "trunk": 725,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.53,
+      "name": "outer 97 bough 5",
+      "route": 731,
+      "trunk": 725,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.9,
+      "name": "outer 97 bough 6",
+      "route": 732,
+      "trunk": 725,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -3.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.25,
+      "name": "Shop Oak A bough 1",
+      "route": 793,
+      "trunk": 792,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 24.53,
+      "name": "Shop Oak A bough 2",
+      "route": 794,
+      "trunk": 792,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -2.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.99,
+      "name": "Shop Oak A bough 3",
+      "route": 795,
+      "trunk": 792,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.7 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 22.93,
+      "name": "Shop Oak A bough 4",
+      "route": 796,
+      "trunk": 792,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 24.53,
+      "name": "Shop Oak A bough 5",
+      "route": 797,
+      "trunk": 792,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.7 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Shop Oak A bough 6",
       "route": 798,
       "trunk": 792,
-      "name": "Shop Oak A bough 6",
-      "action": "raise",
       "why": "inside the bark 10.0 st (33%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 35.45,
+      "name": "Shop Oak A bough 7",
+      "route": 799,
+      "trunk": 792,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.0 st in), its fork +1.0 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Shop Oak A bough 8",
       "route": 800,
       "trunk": 792,
-      "name": "Shop Oak A bough 8",
-      "action": "raise",
       "why": "inside the bark 10.7 st (36%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
-      "route": 803,
+      "action": "drop",
+      "name": "Shop Oak A bough 9",
+      "route": 801,
       "trunk": 792,
-      "name": "Shop Oak A bough 11",
-      "action": "raise",
-      "why": "inside the bark 9.2 st (23%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 9; no fork free within 4.5 st of where it comes out"
     },
     {
+      "action": "raise",
+      "height": 22.93,
+      "name": "Shop Oak A bough 10",
+      "route": 802,
+      "trunk": 792,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.5 st in), its fork -2.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.44,
+      "name": "Shop Oak A bough 11",
+      "route": 803,
+      "trunk": 792,
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (9.5 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Shop Oak B bough 1",
       "route": 806,
       "trunk": 805,
-      "name": "Shop Oak B bough 1",
-      "action": "raise",
       "why": "inside the bark 17.0 st (51%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 43.33,
+      "name": "Shop Oak B bough 2",
+      "route": 807,
+      "trunk": 805,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.25,
+      "name": "Shop Oak B bough 3",
+      "route": 808,
+      "trunk": 805,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.7 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.96,
+      "name": "Shop Oak B bough 4",
       "route": 809,
       "trunk": 805,
-      "name": "Shop Oak B bough 4",
-      "action": "raise",
-      "why": "inside the bark 11.7 st (35%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (12.2 st in), its fork -0.3 st from there"
     },
     {
+      "action": "raise",
+      "height": 41.69,
+      "name": "Shop Oak B bough 5",
+      "route": 810,
+      "trunk": 805,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.55,
+      "name": "Shop Oak B bough 7",
       "route": 812,
       "trunk": 805,
-      "name": "Shop Oak B bough 7",
-      "action": "raise",
-      "why": "inside the bark 12.7 st (33%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (12.7 st in), its fork +0.7 st from there"
     },
     {
+      "action": "raise",
+      "height": 41.69,
+      "name": "Shop Oak B bough 8",
+      "route": 813,
+      "trunk": 805,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.61,
+      "name": "Shop Oak B bough 9",
+      "route": 814,
+      "trunk": 805,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.25,
+      "name": "Shop Oak B bough 10",
+      "route": 815,
+      "trunk": 805,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.33,
+      "name": "Shop Oak B bough 11",
       "route": 816,
       "trunk": 805,
-      "name": "Shop Oak B bough 11",
-      "action": "raise",
-      "why": "inside the bark 16.2 st (39%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (16.9 st in), its fork -1.5 st from there"
     },
     {
+      "action": "raise",
+      "height": 44.3,
+      "name": "Chilis Sycamore bough 2",
+      "route": 820,
+      "trunk": 818,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.96,
+      "name": "Chilis Sycamore bough 3",
+      "route": 821,
+      "trunk": 818,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.5 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.65,
+      "name": "Chilis Sycamore bough 4",
+      "route": 822,
+      "trunk": 818,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.61,
+      "name": "Chilis Sycamore bough 5",
+      "route": 823,
+      "trunk": 818,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 52.54,
+      "name": "Chilis Sycamore bough 6",
+      "route": 824,
+      "trunk": 818,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.9 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Chilis Sycamore bough 7",
       "route": 825,
       "trunk": 818,
-      "name": "Chilis Sycamore bough 7",
-      "action": "raise",
       "why": "inside the bark 9.2 st (24%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "drop",
+      "name": "Chilis Sycamore bough 8",
       "route": 826,
       "trunk": 818,
-      "name": "Chilis Sycamore bough 8",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 12.4 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "height": 52.54,
+      "name": "Chilis Sycamore bough 9",
+      "route": 827,
+      "trunk": 818,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork +2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Chilis Sycamore bough 10",
       "route": 828,
       "trunk": 818,
-      "name": "Chilis Sycamore bough 10",
-      "action": "raise",
       "why": "inside the bark 10.5 st (30%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 42.65,
+      "name": "Chilis Sycamore bough 11",
+      "route": 829,
+      "trunk": 818,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "Chilis Sycamore bough 12",
       "route": 830,
       "trunk": 818,
-      "name": "Chilis Sycamore bough 12",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 18.8 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "name": "Chilis Sycamore bough 13",
       "route": 831,
       "trunk": 818,
-      "name": "Chilis Sycamore bough 13",
-      "action": "raise",
       "why": "inside the bark 13.2 st (38%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 38.76,
+      "name": "Pump Elm bough 1",
+      "route": 834,
+      "trunk": 833,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +1.8 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Pump Elm bough 2",
       "route": 835,
       "trunk": 833,
-      "name": "Pump Elm bough 2",
-      "action": "raise",
       "why": "inside the bark 10.7 st (28%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 29.17,
+      "name": "Pump Elm bough 4",
+      "route": 837,
+      "trunk": 833,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.69,
+      "name": "Pump Elm bough 5",
       "route": 838,
       "trunk": 833,
-      "name": "Pump Elm bough 5",
-      "action": "raise",
-      "why": "inside the bark 17.5 st (64%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (17.7 st in), its fork -0.7 st from there"
     },
     {
+      "action": "raise",
+      "height": 31.56,
+      "name": "Pump Elm bough 6",
+      "route": 839,
+      "trunk": 833,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 33.97,
+      "name": "Pump Elm bough 7",
+      "route": 840,
+      "trunk": 833,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.69,
+      "name": "Pump Elm bough 8",
       "route": 841,
       "trunk": 833,
-      "name": "Pump Elm bough 8",
-      "action": "raise",
-      "why": "inside the bark 17.7 st (52%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (17.7 st in), its fork -1.3 st from there"
     },
     {
+      "action": "raise",
+      "name": "Pump Elm bough 9",
       "route": 842,
       "trunk": 833,
-      "name": "Pump Elm bough 9",
-      "action": "raise",
       "why": "inside the bark 9.7 st (32%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "drop",
+      "name": "Estate Oak South 1 bough 1",
       "route": 846,
       "trunk": 845,
-      "name": "Estate Oak South 1 bough 1",
-      "action": "drop",
       "why": "runs inside the estate mansion's walls for 8 to 14 studs: the tree stands 8.5 studs inside the box the bake draws for the mansion (the lot's whole commercial bounds), so its lower boughs leave the trunk inside the house"
     },
     {
+      "action": "raise",
+      "height": 47.01,
+      "name": "Estate Oak South 1 bough 2",
+      "route": 847,
+      "trunk": 845,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "Estate Oak South 1 bough 3",
       "route": 848,
       "trunk": 845,
-      "name": "Estate Oak South 1 bough 3",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 18.8 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "drop",
+      "name": "Estate Oak South 1 bough 4",
       "route": 849,
       "trunk": 845,
-      "name": "Estate Oak South 1 bough 4",
-      "action": "drop",
       "why": "runs inside the estate mansion's walls for 8 to 14 studs: the tree stands 8.5 studs inside the box the bake draws for the mansion (the lot's whole commercial bounds), so its lower boughs leave the trunk inside the house"
     },
     {
+      "action": "drop",
+      "name": "Estate Oak South 1 bough 5",
       "route": 850,
       "trunk": 845,
-      "name": "Estate Oak South 1 bough 5",
-      "action": "drop",
       "why": "runs inside the estate mansion's walls for 8 to 14 studs: the tree stands 8.5 studs inside the box the bake draws for the mansion (the lot's whole commercial bounds), so its lower boughs leave the trunk inside the house"
     },
     {
+      "action": "raise",
+      "height": 42.13,
+      "name": "Estate Oak South 1 bough 6",
+      "route": 851,
+      "trunk": 845,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Estate Oak South 1 bough 7",
       "route": 852,
       "trunk": 845,
-      "name": "Estate Oak South 1 bough 7",
-      "action": "raise",
       "why": "inside the bark 11.0 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "drop",
+      "name": "Estate Oak South 1 bough 8",
       "route": 853,
       "trunk": 845,
-      "name": "Estate Oak South 1 bough 8",
-      "action": "drop",
       "why": "inside the bark 12.4 st (26%), then runs straight up for 14.0 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "height": 43.73,
+      "name": "Estate Oak South 1 bough 9",
+      "route": 854,
+      "trunk": 845,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.13,
+      "name": "Estate Oak South 1 bough 10",
+      "route": 855,
+      "trunk": 845,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -1.8 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "Estate Oak South 1 bough 11",
       "route": 856,
       "trunk": 845,
-      "name": "Estate Oak South 1 bough 11",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 22.0 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "name": "Estate Oak South 1 bough 12",
       "route": 857,
       "trunk": 845,
-      "name": "Estate Oak South 1 bough 12",
-      "action": "raise",
       "why": "inside the bark 17.0 st (48%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "drop",
+      "name": "Estate Oak South 1 bough 13",
       "route": 858,
       "trunk": 845,
-      "name": "Estate Oak South 1 bough 13",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 14.9 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "height": 37.45,
+      "name": "Estate Oak South 2 bough 1",
+      "route": 861,
+      "trunk": 860,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.08,
+      "name": "Estate Oak South 2 bough 2",
+      "route": 862,
+      "trunk": 860,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "Estate Oak South 2 bough 3",
       "route": 863,
       "trunk": 860,
-      "name": "Estate Oak South 2 bough 3",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 14.0 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "name": "Estate Oak South 2 bough 4",
       "route": 864,
       "trunk": 860,
-      "name": "Estate Oak South 2 bough 4",
-      "action": "raise",
       "why": "inside the bark 18.1 st (52%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 37.45,
+      "name": "Estate Oak South 2 bough 5",
+      "route": 865,
+      "trunk": 860,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "Estate Oak South 2 bough 6",
       "route": 866,
       "trunk": 860,
-      "name": "Estate Oak South 2 bough 6",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 12.3 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "name": "Estate Oak South 2 bough 8",
       "route": 868,
       "trunk": 860,
-      "name": "Estate Oak South 2 bough 8",
-      "action": "raise",
       "why": "inside the bark 9.5 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
-      "route": 880,
-      "trunk": 873,
-      "name": "Estate Sycamore South bough 7",
       "action": "raise",
-      "why": "inside the bark 11.4 st (30%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "height": 39.08,
+      "name": "Estate Oak South 2 bough 9",
+      "route": 869,
+      "trunk": 860,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -0.4 st from there"
     },
     {
+      "action": "raise",
+      "height": 35,
+      "name": "Estate Oak South 2 bough 10",
+      "route": 870,
+      "trunk": 860,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -4.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.93,
+      "name": "Estate Sycamore South bough 1",
+      "route": 874,
+      "trunk": 873,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.9 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.77,
+      "name": "Estate Sycamore South bough 2",
+      "route": 875,
+      "trunk": 873,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -4.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.04,
+      "name": "Estate Sycamore South bough 3",
+      "route": 876,
+      "trunk": 873,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -2.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.29,
+      "name": "Estate Sycamore South bough 4",
+      "route": 877,
+      "trunk": 873,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.82,
+      "name": "Estate Sycamore South bough 5",
+      "route": 878,
+      "trunk": 873,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.41,
+      "name": "Estate Sycamore South bough 6",
+      "route": 879,
+      "trunk": 873,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -2.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.66,
+      "name": "Estate Sycamore South bough 7",
+      "route": 880,
+      "trunk": 873,
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (12.2 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "Estate Sycamore South bough 8",
       "route": 881,
       "trunk": 873,
-      "name": "Estate Sycamore South bough 8",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 12.4 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "height": 43.93,
+      "name": "Estate Sycamore South bough 9",
       "route": 882,
       "trunk": 873,
-      "name": "Estate Sycamore South bough 9",
-      "action": "raise",
-      "why": "inside the bark 13.2 st (34%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (14.0 st in), its fork +0.0 st from there"
     },
     {
+      "action": "raise",
+      "height": 42.29,
+      "name": "Estate Sycamore South bough 10",
+      "route": 883,
+      "trunk": 873,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.0 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "Estate Sycamore South bough 11",
       "route": 884,
       "trunk": 873,
-      "name": "Estate Sycamore South bough 11",
-      "action": "drop",
       "why": "inside the bark 9.5 st (21%), then runs straight up for 30.8 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "drop",
+      "name": "Estate Sycamore South bough 12",
       "route": 885,
       "trunk": 873,
-      "name": "Estate Sycamore South bough 12",
-      "action": "drop",
       "why": "inside the bark 14.9 st (32%), then runs straight up for 12.9 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "drop",
+      "name": "Estate Sycamore South bough 13",
       "route": 886,
       "trunk": 873,
-      "name": "Estate Sycamore South bough 13",
-      "action": "drop",
       "why": "inside the bark 12.2 st (25%), then runs straight up for 16.9 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "name": "Estate Sycamore South bough 14",
       "route": 887,
       "trunk": 873,
-      "name": "Estate Sycamore South bough 14",
-      "action": "raise",
       "why": "inside the bark 11.5 st (35%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 28.89,
+      "name": "Villa Elm South bough 1",
+      "route": 889,
+      "trunk": 888,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -2.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 24.01,
+      "name": "Villa Elm South bough 2",
+      "route": 890,
+      "trunk": 888,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 30.52,
+      "name": "Villa Elm South bough 3",
+      "route": 891,
+      "trunk": 888,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Villa Elm South bough 4",
       "route": 892,
       "trunk": 888,
-      "name": "Villa Elm South bough 4",
-      "action": "raise",
       "why": "inside the bark 17.5 st (48%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 28.89,
+      "name": "Villa Elm South bough 5",
+      "route": 893,
+      "trunk": 888,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Villa Elm South bough 6",
       "route": 894,
       "trunk": 888,
-      "name": "Villa Elm South bough 6",
-      "action": "raise",
       "why": "inside the bark 14.7 st (37%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "drop",
+      "name": "Villa Elm South bough 7",
       "route": 895,
       "trunk": 888,
-      "name": "Villa Elm South bough 7",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 18.3 st, which the squirrel can only run level-bodied"
     },
     {
-      "route": 901,
-      "trunk": 900,
-      "name": "Villa Oak South bough 1",
       "action": "raise",
-      "why": "inside the bark 15.7 st (38%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "height": 21.59,
+      "name": "Villa Elm South bough 8",
+      "route": 896,
+      "trunk": 888,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.1 st from there"
     },
     {
+      "action": "raise",
+      "height": 30.52,
+      "name": "Villa Elm South bough 9",
+      "route": 897,
+      "trunk": 888,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.12,
+      "name": "Villa Elm South bough 10",
+      "route": 898,
+      "trunk": 888,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.26,
+      "name": "Villa Elm South bough 11",
+      "route": 899,
+      "trunk": 888,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.5,
+      "name": "Villa Oak South bough 1",
+      "route": 901,
+      "trunk": 900,
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (16.2 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.89,
+      "name": "Villa Oak South bough 2",
+      "route": 902,
+      "trunk": 900,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 25.49,
+      "name": "Villa Oak South bough 3",
+      "route": 903,
+      "trunk": 900,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -3.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.25,
+      "name": "Villa Oak South bough 4",
+      "route": 904,
+      "trunk": 900,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.97,
+      "name": "Villa Oak South bough 5",
+      "route": 905,
+      "trunk": 900,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.5,
+      "name": "Villa Oak South bough 7",
+      "route": 907,
+      "trunk": 900,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -2.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.61,
+      "name": "Villa Oak South bough 8",
+      "route": 908,
+      "trunk": 900,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Villa Oak South bough 9",
       "route": 909,
       "trunk": 900,
-      "name": "Villa Oak South bough 9",
-      "action": "raise",
       "why": "inside the bark 12.9 st (32%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 36.12,
+      "name": "Villa Oak South bough 10",
       "route": 910,
       "trunk": 900,
-      "name": "Villa Oak South bough 10",
-      "action": "raise",
-      "why": "inside the bark 11.2 st (26%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (11.5 st in), its fork -1.2 st from there"
     },
     {
+      "action": "raise",
+      "height": 40.22,
+      "name": "Villa Oak South bough 11",
+      "route": 911,
+      "trunk": 900,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.0 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.83,
+      "name": "Villa Oak South bough 12",
+      "route": 912,
+      "trunk": 900,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.0 st in), its fork +2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.12,
+      "name": "Villa Oak South bough 13",
+      "route": 913,
+      "trunk": 900,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "Villa Oak South bough 14",
       "route": 914,
       "trunk": 900,
-      "name": "Villa Oak South bough 14",
-      "action": "drop",
       "why": "inside the bark 13.7 st (30%), then runs straight up for 12.8 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "height": 33.44,
+      "name": "Villa Sycamore South bough 1",
+      "route": 916,
+      "trunk": 915,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.2 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 30.98,
+      "name": "Villa Sycamore South bough 2",
+      "route": 917,
+      "trunk": 915,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Villa Sycamore South bough 3",
       "route": 918,
       "trunk": 915,
-      "name": "Villa Sycamore South bough 3",
-      "action": "raise",
       "why": "inside the bark 18.9 st (55%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "name": "Villa Sycamore South bough 5",
       "route": 920,
       "trunk": 915,
-      "name": "Villa Sycamore South bough 5",
-      "action": "raise",
       "why": "inside the bark 14.0 st (39%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 35.09,
+      "name": "Villa Sycamore South bough 6",
+      "route": 921,
+      "trunk": 915,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (9.9 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "Villa Sycamore South bough 7",
       "route": 922,
       "trunk": 915,
-      "name": "Villa Sycamore South bough 7",
-      "action": "raise",
       "why": "inside the bark 12.2 st (39%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
+      "action": "raise",
+      "height": 43.27,
+      "name": "Villa Sycamore South bough 8",
+      "route": 923,
+      "trunk": 915,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.2 st in), its fork +2.3 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "Villa Sycamore South bough 9",
       "route": 924,
       "trunk": 915,
-      "name": "Villa Sycamore South bough 9",
-      "action": "drop",
       "why": "runs straight up (over 75 degrees) for 18.9 st, which the squirrel can only run level-bodied"
     },
     {
+      "action": "raise",
+      "name": "Villa Sycamore South bough 10",
       "route": 925,
       "trunk": 915,
-      "name": "Villa Sycamore South bough 10",
-      "action": "raise",
       "why": "inside the bark 9.7 st (31%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
     },
     {
-      "route": 931,
-      "trunk": 928,
-      "name": "Treehouse Oak bough 3",
       "action": "raise",
-      "why": "inside the bark 12.7 st (33%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+      "height": 35.09,
+      "name": "Villa Sycamore South bough 11",
+      "route": 926,
+      "trunk": 915,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork -4.2 st from there"
     },
     {
+      "action": "drop",
+      "name": "Villa Sycamore South bough 12",
+      "route": 927,
+      "trunk": 915,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 6; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 38.23,
+      "name": "Treehouse Oak bough 2",
+      "route": 930,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.2 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.97,
+      "name": "Treehouse Oak bough 3",
+      "route": 931,
+      "trunk": 928,
+      "why": "D57 spread (D56 raised): leaves the trunk where its drawn bough comes out of the bark (13.2 st in), its fork -3.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.49,
+      "name": "Treehouse Oak bough 4",
+      "route": 932,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.76,
+      "name": "Treehouse Oak bough 5",
+      "route": 933,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +1.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.87,
+      "name": "Treehouse Oak bough 6",
+      "route": 934,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork +2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.6,
+      "name": "Treehouse Oak bough 7",
+      "route": 935,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.12,
+      "name": "Treehouse Oak bough 8",
+      "route": 936,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.23,
+      "name": "Treehouse Oak bough 9",
+      "route": 937,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.2 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.4,
+      "name": "Treehouse Oak bough 10",
+      "route": 938,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.7 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.97,
+      "name": "Treehouse Oak bough 11",
+      "route": 939,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.52,
+      "name": "Treehouse Oak bough 12",
+      "route": 940,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -3.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.87,
+      "name": "Treehouse Oak bough 13",
+      "route": 941,
+      "trunk": 928,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.19,
+      "name": "Westside 0 shade oak bough 1",
+      "route": 961,
+      "trunk": 960,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.83,
+      "name": "Westside 0 shade oak bough 3",
+      "route": 963,
+      "trunk": 960,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.46,
+      "name": "Westside 0 shade oak bough 4",
+      "route": 964,
+      "trunk": 960,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.22,
+      "name": "Westside 0 shade oak bough 5",
+      "route": 965,
+      "trunk": 960,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.83,
+      "name": "Westside 0 shade oak bough 6",
+      "route": 966,
+      "trunk": 960,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.22,
+      "name": "Westside 0 shade oak bough 7",
+      "route": 967,
+      "trunk": 960,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.59,
+      "name": "Westside 0 shade oak bough 8",
+      "route": 968,
+      "trunk": 960,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 54.96,
+      "name": "Westside 1 shade oak bough 1",
+      "route": 970,
+      "trunk": 969,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.33,
+      "name": "Westside 1 shade oak bough 2",
+      "route": 971,
+      "trunk": 969,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.63,
+      "name": "Westside 1 shade oak bough 3",
+      "route": 972,
+      "trunk": 969,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.18,
+      "name": "Westside 1 shade oak bough 4",
+      "route": 973,
+      "trunk": 969,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -4.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.67,
+      "name": "Westside 1 shade oak bough 5",
+      "route": 974,
+      "trunk": 969,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 49.98,
+      "name": "Westside 1 shade oak bough 6",
+      "route": 975,
+      "trunk": 969,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork +1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.63,
+      "name": "Westside 1 shade oak bough 7",
+      "route": 976,
+      "trunk": 969,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.33,
+      "name": "Westside 1 shade oak bough 8",
+      "route": 977,
+      "trunk": 969,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.18,
+      "name": "Westside 1 shade oak bough 9",
+      "route": 978,
+      "trunk": 969,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -4.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 52.28,
+      "name": "Westside 2 shade oak bough 1",
+      "route": 981,
+      "trunk": 980,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.55,
+      "name": "Westside 2 shade oak bough 2",
+      "route": 982,
+      "trunk": 980,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 49.01,
+      "name": "Westside 2 shade oak bough 3",
+      "route": 983,
+      "trunk": 980,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.65,
+      "name": "Westside 2 shade oak bough 4",
+      "route": 984,
+      "trunk": 980,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 52.28,
+      "name": "Westside 2 shade oak bough 5",
+      "route": 985,
+      "trunk": 980,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork +1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 49.01,
+      "name": "Westside 2 shade oak bough 6",
+      "route": 986,
+      "trunk": 980,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.65,
+      "name": "Westside 2 shade oak bough 8",
+      "route": 988,
+      "trunk": 980,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.55,
+      "name": "Westside 2 shade oak bough 9",
+      "route": 989,
+      "trunk": 980,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -2.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.68,
+      "name": "Westside 3 shade oak bough 1",
+      "route": 991,
+      "trunk": 990,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -1.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 51.99,
+      "name": "Westside 3 shade oak bough 2",
+      "route": 992,
+      "trunk": 990,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +1.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.01,
+      "name": "Westside 3 shade oak bough 3",
+      "route": 993,
+      "trunk": 990,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -3.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 58.63,
+      "name": "Westside 3 shade oak bough 5",
+      "route": 995,
+      "trunk": 990,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.34,
+      "name": "Westside 3 shade oak bough 6",
+      "route": 996,
+      "trunk": 990,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.97,
+      "name": "Westside 3 shade oak bough 7",
+      "route": 997,
+      "trunk": 990,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.01,
+      "name": "Westside 3 shade oak bough 8",
+      "route": 998,
+      "trunk": 990,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 50.34,
+      "name": "Westside 3 shade oak bough 9",
+      "route": 999,
+      "trunk": 990,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 54.28,
+      "name": "Westside 4 shade oak bough 1",
+      "route": 1001,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.5,
+      "name": "Westside 4 shade oak bough 2",
+      "route": 1002,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.2 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 64.96,
+      "name": "Westside 4 shade oak bough 3",
+      "route": 1003,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 62.49,
+      "name": "Westside 4 shade oak bough 4",
+      "route": 1004,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 55.91,
+      "name": "Westside 4 shade oak bough 5",
+      "route": 1005,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.4,
+      "name": "Westside 4 shade oak bough 6",
+      "route": 1006,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 60.83,
+      "name": "Westside 4 shade oak bough 7",
+      "route": 1007,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -3.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 52.64,
+      "name": "Westside 4 shade oak bough 8",
+      "route": 1008,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -2.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 55.91,
+      "name": "Westside 4 shade oak bough 9",
+      "route": 1009,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 64.96,
+      "name": "Westside 4 shade oak bough 10",
+      "route": 1010,
+      "trunk": 1000,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 49.74,
+      "name": "Westside 5 shade oak bough 1",
+      "route": 1012,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.0 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 53,
+      "name": "Westside 5 shade oak bough 2",
+      "route": 1013,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 61.91,
+      "name": "Westside 5 shade oak bough 3",
+      "route": 1014,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 60.32,
+      "name": "Westside 5 shade oak bough 4",
+      "route": 1015,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.82,
+      "name": "Westside 5 shade oak bough 5",
+      "route": 1016,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 51.38,
+      "name": "Westside 5 shade oak bough 6",
+      "route": 1017,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 57.06,
+      "name": "Westside 5 shade oak bough 7",
+      "route": 1018,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork +2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 53,
+      "name": "Westside 5 shade oak bough 8",
+      "route": 1019,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 60.32,
+      "name": "Westside 5 shade oak bough 9",
+      "route": 1020,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 54.6,
+      "name": "Westside 5 shade oak bough 10",
+      "route": 1021,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 51.38,
+      "name": "Westside 5 shade oak bough 11",
+      "route": 1022,
+      "trunk": 1011,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 52.42,
+      "name": "Westside 6 shade oak bough 1",
+      "route": 1024,
+      "trunk": 1023,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -3.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.56,
+      "name": "Westside 6 shade oak bough 2",
+      "route": 1025,
+      "trunk": 1023,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 58.21,
+      "name": "Westside 6 shade oak bough 3",
+      "route": 1026,
+      "trunk": 1023,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 59.87,
+      "name": "Westside 6 shade oak bough 5",
+      "route": 1028,
+      "trunk": 1023,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 56.56,
+      "name": "Westside 6 shade oak bough 6",
+      "route": 1029,
+      "trunk": 1023,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 54.91,
+      "name": "Westside 6 shade oak bough 7",
+      "route": 1030,
+      "trunk": 1023,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.16,
+      "name": "Westside street elm 0 bough 1",
+      "route": 1033,
+      "trunk": 1032,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.58,
+      "name": "Westside street elm 0 bough 2",
+      "route": 1034,
+      "trunk": 1032,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 53.26,
+      "name": "Westside street elm 0 bough 3",
+      "route": 1035,
+      "trunk": 1032,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.71,
+      "name": "Westside street elm 0 bough 4",
+      "route": 1036,
+      "trunk": 1032,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork +0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 49.2,
+      "name": "Westside street elm 0 bough 5",
+      "route": 1037,
+      "trunk": 1032,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.71,
+      "name": "Westside street elm 0 bough 6",
+      "route": 1038,
+      "trunk": 1032,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 55.67,
+      "name": "Westside street elm 0 bough 7",
+      "route": 1039,
+      "trunk": 1032,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 48.58,
+      "name": "Westside street elm 1 bough 1",
+      "route": 1042,
+      "trunk": 1041,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -3.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 52.68,
+      "name": "Westside street elm 1 bough 2",
+      "route": 1043,
+      "trunk": 1041,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 64.97,
+      "name": "Westside street elm 1 bough 3",
+      "route": 1044,
+      "trunk": 1041,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.7 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 51.05,
+      "name": "Westside street elm 1 bough 4",
+      "route": 1045,
+      "trunk": 1041,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.47,
+      "name": "Westside street elm 1 bough 5",
+      "route": 1046,
+      "trunk": 1041,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 60.06,
+      "name": "Westside street elm 1 bough 6",
+      "route": 1047,
+      "trunk": 1041,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 54.32,
+      "name": "Westside street elm 1 bough 7",
+      "route": 1048,
+      "trunk": 1041,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.94,
+      "name": "Westside street elm 1 bough 8",
+      "route": 1049,
+      "trunk": 1041,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (9.0 st in), its fork -2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 61.69,
+      "name": "Westside street elm 1 bough 9",
+      "route": 1050,
+      "trunk": 1041,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 37.2,
+      "name": "Westside street elm 2 bough 1",
+      "route": 1053,
+      "trunk": 1052,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.13,
+      "name": "Westside street elm 2 bough 3",
+      "route": 1055,
+      "trunk": 1052,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.81,
+      "name": "Westside street elm 2 bough 4",
+      "route": 1056,
+      "trunk": 1052,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.49,
+      "name": "Westside street elm 2 bough 5",
+      "route": 1057,
+      "trunk": 1052,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.41,
+      "name": "Westside street elm 2 bough 6",
+      "route": 1058,
+      "trunk": 1052,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -3.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.81,
+      "name": "Westside street elm 2 bough 7",
+      "route": 1059,
+      "trunk": 1052,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.2 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.41,
+      "name": "Westside street elm 2 bough 8",
+      "route": 1060,
+      "trunk": 1052,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.04,
+      "name": "Westside street elm 2 bough 9",
+      "route": 1061,
+      "trunk": 1052,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.0 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 49.6,
+      "name": "Westside street elm 3 bough 1",
+      "route": 1064,
+      "trunk": 1063,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.5 st in), its fork -1.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 47.94,
+      "name": "Westside street elm 3 bough 2",
+      "route": 1065,
+      "trunk": 1063,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.61,
+      "name": "Westside street elm 3 bough 4",
+      "route": 1067,
+      "trunk": 1063,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork -3.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.29,
+      "name": "Westside street elm 3 bough 5",
+      "route": 1068,
+      "trunk": 1063,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.7 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.28,
+      "name": "Westside street elm 3 bough 6",
+      "route": 1069,
+      "trunk": 1063,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.64,
+      "name": "Westside street elm 3 bough 7",
+      "route": 1070,
+      "trunk": 1063,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 44.61,
+      "name": "Westside street elm 3 bough 8",
+      "route": 1071,
+      "trunk": 1063,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (9.2 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.95,
+      "name": "Westside street elm 3 bough 9",
+      "route": 1072,
+      "trunk": 1063,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (8.5 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.06,
+      "name": "QUAY WILLOW bough 1",
+      "route": 1174,
+      "trunk": 1173,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.4,
+      "name": "QUAY WILLOW bough 2",
+      "route": 1175,
+      "trunk": 1173,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.2 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.06,
+      "name": "QUAY WILLOW bough 3",
+      "route": 1176,
+      "trunk": 1173,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +1.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 36.02,
+      "name": "QUAY WILLOW bough 4",
+      "route": 1177,
+      "trunk": 1173,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 34.4,
+      "name": "QUAY WILLOW bough 6",
+      "route": 1179,
+      "trunk": 1173,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.48,
+      "name": "QUAY WILLOW bough 1",
+      "route": 1182,
+      "trunk": 1181,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.7 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.18,
+      "name": "QUAY WILLOW bough 2",
+      "route": 1183,
+      "trunk": 1181,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork +0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.83,
+      "name": "QUAY WILLOW bough 3",
+      "route": 1184,
+      "trunk": 1181,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 40.18,
+      "name": "QUAY WILLOW bough 4",
+      "route": 1185,
+      "trunk": 1181,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.0 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.83,
+      "name": "QUAY WILLOW bough 5",
+      "route": 1186,
+      "trunk": 1181,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.58,
+      "name": "QUAY WILLOW bough 2",
+      "route": 1190,
+      "trunk": 1188,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.5 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 45.09,
+      "name": "QUAY WILLOW bough 3",
+      "route": 1191,
+      "trunk": 1188,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.2 st in), its fork +1.8 st from there"
+    },
+    {
+      "action": "raise",
+      "name": "QUAY WILLOW bough 4",
       "route": 1192,
       "trunk": 1188,
-      "name": "QUAY WILLOW bough 4",
-      "action": "raise",
       "why": "inside the bark 9.4 st (27%) before it comes out (the squirrel taking it was drawn in the trunk's wood)"
+    },
+    {
+      "action": "raise",
+      "height": 39.64,
+      "name": "QUAY WILLOW bough 6",
+      "route": 1194,
+      "trunk": 1188,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.67,
+      "name": "QUAY WILLOW bough 1",
+      "route": 1197,
+      "trunk": 1196,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.62,
+      "name": "QUAY WILLOW bough 3",
+      "route": 1199,
+      "trunk": 1196,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 35.62,
+      "name": "QUAY WILLOW bough 4",
+      "route": 1200,
+      "trunk": 1196,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork -2.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.64,
+      "name": "QUAY WILLOW bough 5",
+      "route": 1201,
+      "trunk": 1196,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.7 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 46.11,
+      "name": "QUAY WILLOW bough 6",
+      "route": 1202,
+      "trunk": 1196,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.73,
+      "name": "QUAY WILLOW bough 2",
+      "route": 1205,
+      "trunk": 1203,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.5 st in), its fork -2.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 43.52,
+      "name": "QUAY WILLOW bough 3",
+      "route": 1206,
+      "trunk": 1203,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 38.73,
+      "name": "QUAY WILLOW bough 5",
+      "route": 1208,
+      "trunk": 1203,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.7 st in), its fork -3.2 st from there"
+    },
+    {
+      "action": "drop",
+      "name": "QUAY WILLOW bough 6",
+      "route": 1209,
+      "trunk": 1203,
+      "why": "D57 spread: its drawn bough leaves the trunk in a fan of 4; no fork free within 4.5 st of where it comes out"
+    },
+    {
+      "action": "raise",
+      "height": 38.09,
+      "name": "QUAY WILLOW bough 1",
+      "route": 1211,
+      "trunk": 1210,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.2 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 39.7,
+      "name": "QUAY WILLOW bough 2",
+      "route": 1212,
+      "trunk": 1210,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (7.2 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.91,
+      "name": "QUAY WILLOW bough 3",
+      "route": 1213,
+      "trunk": 1210,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (6.0 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 41.3,
+      "name": "QUAY WILLOW bough 4",
+      "route": 1214,
+      "trunk": 1210,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.7 st in), its fork -1.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 42.91,
+      "name": "QUAY WILLOW bough 5",
+      "route": 1215,
+      "trunk": 1210,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (5.5 st in), its fork +0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 8.64,
+      "name": "APPLE 1 bough 1",
+      "route": 1249,
+      "trunk": 1248,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 11.96,
+      "name": "APPLE 1 bough 2",
+      "route": 1250,
+      "trunk": 1248,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork +0.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 7,
+      "name": "APPLE 1 bough 3",
+      "route": 1251,
+      "trunk": 1248,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 8.64,
+      "name": "APPLE 1 bough 4",
+      "route": 1252,
+      "trunk": 1248,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -2.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 5.35,
+      "name": "APPLE 1 bough 5",
+      "route": 1253,
+      "trunk": 1248,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 10.3,
+      "name": "APPLE 1 bough 6",
+      "route": 1254,
+      "trunk": 1248,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -0.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 4.75,
+      "name": "APPLE 2 bough 1",
+      "route": 1256,
+      "trunk": 1255,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 9.1,
+      "name": "APPLE 2 bough 2",
+      "route": 1257,
+      "trunk": 1255,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 6.93,
+      "name": "APPLE 2 bough 3",
+      "route": 1258,
+      "trunk": 1255,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 11.3,
+      "name": "APPLE 2 bough 4",
+      "route": 1259,
+      "trunk": 1255,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 9.1,
+      "name": "APPLE 2 bough 5",
+      "route": 1260,
+      "trunk": 1255,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork +2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 6.93,
+      "name": "APPLE 2 bough 6",
+      "route": 1261,
+      "trunk": 1255,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -3.8 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 4.48,
+      "name": "APPLE 3 bough 1",
+      "route": 1263,
+      "trunk": 1262,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 12.69,
+      "name": "APPLE 3 bough 2",
+      "route": 1264,
+      "trunk": 1262,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork +1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 7.76,
+      "name": "APPLE 3 bough 3",
+      "route": 1265,
+      "trunk": 1262,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 11.04,
+      "name": "APPLE 3 bough 4",
+      "route": 1266,
+      "trunk": 1262,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 6.13,
+      "name": "APPLE 3 bough 5",
+      "route": 1267,
+      "trunk": 1262,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 9.39,
+      "name": "APPLE 3 bough 6",
+      "route": 1268,
+      "trunk": 1262,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 6.77,
+      "name": "APPLE 4 bough 1",
+      "route": 1270,
+      "trunk": 1269,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 11.56,
+      "name": "APPLE 4 bough 2",
+      "route": 1271,
+      "trunk": 1269,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 8.35,
+      "name": "APPLE 4 bough 3",
+      "route": 1272,
+      "trunk": 1269,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 13.16,
+      "name": "APPLE 4 bough 4",
+      "route": 1273,
+      "trunk": 1269,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 5.18,
+      "name": "APPLE 4 bough 5",
+      "route": 1274,
+      "trunk": 1269,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 9.95,
+      "name": "APPLE 4 bough 6",
+      "route": 1275,
+      "trunk": 1269,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 20.5,
+      "name": "APPLE 5 bough 1",
+      "route": 1277,
+      "trunk": 1276,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.39,
+      "name": "APPLE 5 bough 2",
+      "route": 1278,
+      "trunk": 1276,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +2.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 23.73,
+      "name": "APPLE 5 bough 3",
+      "route": 1279,
+      "trunk": 1276,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.77,
+      "name": "APPLE 5 bough 4",
+      "route": 1280,
+      "trunk": 1276,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 22.12,
+      "name": "APPLE 5 bough 5",
+      "route": 1281,
+      "trunk": 1276,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.15,
+      "name": "APPLE 5 bough 6",
+      "route": 1282,
+      "trunk": 1276,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -1.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 13.08,
+      "name": "APPLE 6 bough 1",
+      "route": 1284,
+      "trunk": 1283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 17.65,
+      "name": "APPLE 6 bough 2",
+      "route": 1285,
+      "trunk": 1283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 16.13,
+      "name": "APPLE 6 bough 3",
+      "route": 1286,
+      "trunk": 1283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 19.19,
+      "name": "APPLE 6 bough 4",
+      "route": 1287,
+      "trunk": 1283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 14.61,
+      "name": "APPLE 6 bough 5",
+      "route": 1288,
+      "trunk": 1283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -1.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 20.73,
+      "name": "APPLE 6 bough 6",
+      "route": 1289,
+      "trunk": 1283,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 7.69,
+      "name": "APPLE 7 bough 1",
+      "route": 1291,
+      "trunk": 1290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 14.09,
+      "name": "APPLE 7 bough 2",
+      "route": 1292,
+      "trunk": 1290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork +0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 10.88,
+      "name": "APPLE 7 bough 3",
+      "route": 1293,
+      "trunk": 1290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.7 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 12.48,
+      "name": "APPLE 7 bough 4",
+      "route": 1294,
+      "trunk": 1290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -1.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 9.29,
+      "name": "APPLE 7 bough 5",
+      "route": 1295,
+      "trunk": 1290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 15.7,
+      "name": "APPLE 7 bough 6",
+      "route": 1296,
+      "trunk": 1290,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork +2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 7.05,
+      "name": "APPLE 8 bough 1",
+      "route": 1298,
+      "trunk": 1297,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 12.32,
+      "name": "APPLE 8 bough 2",
+      "route": 1299,
+      "trunk": 1297,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 10.07,
+      "name": "APPLE 8 bough 3",
+      "route": 1300,
+      "trunk": 1297,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 13.84,
+      "name": "APPLE 8 bough 4",
+      "route": 1301,
+      "trunk": 1297,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 8.57,
+      "name": "APPLE 8 bough 5",
+      "route": 1302,
+      "trunk": 1297,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 15.36,
+      "name": "APPLE 8 bough 6",
+      "route": 1303,
+      "trunk": 1297,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +1.7 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 25,
+      "name": "APPLE 9 bough 1",
+      "route": 1305,
+      "trunk": 1304,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.6,
+      "name": "APPLE 9 bough 2",
+      "route": 1306,
+      "trunk": 1304,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.3 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.07,
+      "name": "APPLE 9 bough 3",
+      "route": 1307,
+      "trunk": 1304,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.5 st in), its fork -0.0 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.15,
+      "name": "APPLE 9 bough 4",
+      "route": 1308,
+      "trunk": 1304,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.54,
+      "name": "APPLE 9 bough 5",
+      "route": 1309,
+      "trunk": 1304,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.7,
+      "name": "APPLE 9 bough 6",
+      "route": 1310,
+      "trunk": 1304,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 25.11,
+      "name": "APPLE 10 bough 1",
+      "route": 1312,
+      "trunk": 1311,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -1.9 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.98,
+      "name": "APPLE 10 bough 2",
+      "route": 1313,
+      "trunk": 1311,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +2.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 28.24,
+      "name": "APPLE 10 bough 3",
+      "route": 1314,
+      "trunk": 1311,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (4.0 st in), its fork -0.4 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.4,
+      "name": "APPLE 10 bough 4",
+      "route": 1315,
+      "trunk": 1311,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork +0.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.68,
+      "name": "APPLE 10 bough 5",
+      "route": 1316,
+      "trunk": 1311,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.7 st in), its fork -0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.81,
+      "name": "APPLE 10 bough 6",
+      "route": 1317,
+      "trunk": 1311,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 24.51,
+      "name": "APPLE 11 bough 1",
+      "route": 1319,
+      "trunk": 1318,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.2 st in), its fork -2.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.45,
+      "name": "APPLE 11 bough 2",
+      "route": 1320,
+      "trunk": 1318,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 26.16,
+      "name": "APPLE 11 bough 3",
+      "route": 1321,
+      "trunk": 1318,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 32.76,
+      "name": "APPLE 11 bough 4",
+      "route": 1322,
+      "trunk": 1318,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork +1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.8,
+      "name": "APPLE 11 bough 5",
+      "route": 1323,
+      "trunk": 1318,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.2 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.11,
+      "name": "APPLE 11 bough 6",
+      "route": 1324,
+      "trunk": 1318,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.7 st in), its fork -0.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 22.6,
+      "name": "APPLE 12 bough 1",
+      "route": 1326,
+      "trunk": 1325,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.0 st in), its fork -4.1 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 29.25,
+      "name": "APPLE 12 bough 2",
+      "route": 1327,
+      "trunk": 1325,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -1.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.05,
+      "name": "APPLE 12 bough 3",
+      "route": 1328,
+      "trunk": 1325,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (3.0 st in), its fork -0.5 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 31.49,
+      "name": "APPLE 12 bough 4",
+      "route": 1329,
+      "trunk": 1325,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork +0.6 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 24.83,
+      "name": "APPLE 12 bough 5",
+      "route": 1330,
+      "trunk": 1325,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (2.5 st in), its fork -2.2 st from there"
+    },
+    {
+      "action": "raise",
+      "height": 27.05,
+      "name": "APPLE 12 bough 6",
+      "route": 1331,
+      "trunk": 1325,
+      "why": "D57 spread: leaves the trunk where its drawn bough comes out of the bark (1.5 st in), its fork -3.7 st from there"
     }
-  ]
+  ],
+  "rules": {
+    "dropUpright": 12,
+    "keep": "a named route left as it is, with the reason",
+    "raiseInside": 9,
+    "raiseShare": 0.3,
+    "uprightDeg": 75
+  },
+  "spread": {
+    "above": 2.5,
+    "below": 4.5,
+    "buried": 2,
+    "clearDeep": 0.3,
+    "cross": 1.35,
+    "gap": 1.5,
+    "nearFirst": 0,
+    "pairApart": 2.9,
+    "pairBearing": 90,
+    "spacingRef": 1
+  },
+  "src": "BRIEF_ADDENDUM D56 (owner, 2026-12-19): 'make the branches, on some trees work better, you can lower or raise or remove at will, but dont alter most of them, polish lightly most of them and make sure the mechanics work for the trees'. Chosen by the tree-fit check (tests/lib/TreeFit, lune run tools/review/tree_fit.luau): a harvested bough whose feet line stays inside the trunk's drawn bark for 9 studs or more, or for 30 % of its length or more, is raised to where it comes out (Shared/World/TreeFixes.raise); one that then runs straight up (over 75 degrees) for 12 studs or more is dropped. Never a hollow tree whose mouths open onto a bough (H1, H2, H12). Bridges, lookouts and the D32 grown boughs are left as they are. Three more of the ESTATE OAK SOUTH 1's boughs are dropped: they leave its trunk inside the estate mansion's walls. Five street trees' upright boughs are kept (`keep`): the computer's squirrels' road crossings (D21) need them."
 }

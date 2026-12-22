@@ -57,7 +57,8 @@ function Lib.routes(ctx: any): any?
 			table.insert(fixes.drop, id)
 		elseif e.action == "raise" then
 			local trunk = harvest:get(e.trunk)
-			local rec, fork = TreeFixes.raise(harvest, route, trunk)
+			ctx.invariant(`tree fit: {id} height`, e.height == nil or type(e.height) == "number")
+			local rec, fork = TreeFixes.raise(harvest, route, trunk, e.height)
 			local full = table.clone(byId[id])
 			full.points = rec.points
 			full.length = rec.length

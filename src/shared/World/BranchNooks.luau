@@ -31,8 +31,9 @@
 -- ground, out of the buildings (C.buildingPad round their boxes); no stretch steeper than C.maxSlope. A candidate that breaks any of these is left out (the other side of the
 -- bough, another bough, or none). Seeded per trunk (Park-Miller, exact in doubles): a rebuild is the same tree.
 -- THE INTERFACE
---   BranchNooks.plan(registry, forks, heightAt, blocked?) -> Compiled   (the compiler only; registry over every route so
---                                                                  far; blocked(x, y, z): a building's box holds it)
+--   BranchNooks.plan(registry, forks, heightAt, blocked?, drawn?) -> Compiled   (the compiler only; registry over every
+--                                                                  route so far; blocked(x, y, z): a building's box holds
+--                                                                  it; drawn: TreeFixes.drawnWood, the moved boughs' wood)
 --   BranchNooks.new(compiled) -> Nooks                            a lookup over generated/BranchNooks.luau
 --   BranchNooks.nodules(route) -> { number }                      arc distances (studs) of a branch's knots (cached)
 --   BranchNooks.barkRadius(trunk, t) -> studs                     the bark the game takes a trunk to have at t (with
@@ -86,6 +87,10 @@ BranchNooks.C = table.freeze({
 	stashReach = 1.5,
 	stashMargin = 0.4, -- no other route comes within stashReach + this of a cup
 	stashHole = 0.55, -- the hole's radius
+	-- studs from the drawn line of a bough whose walk was moved off it or dropped (TreeFixes.drawnWood, D57): a tree's
+	-- knot-holes this clear of it, else the next
+	stashDrawn = table.freeze({ 1.8, 1.55, 0 }),
+	stashDrawnBark = 0.5, -- and this much more per stud of the trunk's drawn bark over 1 (a giant's boughs are thick)
 	boughBark = 1.1, -- a bough's bark from its line (Builders/Trees: its drawn radius near the trunk)
 	-- a hangout: a flat crook from a bough at a wide fork, hangoutLen studs round the trunk; sitting from seatFrom on
 	hangoutsPerTree = 1,
@@ -330,6 +335,7 @@ type Ctx = {
 	why: { [string]: number },
 	enclosed: Hash,
 	mine: Hash,
+	drawn: Hash,
 	heightAt: (number, number) -> number,
 	blocked: ((x: number, y: number, z: number) -> boolean)?,
 }
@@ -458,7 +464,8 @@ function BranchNooks.plan(
 	reg: any,
 	forks: { any },
 	heightAt: (number, number) -> number,
-	blocked: ((x: number, y: number, z: number) -> boolean)?
+	blocked: ((x: number, y: number, z: number) -> boolean)?,
+	drawn: { { id: number, samples: { V3 } } }?
 ): Compiled
 	local ctx: Ctx = {
 		reg = reg,
@@ -467,9 +474,17 @@ function BranchNooks.plan(
 		why = {},
 		enclosed = {},
 		mine = {},
+		drawn = {},
 		heightAt = heightAt,
 		blocked = blocked,
 	}
+	-- (D57: the boughs as drawn where their walks were moved off them or dropped, the harvest's own lines,
+	-- TreeFixes.drawnWood: a knot-hole keeps clear of their wood as of a walk's)
+	if drawn then
+		for _, x in drawn do
+			addSamples(ctx.drawn, x.id, x.samples)
+		end
+	end
 	for _, r in reg:all() do
 		if r.enclosure ~= nil or r.origin == "hollow" then
 			addSamples(ctx.enclosed, r.id, reg:samples(r))
@@ -541,7 +556,8 @@ function BranchNooks.plan(
 		-- stood the climb's pad, 0.7 stud, off the trunk's bark, one on a bough stood off a bark whose thickness only the
 		-- art knows, and one over a trunk's top hung in the air: the trunk's drawn bark is known for every tree,
 		-- Routes/Motion.barkRadius)
-		local function knotHole(_b: any, e: V3, side: number): { number }
+		local drawnMin = C.stashDrawn[1]
+		local function knotHole(_b: any, e: V3, side: number): { number }?
 			local samples = reg:samples(trunk)
 			local top = samples[#samples].y - C.stashHole - C.stashTop
 			local y = math.min(e.y + C.lift + C.stashUp, top)
@@ -557,7 +573,7 @@ function BranchNooks.plan(
 					local h = { r4(a.x + nx * R), r4(yy), r4(a.z + nz * R), r4(nx), r4(nz) }
 					local far = math.sqrt((h[1] - e.x) ^ 2 + (h[2] - e.y - C.lift) ^ 2 + (h[3] - e.z) ^ 2)
 					nd = math.min(nd, far)
-					table.insert(cands, { h = h, far = far })
+					table.insert(cands, { h = h, far = far, R = R })
 				end
 			end
 			-- (within reach of the cup: the hole is where the nuts go; a cup that ends further out, along a big bough or over
@@ -569,7 +585,14 @@ function BranchNooks.plan(
 			for _, c in cands do
 				if c.far <= reach then
 					local h = c.h
-					local d = nearestOther(ctx.hash, { x = h[1], y = h[2] - C.lift, z = h[3] }, { [trunk.id] = true })
+					local q = { x = h[1], y = h[2] - C.lift, z = h[3] }
+					-- (D57: never in a moved bough's drawn wood: a cup with no spot C.stashDrawn clear of it (more on a
+					-- thick trunk) has no hole, and no nook; a tree that would have none tries the next, nearer reach)
+					local dd = nearestOther(ctx.drawn, q, {})
+					if drawnMin > 0 and dd < drawnMin + math.max(0, c.R - 1) * C.stashDrawnBark then
+						continue
+					end
+					local d = math.min(nearestOther(ctx.hash, q, { [trunk.id] = true }), dd)
 					if d >= C.stashClear and c.far <= C.stashFar then
 						return h
 					end
@@ -578,7 +601,7 @@ function BranchNooks.plan(
 					end
 				end
 			end
-			return best :: { number }
+			return best
 		end
 		local function crook(kind: string, b: any, outs: { number }, turns: { number }, len: number, sides: { number })
 			for _, out in outs do
@@ -600,6 +623,11 @@ function BranchNooks.plan(
 							or nearestOther(ctx.hash, tail, {}) >= C.stashReach + C.stashMargin
 						if cupClear and keeps(ctx, smp, b, trunk) then
 							local e = smp[#smp]
+							local stash = if kind == "nook" then knotHole(b, e, side) else nil
+							if kind == "nook" and stash == nil then
+								ctx.why.stash = (ctx.why.stash or 0) + 1
+								continue
+							end
 							local place: Place = {
 								route = rec.id,
 								kind = kind,
@@ -610,9 +638,7 @@ function BranchNooks.plan(
 								out = outOf(reg, trunk, e),
 								seatFrom = if kind == "nook" then C.nookSeatFrom else C.hangoutSeatFrom,
 							}
-							if kind == "nook" then
-								place.stash = knotHole(b, e, side)
-							end
+							place.stash = stash
 							accept(rec, place)
 							return true
 						end
@@ -622,15 +648,22 @@ function BranchNooks.plan(
 			return false
 		end
 
-		-- nooks: lowest boughs first, a side drawn per bough
-		for _, bf in tr.boughs do
-			if #tree.nooks >= maxNooks then
+		-- nooks: lowest boughs first, a side drawn per bough (a tree with none clear of the moved boughs' drawn wood:
+		-- again, a nearer reach of it)
+		for _, least in C.stashDrawn do
+			drawnMin = least
+			if #tree.nooks > 0 then
 				break
 			end
-			local first = if rand() < 0.5 then 1 else -1
-			if crook("nook", bf.route, C.nookOuts, C.nookTurns, C.nookLen, { first, -first }) then
-				used[bf.route.id] = true
-				table.insert(tree.nooks, nextId - 1)
+			for _, bf in tr.boughs do
+				if #tree.nooks >= maxNooks then
+					break
+				end
+				local first = if rand() < 0.5 then 1 else -1
+				if crook("nook", bf.route, C.nookOuts, C.nookTurns, C.nookLen, { first, -first }) then
+					used[bf.route.id] = true
+					table.insert(tree.nooks, nextId - 1)
+				end
 			end
 		end
 

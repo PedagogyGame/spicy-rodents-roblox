@@ -694,6 +694,7 @@ local function compile(o: Opts, outDir: string, writeReport: boolean)
 		local nooks, nookRoutes = BranchNooks.compile({
 			routes = allRoutes,
 			forks = allForks,
+			drawn = SharedTreeFixes.drawnWood(routesHarvest, treeFixes),
 			ids = ids,
 			data = SharedData.new(function(name: string): any?
 				return values[name]

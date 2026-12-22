@@ -141,15 +141,15 @@ return function(t)
 	t.test("RouteAdapter: every harvested route with arc length and graph links", function()
 		local rail = RailWorld.get(data, Height.at)
 		local a = RouteAdapter.new(rail)
-		-- 1,332 harvested plus the attraction routes (data/attractions.json: the bowling alley's vents and tunnels) and
-		-- the storm drains (data/sewers.json)
+		-- 1,332 harvested less the tree fixes' drops (data/tree_fit.json: D56's 18, D57's 26), plus the attraction routes
+		-- (data/attractions.json: the bowling alley's vents and tunnels) and the storm drains (data/sewers.json)
 		local harvested = 0
 		for _, r in rail.registry:all() do
 			if r.origin == "harvest" then
 				harvested += 1
 			end
 		end
-		t.eq(harvested, 1332)
+		t.eq(harvested, 1332 - 18 - 26)
 		t.eq(a.count, #rail.registry:all())
 		local linked = 0
 		for i = 1, 200 do
