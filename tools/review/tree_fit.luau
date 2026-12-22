@@ -184,6 +184,43 @@ print(
 		st.onRoute
 	)
 )
+-- the spots where several walks leave a trunk together (D57): a fan is three or more; two make a pair
+local fans = TreeFit.fans(fit)
+local fanRows = {}
+local fan = { spots = #fans, fans = 0, biggest = 0, walks = 0, trees = 0, pairs = 0, leastPair = 360 }
+local fanTrees: { [number]: boolean } = {}
+for _, f in fans do
+	fan.walks += #f.ids
+	fan.biggest = math.max(fan.biggest, #f.ids)
+	if #f.ids >= 3 then
+		fan.fans += 1
+		fanTrees[f.tree.n] = true
+	else
+		fan.pairs += 1
+		fan.leastPair = math.min(fan.leastPair, math.floor(f.least))
+	end
+	table.insert(fanRows, { tree = f.tree.label, trunk = f.tree.trunk, ids = f.ids, least = math.floor(f.least) })
+end
+for _ in fanTrees do
+	fan.trees += 1
+end
+print(
+	string.format(
+		"fans (3+ walks leaving a trunk at one spot): %d on %d trees, biggest %d; pairs %d (least %d degrees apart); walks sharing a spot %d",
+		fan.fans,
+		fan.trees,
+		fan.biggest,
+		fan.pairs,
+		fan.leastPair,
+		fan.walks
+	)
+)
+for i, f in fanRows do
+	if i > 10 or #f.ids < 3 then
+		break
+	end
+	print(`  {f.tree} ({f.trunk}): {#f.ids} walks {table.concat(f.ids, " ")}`)
+end
 print("")
 print(
 	"rank score  tree                              src        art        trunk  climb(sink/float/round/run) fork  crossings  walks failing"
@@ -254,5 +291,8 @@ for i, r in rows do
 	end
 end
 fs.writeDir(string.match(out, "^(.*)/[^/]+$") or ".")
-fs.writeFile(out, serde.encode("json", { totals = totals, stashes = st, trees = rows }, true))
+fs.writeFile(
+	out,
+	serde.encode("json", { totals = totals, stashes = st, fans = fan, fanSpots = fanRows, trees = rows }, true)
+)
 print(`-> {out}`)

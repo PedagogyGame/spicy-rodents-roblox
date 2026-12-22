@@ -96,7 +96,8 @@ return function(t)
 				Height.at,
 				function(x: number, y: number, z: number): boolean
 					return clear:boxAt(x, y, z, C.buildingPad) ~= nil
-				end
+				end,
+				TreeFixes.drawnWood(d:module("Routes"), d:module("TreeFixes") :: any)
 			)
 			t.eq(#again.routes, #routeRecs)
 			for i, r in again.routes do
@@ -479,8 +480,10 @@ return function(t)
 				t.eq(nooks.seatAt(r.id, 0.95), p)
 				t.eq(nooks.seatAt(r.id, 0.1), nil)
 			end
+			-- (0.88 since D57: a tree's walks leave its trunk one over another, so the crooks next to the bark are more
+			-- often taken and a cup ends further out along its bough, with its knot-hole on the trunk further off)
 			t.truthy(
-				nearCup >= 0.9 * #byKind.nook,
+				nearCup >= 0.88 * #byKind.nook,
 				`{nearCup} of {#byKind.nook} knot-holes within 3.5 studs of the cup`
 			)
 			print(`      {nearCup} of {#byKind.nook} knot-holes within 3.5 studs of their cup`)

@@ -6,7 +6,119 @@
 -- hangouts and spurs, each leaving a sample of its bough; places and trees are generated/BranchNooks.
 return {
 	{
-		id = 31563,
+		id = 31564,
+		name = "nook off route 14435",
+		kind = "branch",
+		length = 2.8159,
+		origin = "branchNook",
+		points = {
+			{ 1954.86582920625, 46.9988818496413, -1602.373891491321 },
+			{ 1955.007, 46.9449, -1601.8901 },
+			{ 1955.1522, 46.8729, -1601.2342 },
+			{ 1955.2586, 46.7889, -1600.4576 },
+			{ 1955.2965, 46.6989, -1599.6187 },
+		},
+		sampleCount = 21,
+		surfaceRadius = 1,
+	},
+	{
+		id = 31565,
+		name = "hangout off route 14436",
+		kind = "branch",
+		length = 4.7998,
+		origin = "branchNook",
+		points = {
+			{ 1948.0505452847913, 60.376527376517934, -1599.8003149021267 },
+			{ 1948.4495, 60.3765, -1599.0341 },
+			{ 1949.0477, 60.3765, -1598.0498 },
+			{ 1949.8368, 60.3765, -1596.9623 },
+			{ 1950.7848, 60.3765, -1595.8789 },
+		},
+		sampleCount = 21,
+		surfaceRadius = 1,
+	},
+	{
+		id = 31566,
+		name = "nook off route 14452",
+		kind = "branch",
+		length = 2.8159,
+		origin = "branchNook",
+		points = {
+			{ 2197.554260404245, 56.71906151447621, -1723.5564570003671 },
+			{ 2197.4934, 56.6651, -1724.0567 },
+			{ 2197.3684, 56.5931, -1724.7168 },
+			{ 2197.1603, 56.5091, -1725.4725 },
+			{ 2196.8646, 56.4191, -1726.2585 },
+		},
+		sampleCount = 21,
+		surfaceRadius = 1,
+	},
+	{
+		id = 31567,
+		name = "nook off route 14453",
+		kind = "branch",
+		length = 2.816,
+		origin = "branchNook",
+		points = {
+			{ 2191.6464788899457, 70.72042360478079, -1728.1338732245647 },
+			{ 2191.3499, 70.6664, -1727.7265 },
+			{ 2190.9911, 70.5944, -1727.1585 },
+			{ 2190.6279, 70.5104, -1726.4639 },
+			{ 2190.3082, 70.4204, -1725.6873 },
+		},
+		sampleCount = 21,
+		surfaceRadius = 1,
+	},
+	{
+		id = 31568,
+		name = "hangout off route 14454",
+		kind = "branch",
+		length = 4.7999,
+		origin = "branchNook",
+		points = {
+			{ 2192.677291750424, 84.66442572735596, -1721.6937606420445 },
+			{ 2193.4992, 84.6644, -1721.9599 },
+			{ 2194.5692, 84.6644, -1722.3861 },
+			{ 2195.7727, 84.6644, -1722.9835 },
+			{ 2196.9986, 84.6644, -1723.7383 },
+		},
+		sampleCount = 21,
+		surfaceRadius = 1,
+	},
+	{
+		id = 31569,
+		name = "nook off route 14466",
+		kind = "branch",
+		length = 2.8159,
+		origin = "branchNook",
+		points = {
+			{ 3879.1907940659885, 29.438169378689537, -2081.329155143506 },
+			{ 3879.2892, 29.3842, -2081.8234 },
+			{ 3879.3766, 29.3122, -2082.4895 },
+			{ 3879.4149, 29.2282, -2083.2724 },
+			{ 3879.3794, 29.1382, -2084.1114 },
+		},
+		sampleCount = 21,
+		surfaceRadius = 1,
+	},
+	{
+		id = 31570,
+		name = "nook off route 14467",
+		kind = "branch",
+		length = 2.816,
+		origin = "branchNook",
+		points = {
+			{ 3875.1627036357345, 35.4155803291628, -2088.950678012898 },
+			{ 3875.6133, 35.3616, -2088.7251 },
+			{ 3876.193, 35.2896, -2088.3854 },
+			{ 3876.8347, 35.2056, -2087.9353 },
+			{ 3877.4755, 35.1156, -2087.3925 },
+		},
+		sampleCount = 21,
+		surfaceRadius = 1,
+	},
+	{
+		id = 31571,
 		name = "hangout off route 14468",
 		kind = "branch",
 		length = 4.7999,
@@ -22,7 +134,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31564,
+		id = 31572,
 		name = "spur off route 14466",
 		kind = "branch",
 		length = 7.0109,
@@ -38,7 +150,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31565,
+		id = 31573,
 		name = "spur off route 14467",
 		kind = "branch",
 		length = 7.011,
@@ -54,7 +166,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31566,
+		id = 31574,
 		name = "nook off route 14482",
 		kind = "branch",
 		length = 2.8159,
@@ -70,7 +182,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31567,
+		id = 31575,
 		name = "nook off route 14483",
 		kind = "branch",
 		length = 2.816,
@@ -86,7 +198,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31568,
+		id = 31576,
 		name = "hangout off route 14484",
 		kind = "branch",
 		length = 4.7998,
@@ -102,7 +214,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31569,
+		id = 31577,
 		name = "nook off route 14500",
 		kind = "branch",
 		length = 2.8159,
@@ -118,7 +230,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31570,
+		id = 31578,
 		name = "nook off route 14501",
 		kind = "branch",
 		length = 2.8159,
@@ -134,7 +246,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31571,
+		id = 31579,
 		name = "hangout off route 14502",
 		kind = "branch",
 		length = 4.7999,
@@ -150,7 +262,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31572,
+		id = 31580,
 		name = "nook off route 14514",
 		kind = "branch",
 		length = 2.816,
@@ -166,7 +278,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31573,
+		id = 31581,
 		name = "nook off route 14515",
 		kind = "branch",
 		length = 2.8159,
@@ -182,7 +294,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31574,
+		id = 31582,
 		name = "hangout off route 14516",
 		kind = "branch",
 		length = 4.7999,
@@ -198,7 +310,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31575,
+		id = 31583,
 		name = "spur off route 14515",
 		kind = "branch",
 		length = 7.0109,
@@ -214,7 +326,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31576,
+		id = 31584,
 		name = "spur off route 14514",
 		kind = "branch",
 		length = 7.0109,
@@ -230,7 +342,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31577,
+		id = 31585,
 		name = "nook off route 14530",
 		kind = "branch",
 		length = 2.816,
@@ -246,7 +358,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31578,
+		id = 31586,
 		name = "nook off route 14531",
 		kind = "branch",
 		length = 2.8159,
@@ -262,7 +374,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31579,
+		id = 31587,
 		name = "hangout off route 14532",
 		kind = "branch",
 		length = 4.7998,
@@ -278,7 +390,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31580,
+		id = 31588,
 		name = "nook off route 14546",
 		kind = "branch",
 		length = 2.8159,
@@ -294,7 +406,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31581,
+		id = 31589,
 		name = "nook off route 14547",
 		kind = "branch",
 		length = 2.816,
@@ -310,7 +422,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31582,
+		id = 31590,
 		name = "hangout off route 14548",
 		kind = "branch",
 		length = 4.7999,
@@ -326,7 +438,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31583,
+		id = 31591,
 		name = "nook off route 14562",
 		kind = "branch",
 		length = 2.816,
@@ -342,7 +454,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31584,
+		id = 31592,
 		name = "nook off route 14563",
 		kind = "branch",
 		length = 2.816,
@@ -358,7 +470,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31585,
+		id = 31593,
 		name = "hangout off route 14564",
 		kind = "branch",
 		length = 4.7999,
@@ -374,7 +486,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31586,
+		id = 31594,
 		name = "nook off route 14580",
 		kind = "branch",
 		length = 2.8159,
@@ -390,7 +502,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31587,
+		id = 31595,
 		name = "nook off route 14581",
 		kind = "branch",
 		length = 2.816,
@@ -406,7 +518,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31588,
+		id = 31596,
 		name = "hangout off route 14582",
 		kind = "branch",
 		length = 4.7999,
@@ -422,7 +534,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31589,
+		id = 31597,
 		name = "spur off route 14580",
 		kind = "branch",
 		length = 7.011,
@@ -438,7 +550,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31590,
+		id = 31598,
 		name = "nook off route 14594",
 		kind = "branch",
 		length = 2.816,
@@ -454,7 +566,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31591,
+		id = 31599,
 		name = "nook off route 14595",
 		kind = "branch",
 		length = 2.816,
@@ -470,7 +582,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31592,
+		id = 31600,
 		name = "hangout off route 14596",
 		kind = "branch",
 		length = 4.7999,
@@ -486,7 +598,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31593,
+		id = 31601,
 		name = "spur off route 14595",
 		kind = "branch",
 		length = 7.011,
@@ -502,7 +614,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31594,
+		id = 31602,
 		name = "spur off route 14594",
 		kind = "branch",
 		length = 7.011,
@@ -518,7 +630,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31595,
+		id = 31603,
 		name = "nook off route 14610",
 		kind = "branch",
 		length = 2.816,
@@ -534,7 +646,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31596,
+		id = 31604,
 		name = "nook off route 14611",
 		kind = "branch",
 		length = 2.816,
@@ -550,7 +662,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31597,
+		id = 31605,
 		name = "hangout off route 14612",
 		kind = "branch",
 		length = 4.7998,
@@ -566,7 +678,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31598,
+		id = 31606,
 		name = "nook off route 14626",
 		kind = "branch",
 		length = 2.816,
@@ -582,7 +694,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31599,
+		id = 31607,
 		name = "nook off route 14627",
 		kind = "branch",
 		length = 2.816,
@@ -598,7 +710,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31600,
+		id = 31608,
 		name = "hangout off route 14628",
 		kind = "branch",
 		length = 4.7999,
@@ -614,7 +726,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31601,
+		id = 31609,
 		name = "spur off route 14626",
 		kind = "branch",
 		length = 7.0109,
@@ -630,7 +742,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31602,
+		id = 31610,
 		name = "spur off route 14627",
 		kind = "branch",
 		length = 7.011,
@@ -646,7 +758,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31603,
+		id = 31611,
 		name = "nook off route 14642",
 		kind = "branch",
 		length = 2.816,
@@ -662,7 +774,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31604,
+		id = 31612,
 		name = "nook off route 14643",
 		kind = "branch",
 		length = 2.816,
@@ -678,7 +790,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31605,
+		id = 31613,
 		name = "hangout off route 14644",
 		kind = "branch",
 		length = 4.7999,
@@ -694,7 +806,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31606,
+		id = 31614,
 		name = "nook off route 14658",
 		kind = "branch",
 		length = 2.816,
@@ -710,7 +822,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31607,
+		id = 31615,
 		name = "nook off route 14659",
 		kind = "branch",
 		length = 2.8159,
@@ -726,7 +838,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31608,
+		id = 31616,
 		name = "hangout off route 14660",
 		kind = "branch",
 		length = 4.7999,
@@ -742,7 +854,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31609,
+		id = 31617,
 		name = "nook off route 14674",
 		kind = "branch",
 		length = 2.8159,
@@ -758,7 +870,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31610,
+		id = 31618,
 		name = "nook off route 14675",
 		kind = "branch",
 		length = 2.816,
@@ -774,7 +886,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31611,
+		id = 31619,
 		name = "hangout off route 14676",
 		kind = "branch",
 		length = 4.7999,
@@ -790,7 +902,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31612,
+		id = 31620,
 		name = "spur off route 14674",
 		kind = "branch",
 		length = 7.0109,
@@ -806,7 +918,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31613,
+		id = 31621,
 		name = "spur off route 14675",
 		kind = "branch",
 		length = 7.0109,
@@ -822,7 +934,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31614,
+		id = 31622,
 		name = "nook off route 14690",
 		kind = "branch",
 		length = 2.816,
@@ -838,7 +950,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31615,
+		id = 31623,
 		name = "nook off route 14691",
 		kind = "branch",
 		length = 2.816,
@@ -854,7 +966,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31616,
+		id = 31624,
 		name = "hangout off route 14692",
 		kind = "branch",
 		length = 4.7998,
@@ -870,7 +982,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31617,
+		id = 31625,
 		name = "spur off route 14690",
 		kind = "branch",
 		length = 7.0109,
@@ -886,7 +998,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31618,
+		id = 31626,
 		name = "spur off route 14691",
 		kind = "branch",
 		length = 7.0109,
@@ -902,7 +1014,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31619,
+		id = 31627,
 		name = "nook off route 14706",
 		kind = "branch",
 		length = 2.8159,
@@ -918,7 +1030,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31620,
+		id = 31628,
 		name = "nook off route 14707",
 		kind = "branch",
 		length = 2.816,
@@ -934,7 +1046,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31621,
+		id = 31629,
 		name = "hangout off route 14708",
 		kind = "branch",
 		length = 4.7999,
@@ -950,7 +1062,7 @@ return {
 		surfaceRadius = 1,
 	},
 	{
-		id = 31622,
+		id = 31630,
 		name = "spur off route 14706",
 		kind = "branch",
 		length = 7.0109,
@@ -966,7 +1078,7 @@ return {
 		surfaceRadius = 2.025,
 	},
 	{
-		id = 31623,
+		id = 31631,
 		name = "spur off route 14707",
 		kind = "branch",
 		length = 7.0109,

@@ -39,7 +39,8 @@ function Lib.compile(ctx: any): (any, any)
 		end
 		return false
 	end
-	local compiled = BranchNooks.plan(reg :: any, ctx.forks, Height.at, blocked)
+	-- (ctx.drawn: the drawn wood of the boughs the tree fixes moved, D57)
+	local compiled = BranchNooks.plan(reg :: any, ctx.forks, Height.at, blocked, ctx.drawn)
 	Height.configure(nil)
 	compiled.rejected = nil -- (the planner's tally of candidates left out: not data)
 
