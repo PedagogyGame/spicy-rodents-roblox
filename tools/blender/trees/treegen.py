@@ -1077,9 +1077,15 @@ class TreeBuilder:
         # a hard bend just past the bark keeps its rings close too, or the chord across it stands over the feet)
         s_bark = self.s_out(P, sP, lift) if on_trunk else 0.0
         bend = set(float(x) for x in bend)
+
+        def sharp(sv, d=0.3):
+            """(and over a sharp crest or dip anywhere: the route turns by more than ~35 degrees within d of sv)"""
+            a0, a1, a2 = at_s(P, sP, np.clip(np.array([sv - d, sv, sv + d]), 0.0, L))
+            return float(np.dot(norm(a1 - a0), norm(a2 - a1))) < 0.82
+
         keep = [ss[0]]
         for s in ss[1:]:
-            near = s > zone + 1.0 or (float(s) in bend and abs(s - s_bark) < 2.5)
+            near = s > zone + 1.0 or (float(s) in bend and (abs(s - s_bark) < 2.5 or sharp(s)))
             if s - keep[-1] > (0.12 if near else 0.3):  # (close where the route bends hard, past the junction)
                 keep.append(s)
         # (the route's end gets a ring of its own: moved onto the end, the last kept ring's chord would cut
