@@ -1204,7 +1204,8 @@ class TreeBuilder:
         """Routes of one tree cross each other. A bough's tube hangs under its own feet line, so where
         another walk passes close under that line the tube would swallow it: there the bough is waisted
         (down to a radius of 0.42 studs), and the other walk passes under clear wood."""
-        walk = [b for b in self.boughs if b["kind"] in ("branch", "bridge")]
+        # (D57: and the lookouts, whose walks cross the boughs' on a few park trees)
+        walk = [b for b in self.boughs if b["kind"] in ("branch", "bridge", "lookout")]
         marg, floor = 0.2, 0.15  # (marg: room for the bark's unevenness and the blend at a junction)
         n = 0
         for b in walk:
