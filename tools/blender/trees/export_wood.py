@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np  # noqa: E402
 
+import fixes as fx  # noqa: E402
 import shapes as sh  # noqa: E402
 import treegen as tg  # noqa: E402
 
@@ -146,8 +147,12 @@ def main(argv=None):
     ap.add_argument("--shapes", default=os.path.join(tg.REPO, "build", "tree_shapes", "shapes.json"))
     ap.add_argument("--out", default=os.path.join(tg.REPO, "data", "art", "tree_wood.json"))
     ap.add_argument("--ids", default="all")
+    ap.add_argument("--fixes", default=os.path.join(tg.REPO, "build", "tree_fixes", "fixes.json"),
+                    help="dump_fixes.luau's JSON (the D57 art is built round the fixed walks); 'none' for the harvest's")
     args = ap.parse_args(argv)
     data = tg.load_data()
+    if args.fixes != "none":
+        fx.merge_data(data, fx.load(args.fixes))
     shapes = sh.load(args.shapes)
     sh.merge_data(data, shapes)
     recs = tg.tree_records(data)

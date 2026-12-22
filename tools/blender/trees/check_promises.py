@@ -589,8 +589,14 @@ def main(argv):
                          "where the game draws the squirrel (SquirrelVisual.junctionT); on a late-collar branch the "
                          "game draws it at the pushed pose, reported apart as a warning (a known game-side issue)")
     ap.add_argument("--shapes", default="", help="dump_shapes.luau's JSON: the D32 grown boughs are routes too")
+    ap.add_argument("--fixes", default="", help="dump_fixes.luau's JSON: the D56/D57 fixed walks are the routes")
     args = ap.parse_args(argv)
     routes = load_routes()
+    if args.fixes:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import fixes as fx  # noqa: E402  (a sibling module; only with --fixes)
+
+        fx.merge_routes(routes, fx.load(args.fixes))
     if args.shapes:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import shapes as sh  # noqa: E402  (a sibling module; only with --shapes)

@@ -158,8 +158,13 @@ def main(argv):
     ap.add_argument("--dir", default=os.path.join(cp.REPO, "build", "art", "trees"))
     ap.add_argument("--hollows", default=os.path.join(cp.REPO, "build", "hollows", "hollows.json"))
     ap.add_argument("--json", default="")
+    ap.add_argument("--fixes", default="", help="dump_fixes.luau's JSON: the D56/D57 fixed walks are the routes")
     a = ap.parse_args(argv)
     routes = cp.load_routes()
+    if a.fixes:
+        import fixes as fx  # noqa: E402  (a sibling module)
+
+        fx.merge_routes(routes, fx.load(a.fixes))
     with open(a.hollows) as fh:
         hollows = json.load(fh)["hollows"]
     by_trunk = {}

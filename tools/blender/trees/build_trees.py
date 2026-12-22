@@ -39,6 +39,7 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import check_promises as cp  # noqa: E402
+import fixes as fx  # noqa: E402
 import shapes as sh  # noqa: E402
 import textures as tx  # noqa: E402
 import treegen as tg  # noqa: E402
@@ -742,12 +743,17 @@ def main(argv):
     ap.add_argument("--hollows", default="", help="dump_hollows.luau's JSON: the hollow trees keep their knotholes clear")
     ap.add_argument("--shapes", default="", help="dump_shapes.luau's JSON: the D32 reshaped trees gain their grown boughs; "
                     "--ids shapes builds just those trees")
+    ap.add_argument("--fixes", default="", help="dump_fixes.luau's JSON: the D56/D57 tree fixes (the walks raised to their "
+                    "staggered forks, the dropped ones gone), applied before --shapes as the game does")
     ap.add_argument("--slim", action="store_true", help="the D41 slim build (treegen.SLIM)")
+    ap.add_argument("--slim-ids", default="", help="with --ids: these indices are built slim (the D41 trees: 58,60,63,74,76)")
     ap.add_argument("--planted", default="", help="planted copies to build (data/tree_shapes.json ids, e.g. P2; needs --shapes)")
     args = ap.parse_args(argv)
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
     data = tg.load_data()
+    if args.fixes:
+        fx.merge_data(data, fx.load(args.fixes))
     shapes = sh.load(args.shapes) if args.shapes else None
     if shapes:
         sh.merge_data(data, shapes)
@@ -767,7 +773,8 @@ def main(argv):
     knots = hollow_knots(args.hollows)
     views = [v for v in args.render.split(",") if v]
     summary = []
-    jobs = [dict(recs[i], slim=args.slim) for i in ids]
+    slim_ids = {int(x) for x in args.slim_ids.split(",") if x.strip()}
+    jobs = [dict(recs[i], slim=args.slim or i in slim_ids) for i in ids]
     jobs += planted_recs(recs, shapes, [x.strip() for x in args.planted.split(",") if x.strip()])
     for job in jobs:
         i = job["index"]
