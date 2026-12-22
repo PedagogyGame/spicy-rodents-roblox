@@ -39,6 +39,7 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import check_promises as cp  # noqa: E402
+import fixes as fx  # noqa: E402
 import shapes as sh  # noqa: E402
 import textures as tx  # noqa: E402
 import treegen as tg  # noqa: E402
@@ -603,11 +604,12 @@ def clear_walks(tb, obj, step=0.25, tol=0.06, reach=0.6):
             m = np.nonzero(np.all((R >= feet.min(0) - 0.1) & (R <= feet.max(0) + 0.1), axis=1))[0]
             if len(m):
                 keep[m[tg.seg_dist(R[m], feet[:-1], feet[1:]).min(1) < 0.03]] = True
-    # (nor does the trunk: its climbing radius is a promise of its own)
+    # (nor does the trunk: its climbing radius is a promise of its own. Up to its flat cap (0.3 over the route's top)
+    # and a little: D57 raised walks to start on the top, and a bridge's wood that leaves there over them is pressed)
     P = tb.trunkP
     cx, cz = np.interp(R[:, 1], P[:, 1], P[:, 0]), np.interp(R[:, 1], P[:, 1], P[:, 2])
     rt = tb.Rt(np.interp(R[:, 1], P[:, 1], tb.trunk_s / max(tb.trunkL, 1e-9)))
-    keep |= (R[:, 1] <= P[-1, 1] + 1.0) & (np.hypot(R[:, 0] - cx, R[:, 2] - cz) < rt + 0.35)
+    keep |= (R[:, 1] <= P[-1, 1] + 0.4) & (np.hypot(R[:, 0] - cx, R[:, 2] - cz) < rt + 0.35)
 
     def column(tree, q):
         hits = cp.crossings(tree, tuple(to_b(q + tg.Y * 6.0)), (0.0, 0.0, -1.0), 12.0)
@@ -648,6 +650,53 @@ def clear_walks(tb, obj, step=0.25, tol=0.06, reach=0.6):
         me.vertices.foreach_set("co", Vb.astype(np.float32).ravel())
         me.update()
     return len(moved)
+
+
+def hold_trunk(tb, obj, junction=2.1, over=0.08):
+    """The trunk's climbing promise (check_promises.py TRUNK): its bark stands at the climbing radius all round, but
+    where a bough's own bark meets it (within `junction` of a walk's centre line, which check_promises.py counts
+    apart). D57: with the boughs leaving the trunk at forks staggered up it, the blend's fillet round one bough's
+    collar can spread round the trunk past that reach, the bark there standing out a tenth of a stud or more. Here
+    every bark vertex of the trunk's climb (over the root flare, up to its top), clear of every walk's centre line by
+    `junction` and off its own feet lines, that stands more than `over` outside the climbing radius is drawn in level
+    onto it + `over`. Returns how many vertices moved."""
+    me = obj.data
+    V = np.array([v.co[:] for v in me.vertices], float)
+    R = np.stack([-V[:, 0], V[:, 2], V[:, 1]], axis=1)  # Roblox axes, tree-local
+    P = tb.trunkP
+    y0 = P[0, 1] + max(2.5, 1.2 * float(tb.Rt(0.0)))
+    inside = (R[:, 1] >= y0) & (R[:, 1] <= P[-1, 1])
+    cx, cz = np.interp(R[:, 1], P[:, 1], P[:, 0]), np.interp(R[:, 1], P[:, 1], P[:, 2])
+    rt = tb.Rt(np.interp(R[:, 1], P[:, 1], tb.trunk_s / max(tb.trunkL, 1e-9)))
+    rel = np.stack([R[:, 0] - cx, R[:, 2] - cz], axis=1)
+    dist = np.hypot(rel[:, 0], rel[:, 1])
+    cand = np.nonzero(inside & (dist > rt + over) & (dist < rt + 1.0))[0]
+    if not len(cand):
+        return 0
+    clear = np.ones(len(cand), bool)
+    for rail, _, kind, _, _ in tb.rails:
+        if kind == "trunk" or len(rail) < 2:
+            continue
+        lo, hi = rail.min(0) - junction, rail.max(0) + junction
+        m = np.nonzero(np.all((R[cand] >= lo) & (R[cand] <= hi), axis=1))[0]
+        if len(m):
+            clear[m[tg.seg_dist(R[cand[m]], rail[:-1], rail[1:]).min(1) < junction]] = False
+    for b in tb.boughs:
+        feet = getattr(b.get("limb"), "feet", None)
+        if feet is not None:
+            m = np.nonzero(np.all((R[cand] >= feet.min(0) - 0.1) & (R[cand] <= feet.max(0) + 0.1), axis=1))[0]
+            if len(m):
+                clear[m[tg.seg_dist(R[cand[m]], feet[:-1], feet[1:]).min(1) < 0.03]] = False
+    k = cand[clear]
+    if not len(k):
+        return 0
+    f = (rt[k] + over) / dist[k]
+    R[k, 0] = cx[k] + rel[k, 0] * f
+    R[k, 2] = cz[k] + rel[k, 1] * f
+    Vb = np.stack([-R[:, 0], R[:, 2], R[:, 1]], axis=1)
+    me.vertices.foreach_set("co", Vb.astype(np.float32).ravel())
+    me.update()
+    return int(len(k))
 
 
 def open_knots(tb, obj, pad=0.15, inset=0.04, guard=0.1):
@@ -709,6 +758,18 @@ def promise_check(rec, objs, routes):
     return cp.check_tree(info, parts, routes, clearance_warn=True)
 
 
+def leaf_targets(path):
+    """{tree index or planted id: leaf triangles} of each tree's last Model (data/art/trees_v2.json): a rebuilt tree
+    keeps the crown it had (D57: the walks' boughs moved, the leaves stay as full)."""
+    if not path or not os.path.exists(path):
+        return {}
+    with open(path) as fh:
+        doc = json.load(fh)
+    out = {t["index"]: t["tris"]["leaves"] for t in doc.get("trees", []) if t.get("tris")}
+    out.update({p["id"]: p["tris"]["leaves"] for p in doc.get("planted", []) if p.get("tris")})
+    return out
+
+
 def hollow_knots(path):
     """{trunk route: [knothole]} from dump_hollows.luau's JSON (the hollow trees, Shared/World/HollowLayout): each
     the oval's centre (world studs), the way it faces (level) and its width and height."""
@@ -739,15 +800,22 @@ def main(argv):
     ap.add_argument("--clay", action="store_true", help="render the bark untextured (to judge the forms)")
     ap.add_argument("--retries", type=int, default=0,
                     help="grow a tree that breaks a promise (check_promises.py --clearance-warn) again from up to N other seeds")
+    ap.add_argument("--leaf-match", default="",
+                    help="data/art/trees_v2.json: each rebuilt tree keeps its last Model's leaf triangles (D57)")
     ap.add_argument("--hollows", default="", help="dump_hollows.luau's JSON: the hollow trees keep their knotholes clear")
     ap.add_argument("--shapes", default="", help="dump_shapes.luau's JSON: the D32 reshaped trees gain their grown boughs; "
                     "--ids shapes builds just those trees")
+    ap.add_argument("--fixes", default="", help="dump_fixes.luau's JSON: the D56/D57 tree fixes (the walks raised to their "
+                    "staggered forks, the dropped ones gone), applied before --shapes as the game does")
     ap.add_argument("--slim", action="store_true", help="the D41 slim build (treegen.SLIM)")
+    ap.add_argument("--slim-ids", default="", help="with --ids: these indices are built slim (the D41 trees: 58,60,63,74,76)")
     ap.add_argument("--planted", default="", help="planted copies to build (data/tree_shapes.json ids, e.g. P2; needs --shapes)")
     args = ap.parse_args(argv)
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
     data = tg.load_data()
+    if args.fixes:
+        fx.merge_data(data, fx.load(args.fixes))
     shapes = sh.load(args.shapes) if args.shapes else None
     if shapes:
         sh.merge_data(data, shapes)
@@ -765,9 +833,11 @@ def main(argv):
         ids = [int(x) for x in args.ids.split(",") if x.strip()]
     cache = TexCache(out)
     knots = hollow_knots(args.hollows)
+    leaf_was = leaf_targets(args.leaf_match)
     views = [v for v in args.render.split(",") if v]
     summary = []
-    jobs = [dict(recs[i], slim=args.slim) for i in ids]
+    slim_ids = {int(x) for x in args.slim_ids.split(",") if x.strip()}
+    jobs = [dict(recs[i], slim=args.slim or i in slim_ids) for i in ids]
     jobs += planted_recs(recs, shapes, [x.strip() for x in args.planted.split(",") if x.strip()])
     for job in jobs:
         i = job["index"]
@@ -780,9 +850,12 @@ def main(argv):
             opts = {"knots": tk, "slim": rec.get("slim", False)}
             if rec.get("planted"):
                 opts["leaf_budget"] = tg.SLIM["leaf_budget"]  # (a light crown over the copy's few runs)
+            if leaf_was.get(rec["planted"]["id"] if rec.get("planted") else i):
+                opts["leaf_target"] = leaf_was[rec["planted"]["id"] if rec.get("planted") else i]
             tb, objs, mats = build_tree_objects(rec, data, cache, opts)
             tb.log["knot_mouth_verts"] = open_knots(tb, objs["Bark"])
             tb.log["feet_cleared_verts"] = clear_walks(tb, objs["Bark"])
+            tb.log["trunk_held_verts"] = hold_trunk(tb, objs["Bark"])
             if not args.retries:
                 break
             rep = promise_check(rec, objs, data["routes"])

@@ -94,6 +94,12 @@ CROSS_DEEP = 0.5  # studs: a crossing's wood over the feet no deeper than this .
 CROSS_RUN = 4  # ... for no more samples in a row (0.25 stud each) only warns
 FLARE_FAIL = 0.5  # studs: a root-flare ray off by more than this fails (the squirrel climbs there too)
 COLLAR_MAX = 0.7  # SquirrelVisual.params.collarMax
+# SquirrelVisual.params.collarGap (D56): on a branch's first stretch the game draws the feet from where its feet line
+# stands this far outside the trunk's bark (junctionT), never nearer the trunk: with --clearance-warn those samples
+# stand on trunk bark ("over"), as the samples within TOL of the bark always do
+COLLAR_GAP = 0.3
+STEEP_FACE = 75.0  # degrees: on a face this steep the feet are measured square to it, not straight down
+COLLAR_TOP = 1.5  # SquirrelVisual.params.collarTop: over the trunk's top by this many of its top radii is out
 
 
 # ---- the game's curve (three.js r160 CatmullRomCurve3, centripetal; Curve.luau) --------------------
@@ -415,16 +421,23 @@ def check_tree(info, parts, routes, clearance_warn=False):
         pushed = m["kind"] == "branch" and bool(cl)
         late = pushed and collar_t(c, cl * SPU) / CLEARANCE_T > COLLAR_MAX
 
-        def under(f):
+        def under(f, gap=0.1):
             """Feet height minus the bark the squirrel stands on at f; "over" while the feet are still
-            over the trunk, None when there is no bark in the column."""
+            over the trunk (within `gap` of its bark), None when there is no bark in the column."""
             i = int(np.argmin(np.abs(TP[:, 1] - f[1])))
-            if TP[0][1] <= f[1] <= TP[-1][1] + 0.5 and math.hypot(f[0] - TP[i][0], f[2] - TP[i][2]) < TR[i] + 0.1:
+            # (with the collar gap, as SquirrelVisual.junctionT: feet over the trunk's top count as over it up to
+            # collarTop of its top radius above it, where the game has not drawn them on the bough yet)
+            above = max(0.5, COLLAR_TOP * TR[-1]) if gap >= COLLAR_GAP else 0.5
+            if TP[0][1] <= f[1] <= TP[-1][1] + above and math.hypot(f[0] - TP[i][0], f[2] - TP[i][2]) < TR[i] + gap:
                 return "over"
-            tops = [f[1] + 6.0 - x[0] for x in crossings(bark, f + np.array([0, 6.0, 0]), (0, -1, 0), 12.0) if x[1] < 0]
+            tops = [(f[1] + 6.0 - x[0], -x[1]) for x in crossings(bark, f + np.array([0, 6.0, 0]), (0, -1, 0), 12.0)
+                    if x[1] < 0]
             if not tops:
                 return None
-            return float(f[1] - min(tops, key=lambda y: abs(y - f[1])))
+            y, up = min(tops, key=lambda h: abs(h[0] - f[1]))
+            # (on bark steeper than STEEP_FACE from level, as a near-plumb bough's side, the column's gap says little:
+            # what is promised there is the feet on the bark, so the gap is measured square to that face)
+            return float((f[1] - y) * (up if up < math.cos(math.radians(STEEP_FACE)) else 1.0))
 
         for i, (f, f0, t) in enumerate(zip(feet, top_line, ts)):
             if pushed and t < CLEARANCE_T:
@@ -440,7 +453,7 @@ def check_tree(info, parts, routes, clearance_warn=False):
                         over += 1
                     continue
                 f = f0
-            err = under(f)
+            err = under(f, COLLAR_GAP if pushed and t < CLEARANCE_T and clearance_warn else 0.1)
             if err == "over":
                 over += 1
             elif err is not None and -CROSS_DEEP <= err < -TOL and crossing(m, f, err):
@@ -589,8 +602,14 @@ def main(argv):
                          "where the game draws the squirrel (SquirrelVisual.junctionT); on a late-collar branch the "
                          "game draws it at the pushed pose, reported apart as a warning (a known game-side issue)")
     ap.add_argument("--shapes", default="", help="dump_shapes.luau's JSON: the D32 grown boughs are routes too")
+    ap.add_argument("--fixes", default="", help="dump_fixes.luau's JSON: the D56/D57 fixed walks are the routes")
     args = ap.parse_args(argv)
     routes = load_routes()
+    if args.fixes:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import fixes as fx  # noqa: E402  (a sibling module; only with --fixes)
+
+        fx.merge_routes(routes, fx.load(args.fixes))
     if args.shapes:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import shapes as sh  # noqa: E402  (a sibling module; only with --shapes)

@@ -831,7 +831,10 @@ class TreeBuilder:
             # the first fifth of a walk: the squirrel is drawn on the bough's own top line there too,
             # from where that line leaves the trunk, so the leader's wood keeps off it
             so = self.s_out(mp, sm, lift_of(m))
-            pts = mp[(sm >= so) & (sm < 0.2 * sm[-1])] + Y[None] * lift_of(m)
+            # (D57: a walk raised to start at the trunk's top crosses the top's cap over the axis before it leaves:
+            # its feet there are on the cap, and the leader keeps off them too)
+            s0 = 0.0 if np.linalg.norm(mp[0] - top) < 1.0 else so
+            pts = mp[(sm >= s0) & (sm < 0.2 * sm[-1])] + Y[None] * lift_of(m)
             pts = pts[np.linalg.norm(pts - top[None], axis=1) < lead_len + 8.0]
             if len(pts):
                 feet1.append(pts)
@@ -1065,13 +1068,25 @@ class TreeBuilder:
         area = r_base ** 2 - r_tip ** 2
         give = 0.62 * area * w / max(w.sum(), 1e-9) if len(kids) else np.zeros(0)
         # samples: few on the straight runs, close together through the junction
-        ss = list(adaptive_s(P, tol=0.035, max_step=3.4 if L < 30 else 4.4, upright=True))
+        bend = list(adaptive_s(P, tol=0.035, max_step=3.4 if L < 30 else 4.4, upright=True))
+        ss = list(bend)
         if on_trunk:
             ss += list(np.arange(0.0, zone, 0.48 * rt + 0.1))
         ss = sorted(ss)
+        # (D57: a walk raised to a fork off the height where it comes out of the bark turns there, out of the trunk:
+        # a hard bend just past the bark keeps its rings close too, or the chord across it stands over the feet)
+        s_bark = self.s_out(P, sP, lift) if on_trunk else 0.0
+        bend = set(float(x) for x in bend)
+
+        def sharp(sv, d=0.3):
+            """(and over a sharp crest or dip anywhere: the route turns by more than ~35 degrees within d of sv)"""
+            a0, a1, a2 = at_s(P, sP, np.clip(np.array([sv - d, sv, sv + d]), 0.0, L))
+            return float(np.dot(norm(a1 - a0), norm(a2 - a1))) < 0.82
+
         keep = [ss[0]]
         for s in ss[1:]:
-            if s - keep[-1] > (0.12 if s > zone + 1.0 else 0.3):  # (close where the route bends hard, past the junction)
+            near = s > zone + 1.0 or (float(s) in bend and (abs(s - s_bark) < 2.5 or sharp(s)))
+            if s - keep[-1] > (0.12 if near else 0.3):  # (close where the route bends hard, past the junction)
                 keep.append(s)
         # (the route's end gets a ring of its own: moved onto the end, the last kept ring's chord would cut
         # under a bough that curls at its tip)
@@ -1079,6 +1094,25 @@ class TreeBuilder:
             keep.append(L)
         keep[-1] = L
         s = np.array(keep)
+        # (D57: a walk raised to start on the trunk's top can wander over the top's cap before it climbs away, where
+        # the game does not draw the squirrel on it yet (SquirrelVisual.junctionT: within collarGap of the bark and
+        # under collarTop of the top's radius over it). A hairpin there twists the tube's rings round the feet line;
+        # the tube starts at the first drawn ring instead, and its lead-in runs back down its own line into the cap)
+        lead_in = 0.45
+        if on_trunk and kind == "branch" and route.get("trunkClearance"):
+            top, rtop = self.trunkP[-1], float(self.Rt(1.0))
+            Fs = at_s(P, sP, s) + Y[None] * lift
+            hover = ((Fs[:, 1] > top[1] + 0.5) & (Fs[:, 1] <= top[1] + 1.5 * rtop)
+                     & (np.hypot(Fs[:, 0] - top[0], Fs[:, 2] - top[2]) < rtop + 0.3) & (s < 0.2 * L))
+            j = 0
+            while j < len(s) - 2 and (hover[j] or (j == 0 and Fs[0, 1] > top[1] + 0.5 and hover[1])):
+                j += 1
+            if j >= 2:
+                t0 = norm(at_s(P, sP, np.array([s[j] + 0.25]))[0] - at_s(P, sP, np.array([s[j]]))[0])
+                drop = max(Fs[j, 1] - lift - (top[1] + 0.3), 0.0)
+                lead_in = float(np.clip(drop / max(t0[1], 0.3), 0.45, 3.0))
+                s = s[j:]
+                self.log["lead_in_boughs"] = self.log.get("lead_in_boughs", 0) + 1
         Q = at_s(P, sP, s)
         u = s / L
         a2 = r_tip ** 2 + 0.38 * area * (1 - u) ** 1.2
@@ -1108,7 +1142,8 @@ class TreeBuilder:
         b = {"route": route, "P": P, "sP": sP, "s": s, "radii": radii, "L": L, "lift": lift, "kind": kind,
              "on_trunk": on_trunk, "rt": rt, "zone": zone, "clear": clear, "kids": kids, "give": give, "r_tip": r_tip,
              "rail": Q, "ups": ups, "sides": sides, "u_rep": u_rep, "v_tile": circ / u_rep * 1.3,
-             "k": 0.5, "wob": rng.random() * 6.28, "s_out": self.s_out(P, sP, lift) if on_trunk else 0.0}
+             "k": 0.5, "wob": rng.random() * 6.28, "s_out": self.s_out(P, sP, lift) if on_trunk else 0.0,
+             "lead_in": lead_in}
         self.bough_limb(b)
         self.limbs.append(b["limb"])
         self.boughs.append(b)
@@ -1122,7 +1157,7 @@ class TreeBuilder:
         # one more ring before the rail's start and one past its end, so the walk's first and last
         # steps still have bark under them
         t0, tend = norm(Q[1] - Q[0]), norm(Q[-1] - Q[-2])
-        feet = np.concatenate([Q[:1] - t0 * 0.45, Q, Q[-1:] + tend * 1.0]) + Y[None] * lift
+        feet = np.concatenate([Q[:1] - t0 * b.get("lead_in", 0.45), Q, Q[-1:] + tend * 1.0]) + Y[None] * lift
         R = np.concatenate([radii[:1], radii, radii[-1:]])
         # ring planes square to the feet line, except through a tight bend (a willow bough arching
         # over): there they turn no faster than the tube's far side can follow without folding
@@ -1169,7 +1204,8 @@ class TreeBuilder:
         """Routes of one tree cross each other. A bough's tube hangs under its own feet line, so where
         another walk passes close under that line the tube would swallow it: there the bough is waisted
         (down to a radius of 0.42 studs), and the other walk passes under clear wood."""
-        walk = [b for b in self.boughs if b["kind"] in ("branch", "bridge")]
+        # (D57: and the lookouts, whose walks cross the boughs' on a few park trees)
+        walk = [b for b in self.boughs if b["kind"] in ("branch", "bridge", "lookout")]
         marg, floor = 0.2, 0.15  # (marg: room for the bark's unevenness and the blend at a junction)
         n = 0
         for b in walk:
@@ -2055,26 +2091,30 @@ class TreeBuilder:
         room = (self.opts.get("leaf_budget", LEAF_BUDGET) - 60) // per
         self.log["cards_first_pass"] = len(cards)
         target = int(par.get("fill", 0.86) * room)
-        if len(cards) < target and self.branches:
-            nodes, wts = [], []
-            for br in self.branches:
-                pts = br["pts"]
-                n = len(pts)
-                first = 1 if br["level"] >= 2 else max(1, int(math.ceil(0.3 * (n - 1))))
-                for i in range(first, n):
-                    nodes.append((pts[i], norm(pts[min(i + 1, n - 1)] - pts[i - 1])))
-                    rel = pts[i] - ctr
-                    wts.append(0.45 + min(math.hypot(rel[0], rel[2]) / (rh + 6.0), 1.2) + 0.8 * max(rel[1], 0.0) / span)
-            wts = np.array(wts)
-            # (about a fifth of them will fall in a tunnel or below the floor)
-            pick = rng.choice(len(nodes), size=int((target - len(cards)) * 1.25), p=wts / wts.sum())
-            jit = (0.5 if self.sp == "apple" else 1.0) * sc
+        nodes, wts = [], []
+        for br in self.branches:
+            pts = br["pts"]
+            n = len(pts)
+            first = 1 if br["level"] >= 2 else max(1, int(math.ceil(0.3 * (n - 1))))
+            for i in range(first, n):
+                nodes.append((pts[i], norm(pts[min(i + 1, n - 1)] - pts[i - 1])))
+                rel = pts[i] - ctr
+                wts.append(0.45 + min(math.hypot(rel[0], rel[2]) / (rh + 6.0), 1.2) + 0.8 * max(rel[1], 0.0) / span)
+        wts = np.array(wts)
+        jit = (0.5 if self.sp == "apple" else 1.0) * sc
+
+        def fill(k):
+            pick = rng.choice(len(nodes), size=k, p=wts / wts.sum())
             for j in pick:
                 p, t = nodes[j]
                 sv = norm(np.cross(t, Y) + 1e-9)
                 a = rng.uniform(0, 2 * math.pi)
                 d = norm(t * 0.4 + sv * math.cos(a) * 0.9 + Y * (0.1 + 0.45 * math.sin(a)))
                 spray(p + rng.normal(0, jit, 3) * np.array([1.0, 0.7, 1.0]), d, rng.uniform(0.84, 1.08))
+
+        if len(cards) < target and nodes:
+            # (about a fifth of them will fall in a tunnel or below the floor)
+            fill(int((target - len(cards)) * 1.25))
         # keep the tunnels, the buildings and the floor clear
         kept = []
         floor = self.min_leaf_y
@@ -2117,7 +2157,20 @@ class TreeBuilder:
                     if not b:
                         cd["V"], cd["c"] = V2, V2.mean(0)
                         kept.append(cd)
+        # a rebuilt tree keeps the crown it had (opts["leaf_target"]: its last Model's leaf triangles, D57): where
+        # its walks now leave the trunk lower and more sprays fall in their tunnels, more are set round the nodes
+        want = min(self.opts["leaf_target"] // per, room) if self.opts.get("leaf_target") else 0
+        for _ in range(4):
+            if len(kept) >= want or not nodes:
+                break
+            n0 = len(cards)
+            fill(int((want - len(kept)) * 1.5) + 4)
+            more = cards[n0:]
+            for cd, b in zip(more, blocked([cd["V"] for cd in more])):
+                if not b:
+                    kept.append(cd)
         budget = self.opts.get("leaf_budget", LEAF_BUDGET) - 60
+        self.log["leaf_refill_to"] = want
         self.log["cards_wanted"] = len(kept)
         C = np.array([k["c"] for k in kept]) if kept else np.zeros((0, 3))
         if len(kept) * per > budget:

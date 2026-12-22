@@ -357,3 +357,19 @@ Built, trees:
 - `TreeFit.fans` + tree_fit spec "no fans": never 3 walks at one spot, 2 only opposite. Crossings limit 12 -> 4; knot-holes near their cup 90% -> 88% (cups sit further out now).
 - D56 check before -> after: fans 128 -> 0 (biggest 9 -> 2), walks sharing a spot 656 -> 288 (all opposite pairs), failing trees 72 -> 68, score 395 -> 349, fork-in-wood 54.8 -> 36.4 st, in wood 6.0 -> 6.0, crossings 7 -> 0, wire 2.0 -> 0.5, buried knot-holes 1 -> 0. Hollow mouths, insides and exits unchanged (hollow specs pass).
 - The drawn Models still fan from the crown (uploaded meshes): a rebuild of the art is needed for the look to match. Renders: `docs/renders/d57/`.
+
+Built, tree art (branch feat/d57-tree-art):
+- The tree generator builds from the walks the game has: `tools/blender/trees/dump_fixes.luau` writes the D56/D57 fixes (641 raised walks, 44 dropped), and `build_trees.py --fixes` / `export_wood.py` merge them into the harvest (`fixes.py`). A raised bough is drawn out of the trunk at its walk's fork, a dropped one is not drawn.
+- treegen: rings packed near where a bough leaves the bark and on sharp crests; a raised walk that hovers over the trunk top gets a lead-in; the leader starts at the trunk top; lookouts kept clear of crossing boughs. build_trees: `hold_trunk` keeps the trunk's bark on the climbing radius between boughs; `clear_walks` keeps the trunk top within 0.4.
+- Each tree keeps its crown (`--leaf-match data/art/trees_v2.json`: the old Model's leaf triangles, refilled where the lower boughs' tunnels take sprays). Bark, leaf maps, heights, part sets and budgets unchanged: 1,327,087 triangles in all (1,323,654 before), no tree over its bark budget.
+- check_promises: the feet are measured as the game draws the collar (collarGap 0.3, collarTop 1.5) and square to faces steeper than 75 degrees. New `tools/review/tree_art_match.py` compares each walk's fork with where its drawn bough comes out of the bark.
+- Uploaded with publish.py --merge: 90 trees and planted P2, 91 Models, all Approved (checked again through the Assets API). Held because a promise is broken on a steep stretch near the trunk: 55 SHOP OAK A, 56 SHOP OAK B, 62 VILLA ELM SOUTH and 65 TREEHOUSE OAK keep v1; 63 VILLA OAK SOUTH keeps its older v2 Model, with the rebuild as `pending`.
+- Art vs walks, before -> after (data/art/tree_wood.json; the held trees are counted as rebuilt):
+  - forks within 0.5 st of where their drawn bough comes out: 154 -> 468 of 772; within 2 st: 426 -> 751; mean 2.20 -> 0.56 st; worst 13.9 -> 5.6 st.
+  - fans in the art: 114 on 88 trees -> 11, biggest 9 -> 4.
+  - drawn boughs with no walk: 44 -> 0.
+- TreeFit with the new wood: failing trees 68 -> 69, score 349.3 -> 347.3, sunk 9.9 -> 8.5 st, fork-in-wood 36.4 -> 36.9.
+  - One knot-hole (nook 30251 on trunk 672) sits 0.68 inside bough 675's new wood. The stash spec allows down to -0.75.
+  - Feeding the new wood to the nook planner moved two nooks off the motor and stash specs, so the planner still uses the old drawn wood (`TreeFixes.drawnWood`).
+- check_hollows passes against the pre-D47 boards (margins 0.08 to 0.17 st, as before). Against today's D47 boards, every hollow's burls and floors stand up to 0.7 past the drawn bark. The swollen skin staves cover them in the game; the bark mesh does not swell, so this is not new.
+- Renders: `docs/renders/d57/*_art.png` (Cycles, the live Model rebuilt from its own code and seed vs the D57 rebuild, bark only and with leaves) and `*_art_walks.png` (drawn wood vs walks).
