@@ -513,6 +513,76 @@ return function(t)
 	)
 
 	t.test(
+		"the look of paint (D57): a new splat whole and only on its face, wet with a splash then dry, the detail capped",
+		function()
+			play(function(s)
+				playing(s)
+				local function rec(seq: number, x: number): any
+					return {
+						seq = seq,
+						ball = 40 + seq,
+						by = 2,
+						body = 0,
+						team = 2,
+						face = Wire.FACE.pz,
+						x = x,
+						y = 6,
+						z = -40,
+					}
+				end
+				-- one in the middle of the north wall (x -30 .. 30), one at its west end
+				s.splats({ rec(1, 0), rec(2, -29.9) })
+				s.run(0.05)
+				local show = s.show()
+				t.eq(count(show, "Splat"), 2, "one blot a splat")
+				t.truthy(count(show, "Splash") >= 1, "landing with a splash")
+				local middle, edge = 0, 0
+				for _, c in show:GetChildren() do
+					if c.Name == "SplatBit" then
+						local x, y =
+							Arena.toLocal(s.place, c.CFrame.Position.X, c.CFrame.Position.Y, c.CFrame.Position.Z)
+						t.truthy(x - c.Size.Y / 2 >= -30.05, `a bit of paint hangs past the wall's end at x {x}`)
+						t.truthy(y > 3 and y < 9)
+						if math.abs(x) < 4 then
+							middle += 1
+						else
+							edge += 1
+						end
+					end
+				end
+				t.eq(middle, 3 + Tuning.splatDrops, "the lighter middle, two lobes and every drop on an open wall")
+				t.truthy(
+					edge >= 1 and edge < middle,
+					"at the wall's end the drops that would hang in the air are left out"
+				)
+				local blot = named(show, "Splat")
+				t.near(blot.Reflectance, Tuning.splatGloss, 1e-6, "wet")
+				local wet = blot.Color
+				s.run(0.5)
+				t.eq(count(show, "Splash"), 0, "the splash is over")
+				s.run(Tuning.splatDrySecs)
+				t.eq(blot.Reflectance, 0, "and dry")
+				t.truthy(blot.Color.G < wet.G, "a shade darker")
+				t.eq(count(show, "Splat"), 2, "and it stays")
+				-- a pool's worth more: every one has its blot, the newest only are drawn whole
+				local more = {}
+				for i = 1, Tuning.splatDetail + 20 do
+					table.insert(more, rec(2 + i, -20 + (i % 40)))
+				end
+				s.splats(more)
+				s.run(0.1)
+				t.eq(count(show, "Splat"), Tuning.splatDetail + 22)
+				t.truthy(
+					count(show, "SplatBit") <= Tuning.splatDetail * (3 + Tuning.splatDrops),
+					"the detail is capped"
+				)
+				t.eq(count(show, "Splash"), 0, "a late batch lands old and dry")
+				t.eq(named(show, "Splat").Reflectance, 0)
+			end)
+		end
+	)
+
+	t.test(
 		"under the crosshair is where the ball leaves for: the stock camera half a stud behind the eye, any aim",
 		function()
 			play(function(s)

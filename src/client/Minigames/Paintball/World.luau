@@ -12,9 +12,13 @@
 --            figure's parts are moved with one BulkMoveTo a frame (Figure.COUNT parts a figure)
 --   balls    a small bright ball in the team's colour for every ball in flight, with a short streak
 --            behind it (Tuning.ballStreak) so the eye can follow it and read its drop
---   splats   the two pools: a flat blot on the wall's face, and blots that ride on a puppet; three
---            sizes and two shapes picked from the ball's id, the same on every screen
---   puffs    a quarter-second burst where your own ball met a puppet
+--   splats   the two pools: paint on the wall's face, and blots that ride on a puppet; three sizes,
+--            two shapes and a turn picked from the ball's id, the same on every screen. On a wall
+--            (decision D57) the newest Tuning.splatDetail are drawn whole (a lighter middle, lobes, drops
+--            flung past the edge where the face goes on), land wet and glossy with a splash and dry matte,
+--            each a hair over the one before so overlaps never flicker; the oldest of a full pool fade out
+--   puffs    a quarter-second burst where your own ball met a puppet, a puff of air at every muzzle
+--   pools    every ball, streak, splat and puff part is parked and handed out again, never made a frame
 --   bodies   the replicated REAL bodies of the people in the match are hidden on this screen
 --            (LocalTransparencyModifier on the body whose DriverUserId attribute is a slot's `user`,
 --            and its Humanoid's name and health bar turned off, so no label floats over where the
@@ -85,6 +89,9 @@ local function part(name: string, size: Vector3, color: Color3, parent: Instance
 	return p
 end
 
+-- a burst (a ball of air or paint) or a splash (a flat disc on a wall) growing from d0 to d1 and fading from a0
+type Puff = { part: Part, age: number, secs: number, d0: number, d1: number, a0: number, flat: boolean }
+
 type Fig = {
 	model: Model,
 	parts: { [string]: Part },
@@ -114,9 +121,8 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 	local moveFrames: { CFrame } = {}
 	local balls: { [number]: Part } = {}
 	local streaks: { [number]: Part } = {}
-	local wallSplats: { [number]: Part } = {}
 	local bodySplats: { [number]: { [number]: Part } } = {}
-	local puffs: { { part: Part, age: number } } = {}
+	local puffs: { Puff } = {}
 	local hidden: { [Instance]: boolean } = {}
 	local drawnVersion = -1
 	local hideAcc = HIDE_EVERY
@@ -292,29 +298,109 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 		end
 	end
 
+	-- THE POOLS (decision D57): balls, paint and puffs come and go many times a second in a fight. Their parts are
+	-- parked (Parent nil) and handed out again, by name, instead of being made and destroyed each time.
+	local pools: { [string]: { Part } } = {}
+	local function take(name: string, shape: Enum.PartType, color: Color3): Part
+		local free = pools[name]
+		local had: Part? = if free then table.remove(free) else nil
+		if had ~= nil then
+			had.Color = color
+			had.Transparency = 0
+			had.Reflectance = 0
+			had.Parent = folder
+			return had
+		end
+		local p = part(name, Vector3.new(1, 1, 1), color, folder)
+		p.Shape = shape
+		return p
+	end
+	local function release(p: Part)
+		p.Parent = nil
+		local free = pools[p.Name]
+		if free == nil then
+			free = {}
+			pools[p.Name] = free
+		end
+		if #free < tune.poolKeep then
+			table.insert(free, p)
+		else
+			p:Destroy()
+		end
+	end
+
+	-- the colours of paint, by team, worked out once: fresh (wet) and dried, and the thick of it at the middle
+	local inks: { [number]: { Color3 } } = {}
+	local function ink(team: number): { Color3 }
+		local have = inks[team]
+		if have then
+			return have
+		end
+		local c = teamColor(team)
+		local white = Color3.new(1, 1, 1)
+		local dark = Color3.new(0, 0, 0)
+		local out = {
+			c, -- wet
+			c:Lerp(dark, tune.splatDryDarken), -- dry
+			c:Lerp(white, tune.splatCoreLighten), -- the thick of it, wet
+			c:Lerp(white, tune.splatCoreLighten):Lerp(dark, tune.splatDryDarken), -- dry
+		}
+		inks[team] = out
+		return out
+	end
+
+	-- A puff: a ball (a burst of air or paint) or a flat disc on a wall (a splash) that grows from d0 to d1 and
+	-- fades from a0 to nothing over secs.
+	local function puffAt(
+		name: string,
+		color: Color3,
+		cf: CFrame,
+		flat: boolean,
+		d0: number,
+		d1: number,
+		a0: number,
+		secs: number
+	)
+		local p = take(name, if flat then Enum.PartType.Cylinder else Enum.PartType.Ball, color)
+		p.Size = if flat then Vector3.new(tune.splatThick, d0, d0) else Vector3.new(d0, d0, d0)
+		p.Transparency = a0
+		p.CFrame = cf
+		table.insert(puffs, { part = p, age = 0, secs = secs, d0 = d0, d1 = d1, a0 = a0, flat = flat })
+	end
+
+	-- what this screen has drawn, by key; a frame's stamp says it was seen this time round (no table made a frame)
+	local stamp = 0
+	local ballSeen: { [number]: number } = {}
+	local MUZZLE = Color3.fromRGB(236, 236, 230)
+
 	local function drawBalls(place: Place)
-		local seen: { [number]: boolean } = {}
+		stamp += 1
 		for _, ball in show.balls do
 			if not ball.born then
 				continue
 			end
-			seen[ball.key] = true
+			ballSeen[ball.key] = stamp
 			local had: Part? = balls[ball.key]
 			local p: Part
+			local wx, wy, wz = ArenaModule.toWorld(place, ball.x, ball.y, ball.z)
+			local at = Vector3.new(wx, wy, wz)
 			if had == nil then
 				local d = Contract.Rules.ballRadius * 2
-				p = part("Ball", Vector3.new(d, d, d), teamColor(ball.team), folder)
-				p.Shape = Enum.PartType.Ball
+				p = take("Ball", Enum.PartType.Ball, teamColor(ball.team))
+				p.Size = Vector3.new(d, d, d)
 				p.Material = Enum.Material.Neon
 				balls[ball.key] = p
+				-- the puff of air out of the muzzle, where a ball is first drawn leaving it
+				if ball.age <= tune.muzzlePuffAge then
+					puffAt("MuzzlePuff", MUZZLE, CFrame.new(at), false, 0.3, 1.1, 0.45, tune.muzzlePuffSecs)
+				end
 			else
 				p = had
 			end
-			local wx, wy, wz = ArenaModule.toWorld(place, ball.x, ball.y, ball.z)
-			local at = Vector3.new(wx, wy, wz)
 			p.CFrame = CFrame.new(at)
 			-- the streak: a short tail back along the flight, never longer than the ball has flown (none
-			-- at the muzzle). It is what lets the eye follow a ball at speed and read its drop.
+			-- at the muzzle). It is what lets the eye follow a ball at speed and read its drop. A stretched
+			-- sphere (round at the ball, thinning away from it), not a box.
 			local vx, vy, vz = ball.vx, ball.vy - show.feel.ballDrop * ball.age, ball.vz
 			local speed = math.sqrt(vx * vx + vy * vy + vz * vz)
 			local long = math.min(tune.ballStreak, ball.age) * speed
@@ -322,9 +408,14 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 			if long > 0.2 then
 				local t: Part
 				if tail == nil then
-					t = part("Streak", Vector3.new(1, 1, 1), teamColor(ball.team), folder)
+					t = take("Streak", Enum.PartType.Block, teamColor(ball.team))
 					t.Material = Enum.Material.Neon
 					t.Transparency = tune.ballStreakFade
+					if t:FindFirstChildOfClass("SpecialMesh") == nil then
+						local mesh = Instance.new("SpecialMesh")
+						mesh.MeshType = Enum.MeshType.Sphere
+						mesh.Parent = t
+					end
 					streaks[ball.key] = t
 				else
 					t = tail
@@ -334,91 +425,322 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 				t.Size = Vector3.new(thick, thick, long)
 				t.CFrame = CFrame.lookAt(at, at + Vector3.new(dx, dy, dz)) * CFrame.new(0, 0, long / 2)
 			elseif tail then
-				tail:Destroy()
+				release(tail)
 				streaks[ball.key] = nil
 			end
 		end
 		for key, p in balls do
-			if not seen[key] then
-				p:Destroy()
+			if ballSeen[key] ~= stamp then
+				release(p)
 				balls[key] = nil
+				ballSeen[key] = nil
 			end
 		end
 		for key, p in streaks do
-			if not seen[key] then
-				p:Destroy()
+			if not balls[key] then
+				release(p)
 				streaks[key] = nil
 			end
 		end
 	end
 
-	-- a blot: its size and shape from the ball's id, so every screen draws the same one
-	local function blot(splat: ShowCore.Splat): Part
-		local pick = (splat.ball + splat.by * 7) % 6
-		local d = splatSizes[pick % 3 + 1]
-		local p = part("Splat", Vector3.new(0.08, d, if pick >= 3 then d * 0.7 else d), teamColor(splat.team), folder)
-		p.Shape = Enum.PartType.Cylinder
+	-- THE PAINT ON THE BUILDING (decision D57). A splat is a blot (one part, a thin disc, its size, shape and turn
+	-- from the ball's id so every screen draws the same one) and, while it is among the newest
+	-- Tuning.splatDetail, the rest of it: the thick of the paint at its middle in a lighter shade, two lobes
+	-- that break its round edge, and a few drops flung out past it, each only where the face it would lie on
+	-- is really there (a drop never hangs in the air past a rail's edge or goes into the wall beside). Each
+	-- new splat lies a hair over the one before (Tuning.splatLayers), so two that overlap never flicker. It is
+	-- wet and glossy as it lands and dries matte and a shade darker after splatDrySecs; the oldest of a full
+	-- pool fade out towards the end instead of vanishing.
+	type Paint = {
+		main: Part,
+		bits: { Part },
+		core: Part?, -- the lighter middle, among the bits
+		detail: boolean,
+		cf: CFrame,
+		d: number,
+		aspect: number,
+		team: number,
+		wet: boolean,
+		dryAt: number,
+		fade: number,
+		seen: number,
+		splat: ShowCore.Splat,
+	}
+	local paints: { [number]: Paint } = {}
+	local wetPaint: { Paint } = {}
+	local layer = 0
+	local clock = 0
+
+	-- a number in [0, 1) from a splat's ids and a salt: the same on every screen
+	local function hash(a: number, b: number, salt: number): number
+		local h = (a * 73856093 + b * 19349663 + salt * 83492791) % 2147483647
+		h = (h * 48271) % 2147483647
+		return h / 2147483647
+	end
+
+	-- Does a piece of paint reaching `reach` studs out from the splat's point, in the direction (u, v) of the
+	-- splat's own face, lie on the face the splat is on? (The arena's own ball test, from just off the face.)
+	local function onFace(place: Place, paint: Paint, u: number, v: number, reach: number): boolean
+		local s = paint.splat
+		local nx, ny, nz = Wire.normalOf(s.face)
+		local len = math.sqrt(u * u + v * v)
+		if len < 1e-6 then
+			return true
+		end
+		local edge = paint.cf * Vector3.new(0, u / len * reach, v / len * reach)
+		local ex, ey, ez = ArenaModule.toLocal(place, edge.X, edge.Y, edge.Z)
+		-- back onto the splat's plane, then from a little off it to a little behind it
+		local off = (ex - s.x) * nx + (ey - s.y) * ny + (ez - s.z) * nz
+		ex, ey, ez = ex - nx * off, ey - ny * off, ez - nz * off
+		local o = 0.3
+		local f, hx, hy, hz =
+			show.arena.sweep(ex + nx * o, ey + ny * o, ez + nz * o, ex - nx * o, ey - ny * o, ez - nz * o)
+		return f ~= nil and math.abs(f * 2 * o - o) < 0.06 and hx * nx + hy * ny + hz * nz > 0.99
+	end
+
+	local function paintPiece(
+		paint: Paint,
+		color: Color3,
+		u: number,
+		v: number,
+		w: number,
+		h: number,
+		lift: number
+	): Part
+		local p = take("SplatBit", Enum.PartType.Cylinder, color)
+		p.Size = Vector3.new(tune.splatThick, w, h)
+		p.CFrame = paint.cf * CFrame.new(lift, u, v)
+		p.Reflectance = if paint.wet then tune.splatGloss else 0
+		p.Transparency = paint.fade
+		table.insert(paint.bits, p)
 		return p
 	end
 
-	local function drawWalls(place: Place)
-		local seen: { [number]: boolean } = {}
-		for _, s in show.walls do
-			seen[s.key] = true
-			local had: Part? = wallSplats[s.key]
-			if had == nil then
-				local p = blot(s)
-				local nx, ny, nz = Wire.normalOf(s.face)
-				local wx, wy, wz = ArenaModule.toWorld(place, s.x + nx * 0.04, s.y + ny * 0.04, s.z + nz * 0.04)
-				local dx, dy, dz = ArenaModule.dirToWorld(place, nx, ny, nz)
-				local at = Vector3.new(wx, wy, wz)
-				local normal = Vector3.new(dx, dy, dz)
-				-- a cylinder's flat faces look along its own X: turn X onto the wall's normal
-				local up = if math.abs(dy) > 0.9 then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)
-				local cf = if normal.Magnitude > 0.5
-					then CFrame.lookAt(at, at + normal, up) * CFrame.Angles(0, math.pi / 2, 0)
-					else CFrame.new(at)
-				p.CFrame = cf * CFrame.Angles((s.ball % 12) * math.pi / 6, 0, 0)
-				wallSplats[s.key] = p
+	local function addDetail(place: Place, paint: Paint)
+		local s, d, aspect = paint.splat, paint.d, paint.aspect
+		local colors = ink(paint.team)
+		local wet = paint.wet
+		-- the thick of it, a little off the middle
+		local ca = hash(s.ball, s.by, 11) * 2 * math.pi
+		local cu, cv = math.cos(ca) * d * 0.06, math.sin(ca) * d * 0.06
+		local reach = d * 0.31
+		if
+			onFace(place, paint, 1, 0, reach)
+			and onFace(place, paint, -1, 0, reach)
+			and onFace(place, paint, 0, 1, reach)
+			and onFace(place, paint, 0, -1, reach)
+		then
+			local core = if wet then colors[3] else colors[4]
+			paint.core = paintPiece(paint, core, cu, cv, d * 0.5, d * 0.5 * aspect, tune.splatLayer * 0.5)
+		end
+		-- two lobes, roughly opposite, breaking the edge
+		local la = hash(s.ball, s.by, 12) * 2 * math.pi
+		for k = 0, 1 do
+			local a = la + k * (2.4 + hash(s.ball, s.by, 13 + k))
+			local r = d * (0.36 + 0.1 * hash(s.ball, s.by, 15 + k))
+			local size = d * (0.36 + 0.14 * hash(s.ball, s.by, 17 + k))
+			local u, v = math.cos(a) * r, math.sin(a) * r * aspect
+			if onFace(place, paint, u, v, math.sqrt(u * u + v * v) + size / 2) then
+				paintPiece(paint, if wet then colors[1] else colors[2], u, v, size, size, 0)
 			end
 		end
-		for key, p in wallSplats do
-			if not seen[key] then
-				p:Destroy()
-				wallSplats[key] = nil
+		-- the drops flung out past it
+		for k = 0, tune.splatDrops - 1 do
+			local a = hash(s.ball, s.by, 21 + k) * 2 * math.pi
+			local r = d * (0.62 + 0.36 * hash(s.ball, s.by, 31 + k))
+			local size = d * (0.07 + 0.09 * hash(s.ball, s.by, 41 + k))
+			local u, v = math.cos(a) * r, math.sin(a) * r
+			if onFace(place, paint, u, v, r + size / 2) then
+				paintPiece(paint, if wet then colors[1] else colors[2], u, v, size, size, 0)
 			end
 		end
 	end
 
+	local function dropDetail(paint: Paint)
+		for _, p in paint.bits do
+			release(p)
+		end
+		table.clear(paint.bits)
+		paint.core = nil
+	end
+
+	local function newPaint(place: Place, s: ShowCore.Splat, wet: boolean): Paint
+		local pick = (s.ball + s.by * 7) % 6
+		local d = splatSizes[pick % 3 + 1] * (1 + tune.splatJitter * hash(s.ball, s.by, 1))
+		local aspect = if pick >= 3 then 0.7 + 0.1 * hash(s.ball, s.by, 2) else 0.9 + 0.1 * hash(s.ball, s.by, 2)
+		layer = (layer + 1) % tune.splatLayers
+		local lift = tune.splatLift + layer * tune.splatLayer
+		local nx, ny, nz = Wire.normalOf(s.face)
+		local wx, wy, wz = ArenaModule.toWorld(place, s.x + nx * lift, s.y + ny * lift, s.z + nz * lift)
+		local dx, dy, dz = ArenaModule.dirToWorld(place, nx, ny, nz)
+		local at = Vector3.new(wx, wy, wz)
+		local normal = Vector3.new(dx, dy, dz)
+		-- a cylinder's flat faces look along its own X: turn X onto the wall's normal
+		local up = if math.abs(dy) > 0.9 then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)
+		local cf = if normal.Magnitude > 0.5
+			then CFrame.lookAt(at, at + normal, up) * CFrame.Angles(0, math.pi / 2, 0)
+			else CFrame.new(at)
+		cf *= CFrame.Angles(hash(s.ball, s.by, 3) * 2 * math.pi, 0, 0)
+		local colors = ink(s.team)
+		local main = take("Splat", Enum.PartType.Cylinder, if wet then colors[1] else colors[2])
+		main.Size = Vector3.new(tune.splatThick, d, d * aspect)
+		main.CFrame = cf
+		main.Reflectance = if wet then tune.splatGloss else 0
+		local paint: Paint = {
+			main = main,
+			bits = {},
+			core = nil,
+			detail = false,
+			cf = cf,
+			d = d,
+			aspect = aspect,
+			team = s.team,
+			wet = wet,
+			dryAt = clock + tune.splatDrySecs,
+			fade = 0,
+			seen = 0,
+			splat = s,
+		}
+		if wet then
+			table.insert(wetPaint, paint)
+		end
+		return paint
+	end
+
+	local function dry(paint: Paint)
+		paint.wet = false
+		local colors = ink(paint.team)
+		paint.main.Color = colors[2]
+		paint.main.Reflectance = 0
+		for _, p in paint.bits do
+			p.Color = if p == paint.core then colors[4] else colors[2]
+			p.Reflectance = 0
+		end
+	end
+
+	local function drawWalls(place: Place)
+		stamp += 1
+		local walls = show.walls
+		local n = #walls
+		-- a handful at once are splats landing now (wet, with a splash); a pool's worth is a match joined late
+		local fresh = 0
+		for _, s in walls do
+			if paints[s.key] == nil then
+				fresh += 1
+			end
+		end
+		local live = fresh <= tune.splashMost
+		local pool = Contract.Rules.splatPool
+		for i, s in walls do
+			local paint = paints[s.key]
+			if paint == nil then
+				paint = newPaint(place, s, live)
+				paints[s.key] = paint
+				if live then
+					local colors = ink(s.team)
+					local d = paint.d
+					puffAt(
+						"Splash",
+						colors[3],
+						paint.cf * CFrame.new(tune.splatLayer, 0, 0),
+						true,
+						d * 0.5,
+						d * 1.5,
+						0.4,
+						tune.splashSecs
+					)
+				end
+			end
+			paint.seen = stamp
+			local rank = n - i -- 0: the newest
+			local detail = rank < tune.splatDetail
+			if detail ~= paint.detail then
+				paint.detail = detail
+				if detail then
+					addDetail(place, paint)
+				else
+					dropDetail(paint)
+				end
+			end
+			-- the oldest of a full pool fade on their way out
+			local over = rank - (pool - tune.splatFadeCount)
+			local fade = if over > 0 then tune.splatFadeMost * over / tune.splatFadeCount else 0
+			if fade ~= paint.fade then
+				paint.fade = fade
+				paint.main.Transparency = fade
+				for _, p in paint.bits do
+					p.Transparency = fade
+				end
+			end
+		end
+		for key, paint in paints do
+			if paint.seen ~= stamp then
+				dropDetail(paint)
+				release(paint.main)
+				paint.wet = false
+				paints[key] = nil
+			end
+		end
+		for i = #wetPaint, 1, -1 do
+			if not wetPaint[i].wet then
+				table.remove(wetPaint, i)
+			end
+		end
+	end
+
+	-- wet paint dries (a few at a time: only the splats of the last few seconds are wet)
+	local function dryPaint()
+		for i = #wetPaint, 1, -1 do
+			local paint = wetPaint[i]
+			if not paint.wet then
+				table.remove(wetPaint, i)
+			elseif clock >= paint.dryAt then
+				dry(paint)
+				table.remove(wetPaint, i)
+			end
+		end
+	end
+
+	-- a blot on a body: one thin disc (it rides on the puppet, moved every frame)
+	local function blot(splat: ShowCore.Splat): Part
+		local pick = (splat.ball + splat.by * 7) % 6
+		local d = splatSizes[pick % 3 + 1] * tune.splatOnBody
+		local p = take("Splat", Enum.PartType.Cylinder, ink(splat.team)[1])
+		p.Size = Vector3.new(tune.splatThick, d, if pick >= 3 then d * 0.7 else d)
+		return p
+	end
+
+	local bodySeen: { [number]: number } = {}
 	local function syncBodySplats()
+		stamp += 1
 		for id, list in show.bodies do
 			local parts = bodySplats[id]
 			if parts == nil then
 				parts = {}
 				bodySplats[id] = parts
 			end
-			local seen: { [number]: boolean } = {}
 			for _, s in list do
-				seen[s.key] = true
-				local had: Part? = parts[s.key]
-				if had == nil then
+				if not parts[s.key] then
 					local p = blot(s)
-					p.Size = Vector3.new(0.08, p.Size.Y * tune.splatOnBody, p.Size.Z * tune.splatOnBody)
 					p.Parent = nil
 					parts[s.key] = p
 				end
+				bodySeen[s.key] = stamp
 			end
 			for key, p in parts do
-				if not seen[key] then
-					p:Destroy()
+				if bodySeen[key] ~= stamp then
+					bodySeen[key] = nil
+					release(p)
 					parts[key] = nil
 				end
 			end
 		end
 		for id, parts in bodySplats do
 			if show.bodies[id] == nil then
-				for _, p in parts do
-					p:Destroy()
+				for key, p in parts do
+					bodySeen[key] = nil
+					release(p)
 				end
 				bodySplats[id] = nil
 			end
@@ -468,25 +790,25 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 
 	local function drawPuffs(place: Place, dt: number)
 		for _, puff in show.puffs do
-			local p = part("Puff", Vector3.new(0.8, 0.8, 0.8), teamColor(puff.team), folder)
-			p.Shape = Enum.PartType.Ball
-			p.Transparency = 0.25
+			-- your own ball met a puppet: a burst of its paint
 			local wx, wy, wz = ArenaModule.toWorld(place, puff.x, puff.y, puff.z)
-			p.CFrame = CFrame.new(wx, wy, wz)
-			table.insert(puffs, { part = p, age = 0 })
+			puffAt("Puff", ink(puff.team)[3], CFrame.new(wx, wy, wz), false, 0.8, 2.4, 0.25, tune.puffSecs)
 		end
 		table.clear(show.puffs)
 		for i = #puffs, 1, -1 do
 			local puff = puffs[i]
 			puff.age += dt
-			local f = puff.age / tune.puffSecs
+			local f = puff.age / puff.secs
 			if f >= 1 then
-				puff.part:Destroy()
-				table.remove(puffs, i)
+				release(puff.part)
+				puffs[i] = puffs[#puffs]
+				puffs[#puffs] = nil
 			else
-				local d = 0.8 + 1.6 * f
-				puff.part.Size = Vector3.new(d, d, d)
-				puff.part.Transparency = 0.25 + 0.75 * f
+				-- (quick to open, slow to settle)
+				local e = 1 - (1 - f) * (1 - f)
+				local d = puff.d0 + (puff.d1 - puff.d0) * e
+				puff.part.Size = if puff.flat then Vector3.new(tune.splatThick, d, d) else Vector3.new(d, d, d)
+				puff.part.Transparency = puff.a0 + (1 - puff.a0) * f
 			end
 		end
 	end
@@ -610,6 +932,7 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 	local world = { folder = folder } :: World
 
 	function world.step(_self: World, dt: number)
+		clock += dt
 		local place = frame()
 		-- the ear: where the camera is, in the arena's frame
 		if place then
@@ -642,6 +965,7 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 		end
 		rideBodySplats(place)
 		drawPuffs(place, dt)
+		dryPaint()
 	end
 
 	function world.stop(_self: World)
@@ -655,7 +979,14 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 		table.clear(figures)
 		table.clear(balls)
 		table.clear(streaks)
-		table.clear(wallSplats)
+		table.clear(paints)
+		table.clear(wetPaint)
+		for _, free in pools do
+			for _, p in free do
+				p:Destroy()
+			end
+		end
+		table.clear(pools)
 		table.clear(bodySplats)
 		table.clear(puffs)
 		folder:Destroy()

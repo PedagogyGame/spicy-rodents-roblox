@@ -232,6 +232,40 @@ local Tuning = {
 	splatBig = 2.2,
 	splatOnBody = 0.55,
 	puffSecs = 0.25,
+	-- (decision D57, the look of paint) How much bigger than its size a splat may be drawn (0.15: up to 15 %,
+	-- from the ball's id), and how thick its disc is, studs: thin, so its edge is not a coin's seen side on.
+	splatJitter = 0.15,
+	splatThick = 0.02,
+	-- Studs off the face the first splat lies, and how much higher each next one lies over the one before, for
+	-- splatLayers splats before it starts again from the face: overlapping paint never flickers. (0.012 keeps
+	-- two layers apart in the depth buffer past a hundred studs; the highest lies 0.1 off the face.)
+	splatLift = 0.015,
+	splatLayer = 0.012,
+	splatLayers = 7,
+	-- The newest this many splats on the building are drawn whole (the lighter middle, two lobes, the drops:
+	-- up to 3 + splatDrops parts more each); older ones are the one blot. The cap on what paint costs a phone:
+	-- at most Rules.splatPool + splatDetail * (3 + splatDrops) parts of paint on the walls.
+	splatDetail = 48,
+	splatDrops = 3,
+	-- Fresh paint is glossy (Reflectance) and dries matte and this much darker after splatDrySecs; its
+	-- thick middle is this much lighter than the rest.
+	splatGloss = 0.16,
+	splatDrySecs = 8,
+	splatDryDarken = 0.1,
+	splatCoreLighten = 0.22,
+	-- The oldest splatFadeCount of a full pool fade, up to splatFadeMost, on their way out (none vanishes whole).
+	splatFadeCount = 80,
+	splatFadeMost = 0.7,
+	-- The splash a splat lands with (seconds), and at most how many splats arriving together get one (more is a
+	-- match joined late: its paint is old, dry, and lands without a splash).
+	splashSecs = 0.18,
+	splashMost = 6,
+	-- The puff of air at a marker's muzzle: seconds, and how young (seconds of flight) a ball must be when it is
+	-- first drawn for it to have one (a ball first seen well down its flight left its muzzle unseen).
+	muzzlePuffSecs = 0.14,
+	muzzlePuffAge = 0.1,
+	-- Parts of each kind (ball, streak, splat, puff) kept parked for the next one; more are destroyed.
+	poolKeep = 96,
 	-- Studs at which another player's name tag stops being drawn.
 	nameTagFar = 70,
 
