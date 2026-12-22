@@ -334,3 +334,13 @@ Decisions:
 - Lamp posts: climbing up the post and arriving on top must not flip the squirrel to lie horizontal; it climbs, then stands upright on the post's top or finial.
 - Paintball: raise the visual quality (arena surfaces, paint splats, markers and players) without breaking the part budget or phones.
 - Bowling: a better camera / point of view while bowling.
+Built, lamp posts:
+- Cause: at a climb's top the squirrel kept the climbing pose, nose straight up beside the finial with its whole body standing on end in the air over the post; nothing brought it over onto the top.
+- A climb whose top can be stood on now carries `perch` (World/LampPosts.perchTop: the street lamps' ball finial, the kit lamps' cylinder finial; not a porch light's lantern or the forecourt's globe); Routes/Registry passes it on.
+- SquirrelVisual (drawing only; the motor, validator and routes unchanged): over the last 1.4 studs the feet go up the bark to the finial's top, then over onto the post's axis while the nose comes level, facing the way it climbed; standing still there it is idle on a narrow perch (Client/Controllers/Squirrel). S takes it back over the edge and nose-up down the bark; a leap, Q and the arm work as before; tree trunks draw as before.
+- Spec: tests/unit/lamp_perch.spec.luau (every kind of post from four sides; down, off, leap, arm; 40 tree trunks).
+Built, bowling view:
+- Cause: aiming, the eye stood 5.6 up just behind the bowler, so the head covered the foul line and arrows; the throw jumped it to 3 up and 7 behind the ball, through the bowler at the line, then a hard cut to the pins.
+- Minigames/Bowling/Shots: aim over the right shoulder (8 up, 11 back), the foul line mark, arrows and rack in view over a 6-stud bowler on any screen; the ride leaves from exactly there, eases up to the ball's pace, passes over the bowler under the score monitor, runs low behind the ball looking ahead to the pins, and settles into the low pin shot just after impact (no cut); one cut back for the next ball.
+- Phones: a tall screen gets a wider view (at least 36 degrees across, Shots.fovFor); the minigame camera's glide (MinigameClient) is the same at any frame rate. Controls unchanged.
+- Spec: tests/unit/bowling_view.spec.luau; review views 04-08 in tools/review/views_bowling_feel.json.
