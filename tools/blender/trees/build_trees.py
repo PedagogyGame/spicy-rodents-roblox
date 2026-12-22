@@ -758,6 +758,18 @@ def promise_check(rec, objs, routes):
     return cp.check_tree(info, parts, routes, clearance_warn=True)
 
 
+def leaf_targets(path):
+    """{tree index or planted id: leaf triangles} of each tree's last Model (data/art/trees_v2.json): a rebuilt tree
+    keeps the crown it had (D57: the walks' boughs moved, the leaves stay as full)."""
+    if not path or not os.path.exists(path):
+        return {}
+    with open(path) as fh:
+        doc = json.load(fh)
+    out = {t["index"]: t["tris"]["leaves"] for t in doc.get("trees", []) if t.get("tris")}
+    out.update({p["id"]: p["tris"]["leaves"] for p in doc.get("planted", []) if p.get("tris")})
+    return out
+
+
 def hollow_knots(path):
     """{trunk route: [knothole]} from dump_hollows.luau's JSON (the hollow trees, Shared/World/HollowLayout): each
     the oval's centre (world studs), the way it faces (level) and its width and height."""
@@ -788,6 +800,8 @@ def main(argv):
     ap.add_argument("--clay", action="store_true", help="render the bark untextured (to judge the forms)")
     ap.add_argument("--retries", type=int, default=0,
                     help="grow a tree that breaks a promise (check_promises.py --clearance-warn) again from up to N other seeds")
+    ap.add_argument("--leaf-match", default="",
+                    help="data/art/trees_v2.json: each rebuilt tree keeps its last Model's leaf triangles (D57)")
     ap.add_argument("--hollows", default="", help="dump_hollows.luau's JSON: the hollow trees keep their knotholes clear")
     ap.add_argument("--shapes", default="", help="dump_shapes.luau's JSON: the D32 reshaped trees gain their grown boughs; "
                     "--ids shapes builds just those trees")
@@ -819,6 +833,7 @@ def main(argv):
         ids = [int(x) for x in args.ids.split(",") if x.strip()]
     cache = TexCache(out)
     knots = hollow_knots(args.hollows)
+    leaf_was = leaf_targets(args.leaf_match)
     views = [v for v in args.render.split(",") if v]
     summary = []
     slim_ids = {int(x) for x in args.slim_ids.split(",") if x.strip()}
@@ -835,6 +850,8 @@ def main(argv):
             opts = {"knots": tk, "slim": rec.get("slim", False)}
             if rec.get("planted"):
                 opts["leaf_budget"] = tg.SLIM["leaf_budget"]  # (a light crown over the copy's few runs)
+            if leaf_was.get(rec["planted"]["id"] if rec.get("planted") else i):
+                opts["leaf_target"] = leaf_was[rec["planted"]["id"] if rec.get("planted") else i]
             tb, objs, mats = build_tree_objects(rec, data, cache, opts)
             tb.log["knot_mouth_verts"] = open_knots(tb, objs["Bark"])
             tb.log["feet_cleared_verts"] = clear_walks(tb, objs["Bark"])

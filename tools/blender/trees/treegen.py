@@ -2091,26 +2091,30 @@ class TreeBuilder:
         room = (self.opts.get("leaf_budget", LEAF_BUDGET) - 60) // per
         self.log["cards_first_pass"] = len(cards)
         target = int(par.get("fill", 0.86) * room)
-        if len(cards) < target and self.branches:
-            nodes, wts = [], []
-            for br in self.branches:
-                pts = br["pts"]
-                n = len(pts)
-                first = 1 if br["level"] >= 2 else max(1, int(math.ceil(0.3 * (n - 1))))
-                for i in range(first, n):
-                    nodes.append((pts[i], norm(pts[min(i + 1, n - 1)] - pts[i - 1])))
-                    rel = pts[i] - ctr
-                    wts.append(0.45 + min(math.hypot(rel[0], rel[2]) / (rh + 6.0), 1.2) + 0.8 * max(rel[1], 0.0) / span)
-            wts = np.array(wts)
-            # (about a fifth of them will fall in a tunnel or below the floor)
-            pick = rng.choice(len(nodes), size=int((target - len(cards)) * 1.25), p=wts / wts.sum())
-            jit = (0.5 if self.sp == "apple" else 1.0) * sc
+        nodes, wts = [], []
+        for br in self.branches:
+            pts = br["pts"]
+            n = len(pts)
+            first = 1 if br["level"] >= 2 else max(1, int(math.ceil(0.3 * (n - 1))))
+            for i in range(first, n):
+                nodes.append((pts[i], norm(pts[min(i + 1, n - 1)] - pts[i - 1])))
+                rel = pts[i] - ctr
+                wts.append(0.45 + min(math.hypot(rel[0], rel[2]) / (rh + 6.0), 1.2) + 0.8 * max(rel[1], 0.0) / span)
+        wts = np.array(wts)
+        jit = (0.5 if self.sp == "apple" else 1.0) * sc
+
+        def fill(k):
+            pick = rng.choice(len(nodes), size=k, p=wts / wts.sum())
             for j in pick:
                 p, t = nodes[j]
                 sv = norm(np.cross(t, Y) + 1e-9)
                 a = rng.uniform(0, 2 * math.pi)
                 d = norm(t * 0.4 + sv * math.cos(a) * 0.9 + Y * (0.1 + 0.45 * math.sin(a)))
                 spray(p + rng.normal(0, jit, 3) * np.array([1.0, 0.7, 1.0]), d, rng.uniform(0.84, 1.08))
+
+        if len(cards) < target and nodes:
+            # (about a fifth of them will fall in a tunnel or below the floor)
+            fill(int((target - len(cards)) * 1.25))
         # keep the tunnels, the buildings and the floor clear
         kept = []
         floor = self.min_leaf_y
@@ -2153,7 +2157,20 @@ class TreeBuilder:
                     if not b:
                         cd["V"], cd["c"] = V2, V2.mean(0)
                         kept.append(cd)
+        # a rebuilt tree keeps the crown it had (opts["leaf_target"]: its last Model's leaf triangles, D57): where
+        # its walks now leave the trunk lower and more sprays fall in their tunnels, more are set round the nodes
+        want = min(self.opts["leaf_target"] // per, room) if self.opts.get("leaf_target") else 0
+        for _ in range(4):
+            if len(kept) >= want or not nodes:
+                break
+            n0 = len(cards)
+            fill(int((want - len(kept)) * 1.5) + 4)
+            more = cards[n0:]
+            for cd, b in zip(more, blocked([cd["V"] for cd in more])):
+                if not b:
+                    kept.append(cd)
         budget = self.opts.get("leaf_budget", LEAF_BUDGET) - 60
+        self.log["leaf_refill_to"] = want
         self.log["cards_wanted"] = len(kept)
         C = np.array([k["c"] for k in kept]) if kept else np.zeros((0, 3))
         if len(kept) * per > budget:

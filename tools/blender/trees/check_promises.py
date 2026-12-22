@@ -98,6 +98,7 @@ COLLAR_MAX = 0.7  # SquirrelVisual.params.collarMax
 # stands this far outside the trunk's bark (junctionT), never nearer the trunk: with --clearance-warn those samples
 # stand on trunk bark ("over"), as the samples within TOL of the bark always do
 COLLAR_GAP = 0.3
+STEEP_FACE = 75.0  # degrees: on a face this steep the feet are measured square to it, not straight down
 COLLAR_TOP = 1.5  # SquirrelVisual.params.collarTop: over the trunk's top by this many of its top radii is out
 
 
@@ -429,10 +430,14 @@ def check_tree(info, parts, routes, clearance_warn=False):
             above = max(0.5, COLLAR_TOP * TR[-1]) if gap >= COLLAR_GAP else 0.5
             if TP[0][1] <= f[1] <= TP[-1][1] + above and math.hypot(f[0] - TP[i][0], f[2] - TP[i][2]) < TR[i] + gap:
                 return "over"
-            tops = [f[1] + 6.0 - x[0] for x in crossings(bark, f + np.array([0, 6.0, 0]), (0, -1, 0), 12.0) if x[1] < 0]
+            tops = [(f[1] + 6.0 - x[0], -x[1]) for x in crossings(bark, f + np.array([0, 6.0, 0]), (0, -1, 0), 12.0)
+                    if x[1] < 0]
             if not tops:
                 return None
-            return float(f[1] - min(tops, key=lambda y: abs(y - f[1])))
+            y, up = min(tops, key=lambda h: abs(h[0] - f[1]))
+            # (on bark steeper than STEEP_FACE from level, as a near-plumb bough's side, the column's gap says little:
+            # what is promised there is the feet on the bark, so the gap is measured square to that face)
+            return float((f[1] - y) * (up if up < math.cos(math.radians(STEEP_FACE)) else 1.0))
 
         for i, (f, f0, t) in enumerate(zip(feet, top_line, ts)):
             if pushed and t < CLEARANCE_T:
