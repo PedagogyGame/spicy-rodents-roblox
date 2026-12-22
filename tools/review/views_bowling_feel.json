@@ -5,6 +5,11 @@
   "views": [
     {"name": "01_aisle_from_the_concourse", "desc": "Standing on the concourse at the head of the aisle between lanes 4 and 5, looking down it to the approaches: settees either side, the ball returns between each pair's two lanes.", "pos": [1306.2, 21.7, -393], "look": [1306.2, 18.5, -411], "fov": 70},
     {"name": "02_settees_from_above", "desc": "From up under the ceiling over the concourse: three pairs' settees with an aisle between each, the approaches and the racks beyond.", "pos": [1306.2, 27.6, -386], "look": [1306.2, 16.5, -409], "fov": 78},
-    {"name": "03_ball_holes", "desc": "Lane 1's ball on its rack, close: the thumb and two finger holes that turn with it as it rolls.", "pos": [1288.9, 19.4, -414.0], "look": [1287.6, 18.4, -415.2], "fov": 35}
+    {"name": "03_ball_holes", "desc": "Lane 1's ball on its rack, close: the thumb and two finger holes that turn with it as it rolls.", "pos": [1288.9, 19.4, -414.0], "look": [1287.6, 18.4, -415.2], "fov": 35},
+    {"name": "04_aim_over_the_shoulder", "desc": "D57 bowling view (Minigames/Bowling/Shots.aim), lane 5, a stand of 0.165 at the middle arrow: over the bowler's right shoulder, the head and shoulders low on the left, the foul line mark, the arrows and the rack in view, the score monitor's bottom edge at the top.", "pos": [1310.80, 24.50, -409.00], "look": [1309.55, 16.50, -434.00], "fov": 50},
+    {"name": "05_ride_leaving_the_line", "desc": "D57: 0.4 s after the release of a pocket ball (power 0.7): the camera has left the aiming place and passes over the bowler, under the score monitor.", "pos": [1310.61, 23.40, -416.33], "look": [1309.55, 17.00, -442.73], "fov": 55},
+    {"name": "06_ride_down_the_lane", "desc": "D57: 1.2 s in, low behind the ball, looking ahead of it to the pins.", "pos": [1309.45, 19.80, -438.38], "look": [1309.55, 17.00, -464.78], "fov": 55},
+    {"name": "07_settling_on_the_pins", "desc": "D57: 0.2 s before the ball meets the head pin, easing into the pin shot.", "pos": [1310.07, 19.48, -461.61], "look": [1309.45, 17.08, -480.75], "fov": 50},
+    {"name": "08_at_rest_on_the_pins", "desc": "D57: at rest, low three-quarter on the deck, held through the pinfall.", "pos": [1311.00, 19.00, -469.50], "look": [1309.30, 17.20, -477.60], "fov": 42}
   ]
 }

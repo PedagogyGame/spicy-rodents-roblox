@@ -297,7 +297,7 @@ return function(t)
 	end)
 
 	t.test(
-		"camera: behind the ball, one cut to the pins before impact, held, then handed back; always in the room",
+		"camera: behind the ball, settling on the pins as it arrives, held, then handed back; always in the room",
 		function()
 			local throws: { { any } } = {
 				{ { offset = 0.165, angle = 0, power = 0.7, spin = 0 }, 3 }, -- pocket
@@ -309,8 +309,8 @@ return function(t)
 			}
 			for i, th in throws do
 				local s = RollScript.build(th[1], PinModel.fullRack(), th[2])
-				local cut, done = Shots.cutTime(s), Shots.doneTime(s)
-				t.truthy(cut <= s.tImpact - 0.25, `throw {i}: the cut comes before the ball arrives`)
+				local settled, done = Shots.settleTime(s), Shots.doneTime(s)
+				t.truthy(settled > s.tImpact and settled < s.tImpact + 0.5, `throw {i}: at rest on the pins at impact`)
 				t.truthy(done >= s.tEnd + 0.5 and done < 12, `throw {i}: handed back at {done}`)
 				local phases: { string } = {}
 				local prev: Shots.Shot? = nil
@@ -332,11 +332,14 @@ return function(t)
 					t.truthy(shot.fov >= 35 and shot.fov <= 70)
 					if shot.phase == "follow" then
 						local _, _, bd = RollScript.ball(s, tt)
-						t.truthy(shot.ed < bd - 2, "behind the ball")
+						if tt < s.tImpact then
+							t.truthy(shot.ed < bd - 2, "behind the ball")
+						end
 						if prev and prev.phase == "follow" then
 							local move =
 								math.sqrt((shot.ex - prev.ex) ^ 2 + (shot.ey - prev.ey) ^ 2 + (shot.ed - prev.ed) ^ 2)
-							t.truthy(move <= speed / 60 * 1.2 + 0.05, `follow moved {move} at {tt}`)
+							-- (settling onto the pins it may go a little quicker than the ball, smoothly)
+							t.truthy(move <= speed / 60 * 2 + 0.05, `follow moved {move} at {tt}`)
 						end
 					elseif prev and prev.phase == shot.phase then
 						t.truthy(shot.ex == prev.ex and shot.ed == prev.ed, "the pin shot holds still")
@@ -346,7 +349,7 @@ return function(t)
 				end
 				t.deepEq(phases, { "follow", "pins", "done" }, `throw {i}`)
 				-- the pin shot is up through the whole pinfall
-				t.eq(Shots.roll(s, s.tImpact).phase, "pins")
+				t.eq(Shots.roll(s, settled).phase, "pins")
 				t.eq(Shots.roll(s, s.tEnd).phase, "pins")
 				t.eq(Shots.roll(s, 99).phase, "done")
 			end
