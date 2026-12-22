@@ -41,6 +41,9 @@ export type RouteRecord = {
 	-- kind "trunk" only: the drawn bark's radius along the climb where the art is not the squirrel's taper (BRIEF_ADDENDUM
 	-- D56: Routes/Motion.barkRadius), studs at evenly spaced t from 0 to 1
 	bark: { number }?,
+	-- kind "trunk" only: a light post's climb whose top can be stood on (Shared/World/LampPosts, BRIEF_ADDENDUM D57): the
+	-- studs over the route's end where the drawn feet stand on the top (Movement/SquirrelVisual's perch)
+	perch: number?,
 	center: { number }?,
 	speedMult: number?,
 	sprintMult: number?,
@@ -75,6 +78,7 @@ export type Route = {
 	visualOffset: number?,
 	trunkClearance: number?,
 	bark: { number }?, -- (RouteRecord.bark)
+	perch: number?, -- (RouteRecord.perch)
 	center: Vec3?,
 	speedMult: number,
 	sprintMult: number, -- a sprint's extra on this route (1 but in the storm drains' pipes)
@@ -162,6 +166,7 @@ local function toRoute(rec: RouteRecord, studsPerUnit: number): Route
 		visualOffset = rec.visualOffset,
 		trunkClearance = rec.trunkClearance,
 		bark = rec.bark,
+		perch = rec.perch,
 		center = center,
 		speedMult = rec.speedMult or 1,
 		sprintMult = rec.sprintMult or 1,

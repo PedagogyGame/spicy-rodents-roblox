@@ -559,13 +559,15 @@ function Squirrel.start(
 		-- what is drawn: the eased pose, about the feet point (yaw, then nose-up pitch and lean, then the hip)
 		local snapped = SquirrelVisual.frame(visual, state, motorWorld :: any, dt, world.groundAt)
 		kin.moveSpeed, kin.cadence, kin.climb = visual.moveSpeed, visual.cadence, visual.climb
-		local mode = Squirrel.modeOf(state.routeId ~= nil, visual.climb, state.grounded, visual.trunk)
+		-- (over a light post's top, owner D57: standing on it, a narrow perch, not climbing: SquirrelVisual's perch)
+		local onTop = visual.perch >= 0.5
+		local mode = Squirrel.modeOf(state.routeId ~= nil, visual.climb, state.grounded, visual.trunk and not onTop)
 		kin.mode = mode
 		kin.perch = Squirrel.perchOf(
 			mode,
 			if state.routeId then motorWorld.registry:get(state.routeId) else nil,
 			hollows ~= nil and state.routeId ~= nil and hollows.spaceOf(state.routeId) ~= nil,
-			perched
+			perched or onTop
 		)
 		kin.stalk = state.focus
 		kin.winded = state.winded
