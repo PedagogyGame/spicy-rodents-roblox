@@ -124,12 +124,16 @@ PartList.TONE = {
 	exit = { 80, 230, 120 },
 }
 
+-- (decision D57, "the paint ball resolution": no big surface is flat SmoothPlastic any more. The ceilings and the
+-- painted walls are Plaster, the carpeted storeys Carpet, the control rooms' raised floor CeramicTiles, the studios'
+-- floor Rubber and their ceiling black Fabric; the set flats painted plywood (Wood), the props' plastic Plastic.
+-- SmoothPlastic is left to what is meant to read as a flat colour: the test card's bars, the lobby's glass, signs.)
 local LOOK: { [string]: { any } } = {
 	floor0 = { { 92, 92, 94 }, "Concrete" },
-	floor1 = { { 62, 80, 98 }, "Fabric" },
-	floor2 = { { 54, 54, 60 }, "SmoothPlastic" },
-	floor3 = { { 146, 148, 144 }, "Slate" },
-	floor4 = { { 98, 108, 82 }, "Fabric" },
+	floor1 = { { 62, 80, 98 }, "Carpet" },
+	floor2 = { { 52, 52, 58 }, "Rubber" },
+	floor3 = { { 146, 148, 144 }, "CeramicTiles" },
+	floor4 = { { 98, 108, 82 }, "Carpet" },
 	roof = { { 76, 76, 80 }, "Concrete" },
 	skylight = { { 170, 200, 210 }, "Glass", 0.7 },
 	shell = { { 134, 128, 118 }, "Concrete" },
@@ -140,9 +144,9 @@ local LOOK: { [string]: { any } } = {
 	gate = { { 70, 76, 84 }, "DiamondPlate" },
 	shutter = { { 96, 102, 106 }, "CorrodedMetal" },
 	wall0 = { { 140, 138, 130 }, "Concrete" },
-	wall1 = { { 178, 170, 148 }, "SmoothPlastic" },
+	wall1 = { { 178, 170, 148 }, "Plaster" },
 	wall2 = { { 78, 76, 88 }, "Fabric" },
-	wall3 = { { 112, 126, 132 }, "SmoothPlastic" },
+	wall3 = { { 112, 126, 132 }, "Plaster" },
 	wall4 = { { 118, 86, 60 }, "WoodPlanks" },
 	core = { { 106, 106, 110 }, "Concrete" },
 	pillar = { { 152, 148, 140 }, "Concrete" },
@@ -151,58 +155,58 @@ local LOOK: { [string]: { any } } = {
 	parapet = { { 122, 120, 114 }, "Concrete" },
 	step = { { 90, 90, 94 }, "Concrete" },
 	landing = { { 100, 100, 104 }, "Concrete" },
-	spawn1 = { { 176, 116, 66 }, "SmoothPlastic" },
-	spawn2 = { { 58, 138, 138 }, "SmoothPlastic" },
+	spawn1 = { { 176, 116, 66 }, "Plaster" },
+	spawn2 = { { 58, 138, 138 }, "Plaster" },
 	crate = { { 152, 114, 68 }, "WoodPlanks" },
-	drum = { { 136, 98, 60 }, "Wood" },
+	drum = { { 136, 98, 60 }, "WoodPlanks" },
 	case = { { 42, 44, 50 }, "DiamondPlate" },
-	van = { { 228, 226, 218 }, "SmoothPlastic" },
-	van_cab = { { 44, 84, 160 }, "SmoothPlastic" },
+	van = { { 228, 226, 218 }, "Metal" },
+	van_cab = { { 44, 84, 160 }, "Metal" },
 	chassis = { { 28, 28, 30 }, "Metal" },
 	container = { { 62, 104, 122 }, "CorrodedMetal" },
 	flat = { { 162, 132, 92 }, "WoodPlanks" },
-	set_blue = { { 44, 72, 142 }, "SmoothPlastic" },
-	set_warm = { { 192, 142, 92 }, "SmoothPlastic" },
+	set_blue = { { 44, 72, 142 }, "Wood" },
+	set_warm = { { 192, 142, 92 }, "Wood" },
 	green_screen = { { 44, 172, 74 }, "Fabric" },
-	riser = { { 30, 30, 32 }, "Wood" },
+	riser = { { 30, 30, 32 }, "WoodPlanks" },
 	desk = { { 122, 92, 62 }, "Wood" },
-	news_desk = { { 212, 202, 182 }, "SmoothPlastic" },
+	news_desk = { { 212, 202, 182 }, "Marble" },
 	cubicle = { { 112, 122, 132 }, "Fabric" },
 	cabinet = { { 132, 136, 132 }, "Metal" },
 	rack = { { 38, 40, 44 }, "Metal" },
-	console = { { 72, 76, 82 }, "SmoothPlastic" },
+	console = { { 72, 76, 82 }, "Plastic" },
 	shelf = { { 92, 86, 72 }, "Metal" },
 	camera_base = { { 62, 62, 68 }, "Metal" },
-	camera_head = { { 50, 52, 58 }, "SmoothPlastic" },
+	camera_head = { { 50, 52, 58 }, "Plastic" },
 	lens = { { 16, 16, 20 }, "Glass" },
 	truss = { { 152, 156, 162 }, "Metal" },
 	lamp = { { 30, 30, 32 }, "Metal" },
 	ceiling_light = { { 236, 236, 222 }, "Neon" },
 	tray = { { 72, 74, 78 }, "Metal" },
-	cable = { { 22, 22, 24 }, "Plastic" },
-	monitor = { { 44, 44, 48 }, "SmoothPlastic" },
+	cable = { { 22, 22, 24 }, "Rubber" },
+	monitor = { { 44, 44, 48 }, "Plastic" },
 	cart = { { 92, 94, 100 }, "Metal" },
-	sofa = { { 122, 72, 52 }, "Fabric" },
+	sofa = { { 122, 72, 52 }, "Leather" },
 	planter = { { 152, 142, 122 }, "Concrete" },
-	on_air = { { 96, 24, 24 }, "SmoothPlastic" },
+	on_air = { { 96, 24, 24 }, "Plastic" },
 	locker = { { 72, 98, 112 }, "Metal" },
 	transmitter = { { 106, 112, 106 }, "Metal" },
 	table = { { 98, 66, 42 }, "Wood" },
 	bench = { { 112, 86, 62 }, "Wood" },
 	stand = { { 42, 42, 46 }, "Metal" },
-	terminal = { { 196, 188, 164 }, "SmoothPlastic" },
+	terminal = { { 196, 188, 164 }, "Plastic" },
 	sheet = { { 214, 210, 198 }, "Fabric" },
-	ceiling_dead = { { 96, 98, 96 }, "SmoothPlastic" },
+	ceiling_dead = { { 96, 98, 96 }, "Plastic" },
 	-- the ceilings, by the storey they are over: the dock's bare concrete, the newsroom's tiles, the studios'
 	-- black, the control rooms' tiles, and the top storey's stained plaster under the roof
 	ceiling0 = { { 118, 116, 112 }, "Concrete" },
-	ceiling1 = { { 206, 202, 188 }, "SmoothPlastic" },
-	ceiling2 = { { 34, 34, 38 }, "SmoothPlastic" },
-	ceiling3 = { { 188, 192, 190 }, "SmoothPlastic" },
-	ceiling4 = { { 196, 186, 164 }, "SmoothPlastic" },
+	ceiling1 = { { 206, 202, 188 }, "Plaster" },
+	ceiling2 = { { 34, 34, 38 }, "Fabric" },
+	ceiling3 = { { 188, 192, 190 }, "Plaster" },
+	ceiling4 = { { 196, 186, 164 }, "Plaster" },
 	lens_lit = { { 255, 226, 170 }, "Neon" },
 	lens_dead = { { 168, 176, 182 }, "Glass" },
-	tyre = { { 20, 20, 22 }, "Plastic" },
+	tyre = { { 20, 20, 22 }, "Rubber" },
 	windscreen = { { 30, 40, 52 }, "Glass" },
 	bumper = { { 160, 164, 168 }, "Metal" },
 	van_stripe = { { 232, 132, 40 }, "SmoothPlastic" },
@@ -222,11 +226,11 @@ local LOOK: { [string]: { any } } = {
 	bar_magenta = { { 190, 70, 180 }, "SmoothPlastic" },
 	bar_red = { { 196, 62, 54 }, "SmoothPlastic" },
 	bar_blue = { { 52, 64, 190 }, "SmoothPlastic" },
-	tapes_a = { { 204, 196, 172 }, "SmoothPlastic" },
-	tapes_b = { { 96, 118, 140 }, "SmoothPlastic" },
+	tapes_a = { { 204, 196, 172 }, "Cardboard" },
+	tapes_b = { { 96, 118, 140 }, "Plastic" },
 	screen = { { 26, 32, 42 }, "Glass" },
 	bulkhead = { { 226, 232, 236 }, "Neon" },
-	exit_sign = { { 30, 34, 32 }, "SmoothPlastic" },
+	exit_sign = { { 30, 34, 32 }, "Plastic" },
 }
 PartList.LOOK = LOOK
 
@@ -474,7 +478,7 @@ function PartList.dressing(venue: any?): { Part }
 	-- THE LOBBY ANNEX: z 61 .. 90 (the arena's south wall is its back wall), one storey
 	local Z0, Z1, ROOF = half + 1, 90, 13
 	add("Lobby", "Floor", -half - 1, -1, Z0, half + 1, 0, Z1 + 1, { 150, 132, 104 }, "WoodPlanks")
-	add("Lobby", "Ceiling", -half - 1, ROOF, Z0, half + 1, ROOF + 1, Z1 + 1, { 172, 166, 152 }, "Concrete")
+	add("Lobby", "Ceiling", -half - 1, ROOF, Z0, half + 1, ROOF + 1, Z1 + 1, { 172, 166, 152 }, "Plaster")
 	add("Lobby", "Wall", -half - 1, 0, Z0, -half, ROOF, Z1 + 1, CONCRETE, "Concrete")
 	add("Lobby", "Wall", half, 0, Z0, half + 1, ROOF, Z1 + 1, CONCRETE, "Concrete")
 	-- the front, with the double door in its middle (entrance "front": 10 wide) and glazing either side
@@ -516,16 +520,16 @@ function PartList.dressing(venue: any?): { Part }
 	-- the frames of the two windows onto the atrium (the glass is the arena's own)
 	for _, s in { -1, 1 } do
 		local w0, w1, sill, head = WINDOW[1] - 0.5, WINDOW[2] + 0.5, WINDOW[3], WINDOW[4]
-		add("Lobby", "WindowSill", s * w0, sill - 0.5, Z0, s * w1, sill, Z0 + 0.8, TRIM, "SmoothPlastic")
-		add("Lobby", "WindowHead", s * w0, head, Z0, s * w1, head + 0.5, Z0 + 0.5, TRIM, "SmoothPlastic")
-		add("Lobby", "WindowJamb", s * w0, sill, Z0, s * (w0 + 0.5), head, Z0 + 0.5, TRIM, "SmoothPlastic")
-		add("Lobby", "WindowJamb", s * (w1 - 0.5), sill, Z0, s * w1, head, Z0 + 0.5, TRIM, "SmoothPlastic")
+		add("Lobby", "WindowSill", s * w0, sill - 0.5, Z0, s * w1, sill, Z0 + 0.8, TRIM, "Plastic")
+		add("Lobby", "WindowHead", s * w0, head, Z0, s * w1, head + 0.5, Z0 + 0.5, TRIM, "Plastic")
+		add("Lobby", "WindowJamb", s * w0, sill, Z0, s * (w0 + 0.5), head, Z0 + 0.5, TRIM, "Plastic")
+		add("Lobby", "WindowJamb", s * (w1 - 0.5), sill, Z0, s * w1, head, Z0 + 0.5, TRIM, "Plastic")
 	end
 	-- the pass desk (west) and the garb counter (east): a counter with the prompt in front of it, a board over it
 	local function counter(x: number, text: string, sub: string, color: { number })
 		local z = Arena.DESK.z
 		add("Lobby", "Counter", x - 7, 0, z - 4, x + 7, 3.2, z - 2, WOOD, "Wood")
-		add("Lobby", "CounterTop", x - 7.3, 3.2, z - 4.3, x + 7.3, 3.5, z - 1.7, TRIM, "SmoothPlastic")
+		add("Lobby", "CounterTop", x - 7.3, 3.2, z - 4.3, x + 7.3, 3.5, z - 1.7, TRIM, "Marble")
 		add("Lobby", "CounterEnd", x - 7, 0, z - 9, x - 6, 3.2, z - 4, WOOD, "Wood")
 		add("Lobby", "CounterEnd", x + 6, 0, z - 9, x + 7, 3.2, z - 4, WOOD, "Wood")
 		local board = add("Lobby", "Board", x - 6, 9.2, z - 3.4, x + 6, 11.8, z - 3, color, "SmoothPlastic")
@@ -999,10 +1003,10 @@ function PartList.dressing(venue: any?): { Part }
 	local VX0, VX1, VZ0, VZ1 = 20, 36, Z1 + 6, Z1 + 12.5
 	local gv = groundAt((VX0 + VX1) / 2, (VZ0 + VZ1) / 2)
 	local VAN = { 214, 210, 196 }
-	local body = add("Outside", "Van", VX0, gv + 1.3, VZ0, VX1 - 4, gv + 8, VZ1, VAN, "SmoothPlastic")
+	local body = add("Outside", "Van", VX0, gv + 1.3, VZ0, VX1 - 4, gv + 8, VZ1, VAN, "Metal")
 	body.tilt = 0.035
 	body.signs = { { face = "Back", text = "WBLW 7 NEWS", tone = "plate" } }
-	local cab = add("Outside", "VanCab", VX1 - 4, gv + 1.3, VZ0, VX1, gv + 5.6, VZ1, VAN, "SmoothPlastic")
+	local cab = add("Outside", "VanCab", VX1 - 4, gv + 1.3, VZ0, VX1, gv + 5.6, VZ1, VAN, "Metal")
 	cab.tilt = 0.035
 	add(
 		"Outside",

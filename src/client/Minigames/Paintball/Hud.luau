@@ -173,9 +173,27 @@ local function label(
 	t.TextColor3 = rgb(color or WHITE)
 	t.Font = if bold then Enum.Font.GothamBold else Enum.Font.GothamMedium
 	t.TextScaled = true
-	t.TextStrokeTransparency = 0.5
+	-- (decision D57) a crisp outline round the letters, drawn at the size they are drawn, not the engine's soft
+	-- text stroke, which smears small scaled words on a phone
+	t.TextStrokeTransparency = 1
+	local edge = Instance.new("UIStroke")
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	edge.Color = Color3.fromRGB(8, 10, 24)
+	edge.Thickness = 1
+	edge.Transparency = 0.3
+	edge.Parent = t
 	t.Parent = parent
 	return t
+end
+
+-- a thin dark ring round a light piece (the pips, your hits), so it reads on a pale wall as on a dark one
+local function ringed(parent: GuiObject)
+	local edge = Instance.new("UIStroke")
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = Color3.fromRGB(8, 10, 24)
+	edge.Thickness = 1.5
+	edge.Transparency = 0.35
+	edge.Parent = parent
 end
 
 local function round(parent: Instance, radius: number)
@@ -436,6 +454,7 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 	for i = 1, R.magazine do
 		pip[i] = frame(`Pip{i}`, pips, UDim2.fromOffset(20, 20), UDim2.fromOffset(8 + (i - 1) * 28, 0), WHITE)
 		round(pip[i], 10)
+		ringed(pip[i])
 	end
 	local reloadBar = frame("ReloadBar", pips, UDim2.fromOffset(134, 6), UDim2.fromOffset(8, 26), SLATE)
 	local reloadFill = frame("Fill", reloadBar, UDim2.fromScale(0, 1), UDim2.fromOffset(0, 0), GOLD)
@@ -447,6 +466,7 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 	for i = 1, hitsMost do
 		segs[i] = frame(`Hit{i}`, health, UDim2.fromOffset(10, 8), UDim2.fromOffset(0, 0), WHITE)
 		round(segs[i], 3)
+		ringed(segs[i])
 	end
 	local segsFor = -1
 
@@ -472,12 +492,25 @@ function Hud.new(seat: SeatCore.Seat, ctx: ClientGame.Ctx, tuning: typeof(Tuning
 	local blobs: { Frame } = {}
 	for i, at in { { 0.22, 0.3, 0.32 }, { 0.6, 0.55, 0.4 }, { 0.72, 0.18, 0.24 }, { 0.38, 0.72, 0.28 } } do
 		-- (a blot is a share of the screen's height across, so a phone's goggles are as wet as a monitor's)
-		blobs[i] = frame(`Blob{i}`, goggles, UDim2.fromScale(at[3], at[3]), UDim2.fromScale(at[1], at[2]))
-		blobs[i].AnchorPoint = Vector2.new(0.5, 0.5)
-		blobs[i].SizeConstraint = Enum.SizeConstraint.RelativeYY
+		local blob = frame(`Blob{i}`, goggles, UDim2.fromScale(at[3], at[3]), UDim2.fromScale(at[1], at[2]))
+		blob.AnchorPoint = Vector2.new(0.5, 0.5)
+		blob.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		local c = Instance.new("UICorner")
 		c.CornerRadius = UDim.new(0.5, 0)
-		c.Parent = blobs[i]
+		c.Parent = blob
+		table.insert(blobs, blob)
+		-- (decision D57) and a drop or two flung off it, so it is a splat on the lens, not a round sticker
+		for k, drop in { { 0.98, 0.2, 0.3 }, { 0.08, 0.9, 0.2 }, { 0.62, 1.04, 0.14 } } do
+			if k == 3 and i % 2 == 0 then
+				continue
+			end
+			local d = frame(`Drop{k}`, blob, UDim2.fromScale(drop[3], drop[3]), UDim2.fromScale(drop[1], drop[2]))
+			d.AnchorPoint = Vector2.new(0.5, 0.5)
+			local dc = Instance.new("UICorner")
+			dc.CornerRadius = UDim.new(0.5, 0)
+			dc.Parent = d
+			table.insert(blobs, d)
+		end
 	end
 
 	-- the respawn's protection: a border and a draining bar

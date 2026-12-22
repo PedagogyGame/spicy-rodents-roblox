@@ -1,8 +1,10 @@
 --!strict
 -- StarterPlayer.StarterPlayerScripts.Client.Minigames.Paintball.Marker
 -- The marker in view (checklist PB-1, PB-2, PB-9; "generic and even silly-looking, but it must shoot
--- right"): a toy paintball marker hung off the camera at the lower right, four local parts with a fat
--- hopper in your team's colour. It never decides anything: it shows what SeatCore holds, so that the
+-- right"): a toy paintball marker hung off the camera at the lower right, Marker.PIECES local parts (decision
+-- D57: it was four flat boxes, the barrel a square stick): a gunmetal body with a sight rail, a round barrel
+-- with a muzzle ring, a rubber grip and trigger guard, an air tank along the back, and a glossy egg of a
+-- hopper in your team's colour on a feed neck, with its lid. It never decides anything: it shows what SeatCore holds, so that the
 -- rhythm of the five shots is readable out of the corner of the eye.
 --   at rest     to the right of and below the eye, its barrel toed in onto the crosshair's line
 --   a turn      it trails the view a little and catches up (Tuning.swayRate, swayMax)
@@ -17,7 +19,7 @@
 -- It only READS the camera's CFrame (its parts are placed from it every frame) and tells Self where
 -- its muzzle is, which is where your own ball is drawn leaving from.
 -- Interface: new(seat, self, tuning?) -> Marker { step(dt), stop(), model }; pose(seat, now, state,
---   tuning) is the pure part (the marker's offset from the camera as six numbers), for a spec
+--   tuning) is the pure part (the marker's offset from the camera as six numbers), for a spec; PIECES
 
 local Import = require("../../Import")
 local Contract: typeof(require(game.ReplicatedStorage.Shared.Minigames.Paintball.Contract)) =
@@ -34,6 +36,9 @@ export type Marker = {
 }
 
 local Marker = {}
+
+-- how many parts the marker in view is made of
+Marker.PIECES = 10
 
 -- How far the marker is lowered for the sprint (0..1), how far it is tipped over for the reload (0..1,
 -- with the rattle added), and the shot's kick (0..1), from the seat as it stands at `now`. Pure.
@@ -59,7 +64,13 @@ function Marker.new(seat: SeatCore.Seat, port: SelfPort.Self, tuning: typeof(Tun
 	local model = Instance.new("Model")
 	model.Name = "PaintballMarker"
 
-	local function piece(name: string, size: Vector3, rgb: { number }): Part
+	local function piece(
+		name: string,
+		size: Vector3,
+		rgb: { number },
+		material: Enum.Material,
+		shape: Enum.PartType?
+	): Part
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true
@@ -67,17 +78,41 @@ function Marker.new(seat: SeatCore.Seat, port: SelfPort.Self, tuning: typeof(Tun
 		p.CanQuery = false
 		p.CanTouch = false
 		p.CastShadow = false
-		p.Material = Enum.Material.SmoothPlastic
+		p.Material = material
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.Size = size
 		p.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+		if shape then
+			p.Shape = shape
+		end
 		p.Parent = model
 		return p
 	end
-	local body = piece("Body", Vector3.new(0.3, 0.42, 1.0), { 60, 190, 90 })
-	local barrel = piece("Barrel", Vector3.new(0.16, 0.16, tune.markerLength - 0.5), { 40, 42, 52 })
-	local grip = piece("Grip", Vector3.new(0.22, 0.55, 0.26), { 40, 42, 52 })
-	local hopper = piece("Hopper", Vector3.new(0.62, 0.62, 0.62), { 255, 255, 255 })
-	hopper.Shape = Enum.PartType.Ball
+	-- a cylinder's axis is its own X: these turn it to lie along the marker's Z (the barrel, the tank) or stand on Y
+	local ALONG = CFrame.Angles(0, math.pi / 2, 0)
+	local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)
+	local GUNMETAL, STEEL, RUBBER = { 54, 60, 72 }, { 150, 156, 164 }, { 28, 28, 32 }
+	local M = Enum.Material
+	local long = tune.markerLength - 0.5
+	local body = piece("Body", Vector3.new(0.3, 0.42, 1.0), GUNMETAL, M.Metal)
+	local rail = piece("Rail", Vector3.new(0.12, 0.05, 0.26), RUBBER, M.Metal)
+	local barrel = piece("Barrel", Vector3.new(long, 0.15, 0.15), STEEL, M.Metal, Enum.PartType.Cylinder)
+	local muzzle = piece("Muzzle", Vector3.new(0.12, 0.2, 0.2), RUBBER, M.Metal, Enum.PartType.Cylinder)
+	local grip = piece("Grip", Vector3.new(0.22, 0.55, 0.26), RUBBER, M.Rubber)
+	local guard = piece("Guard", Vector3.new(0.05, 0.05, 0.36), GUNMETAL, M.Metal)
+	local tank = piece("Tank", Vector3.new(0.5, 0.26, 0.26), STEEL, M.Metal, Enum.PartType.Cylinder)
+	local neck = piece("Neck", Vector3.new(0.2, 0.16, 0.16), RUBBER, M.Plastic, Enum.PartType.Cylinder)
+	local hopper = piece("Hopper", Vector3.new(0.6, 0.56, 0.78), { 255, 255, 255 }, M.SmoothPlastic)
+	hopper.Reflectance = 0.12
+	local lid = piece("Lid", Vector3.new(0.4, 0.12, 0.46), RUBBER, M.Plastic)
+	for _, egg in { hopper, lid } do
+		-- an egg, not a box: a sphere mesh fills the part's own size (no asset to load)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = egg
+	end
+	local pieces = { body, rail, barrel, muzzle, grip, guard, tank, neck, hopper, lid }
 	model.Parent = camera
 
 	local swayYaw, swayPitch = 0, 0
@@ -106,7 +141,7 @@ function Marker.new(seat: SeatCore.Seat, port: SelfPort.Self, tuning: typeof(Tun
 		local safe = seat:protected(now) ~= nil
 		if safe ~= ghost then
 			ghost = safe
-			for _, p in { body, barrel, grip, hopper } do
+			for _, p in pieces do
 				p.Transparency = if safe then tune.markerGhost else 0
 			end
 		end
@@ -152,9 +187,15 @@ function Marker.new(seat: SeatCore.Seat, port: SelfPort.Self, tuning: typeof(Tun
 				-tip * tune.reloadTip
 			)
 		body.CFrame = at
-		barrel.CFrame = at * CFrame.new(0, 0.06, -(0.5 + (tune.markerLength - 0.5) / 2))
+		rail.CFrame = at * CFrame.new(0, 0.235, -0.35)
+		barrel.CFrame = at * CFrame.new(0, 0.06, -(0.5 + long / 2)) * ALONG
+		muzzle.CFrame = at * CFrame.new(0, 0.06, -(tune.markerLength - 0.06)) * ALONG
 		grip.CFrame = at * CFrame.new(0, -0.42, 0.25) * CFrame.Angles(0.25, 0, 0)
-		hopper.CFrame = at * CFrame.new(0, 0.48 + rattle * 0.03, 0.05)
+		guard.CFrame = at * CFrame.new(0, -0.36, -0.12)
+		tank.CFrame = at * CFrame.new(0, -0.1, 0.7) * ALONG
+		neck.CFrame = at * CFrame.new(0, 0.3, -0.12) * UPRIGHT
+		hopper.CFrame = at * CFrame.new(0, 0.62 + rattle * 0.03, -0.02)
+		lid.CFrame = at * CFrame.new(0, 0.88 + rattle * 0.03, -0.06)
 		port.muzzleAt = (at * CFrame.new(0, 0.06, -tune.markerLength)).Position
 	end
 
