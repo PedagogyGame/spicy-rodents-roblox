@@ -289,8 +289,8 @@ function TreeFixes.drawnWood(records: { any }, fixes: any?): { { id: number, sam
 	end
 	local reg = Registry.fromRecords(recs)
 	local out = {}
-	for _, r in recs do
-		table.insert(out, { id = r.id, samples = reg:samples(reg:get(r.id)) })
+	for _, r in reg:all() do
+		table.insert(out, { id = r.id, samples = reg:samples(r) })
 	end
 	return out
 end

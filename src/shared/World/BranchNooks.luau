@@ -480,8 +480,10 @@ function BranchNooks.plan(
 	}
 	-- (D57: the boughs as drawn where their walks were moved off them or dropped, the harvest's own lines,
 	-- TreeFixes.drawnWood: a knot-hole keeps clear of their wood as of a walk's)
-	for _, x in drawn or {} do
-		addSamples(ctx.drawn, x.id, x.samples)
+	if drawn then
+		for _, x in drawn do
+			addSamples(ctx.drawn, x.id, x.samples)
+		end
 	end
 	for _, r in reg:all() do
 		if r.enclosure ~= nil or r.origin == "hollow" then
