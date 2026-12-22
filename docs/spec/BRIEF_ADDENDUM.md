@@ -334,3 +334,9 @@ Decisions:
 - Lamp posts: climbing up the post and arriving on top must not flip the squirrel to lie horizontal; it climbs, then stands upright on the post's top or finial.
 - Paintball: raise the visual quality (arena surfaces, paint splats, markers and players) without breaking the part budget or phones.
 - Bowling: a better camera / point of view while bowling.
+
+Built, paintball look:
+- Arena surfaces (bake LOOK table, tools/games/paintball/arena/PartList): real materials on the big faces: Plaster walls, ceilings and spawn rooms, Carpet, CeramicTiles and Rubber floors, Wood set flats, Marble desk and counter, Metal van, Rubber cables and tyres, Leather sofa. Flat SmoothPlastic fell from 28.8% of the drawn area (790 parts) to 1.2% (124). Collision, kinds and nav are unchanged; the bake is 3366 parts before and after (budget 3500). `lune run tools/games/paintball/arena/looks.luau` prints the share of each material.
+- Splats (client World): a round splat of varied size, stretch and turn, in layers so overlaps never z-fight, with a lighter core, two lobes and drops, each kept on its own face. It lands wet (glossy, with a short splash) and dries darker over Tuning.splatDrySecs. The oldest 80 of the 400 fade, and only the newest 48 carry detail, so the worst case is 688 parts (it was 400). Balls, streaks (now an ellipsoid), puffs and a new muzzle puff come from a pool; nothing is created or destroyed per frame.
+- The marker in view went from 4 flat boxes to 10 parts: a metal body, sight rail, round barrel and muzzle ring, a rubber grip, a trigger guard, an air tank, and a glossy hopper on a feed neck with a lid. The figures (still 18 parts) get plastic helmets, rubber soles, metal markers and glossy hoppers.
+- HUD: a crisp UIStroke outline in place of the soft text stroke, a dark ring on the pips and hit segments so they read on pale walls, and goggle paint that throws drops. It still scales by Hud.layout.
