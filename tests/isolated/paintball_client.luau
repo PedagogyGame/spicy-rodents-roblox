@@ -22,6 +22,7 @@ local Contract = require("@shared/Minigames/Paintball/Contract")
 local Rules = require("@shared/Minigames/Paintball/Rules")
 local Wire = require("@shared/Minigames/Paintball/Wire")
 local Hud = require("@client/Minigames/Paintball/Hud")
+local Marker = require("@client/Minigames/Paintball/Marker")
 local PaintballClient = require("@client/Minigames/Paintball/PaintballClient")
 local Tuning = require("@client/Minigames/Paintball/Tuning")
 local FakeEngine = require("@tests/lib/FakeEngine")
@@ -422,7 +423,7 @@ return function(t)
 				local hud = s.hud()
 				local marker = workspace.CurrentCamera:FindFirstChild("PaintballMarker")
 				t.truthy(marker ~= nil, "the marker is in view")
-				t.eq(#marker:GetChildren(), 4)
+				t.eq(#marker:GetChildren(), Marker.PIECES)
 				t.truthy(named(hud, "Cross").Visible)
 				-- THE CROSSHAIR IS ON THE LINE THE BALL LEAVES ON: the dead middle of the view, on a layer that takes
 				-- the whole screen (the rest of the HUD sits under Roblox's top bar, and the middle of THAT is half a
@@ -453,7 +454,7 @@ return function(t)
 				PaintballRig.frame(s.wires, w)
 				t.eq(count(s.show(), "Ball"), 1, "a ball is on screen in the frame of the click")
 				local ball = named(s.show(), "Ball")
-				local muzzle = (marker:FindFirstChild("Barrel").CFrame * CFrame.new(0, 0, -0.5)).Position
+				local muzzle = marker:FindFirstChild("Muzzle").CFrame.Position
 				t.truthy(
 					(ball.CFrame.Position - muzzle).Magnitude < 2.5,
 					"leaving the marker, not the middle of the screen"

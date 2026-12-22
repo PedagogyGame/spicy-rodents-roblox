@@ -139,11 +139,12 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 	local MATERIALS: { [string]: Enum.Material } = {
 		team = Enum.Material.Fabric,
 		pants = Enum.Material.Fabric,
-		helmet = Enum.Material.SmoothPlastic,
+		-- (decision D57: a moulded shell, rubber soles, a metal marker)
+		helmet = Enum.Material.Plastic,
 		skin = Enum.Material.SmoothPlastic,
-		shoe = Enum.Material.SmoothPlastic,
+		shoe = Enum.Material.Rubber,
 		glove = Enum.Material.Fabric,
-		dark = Enum.Material.SmoothPlastic,
+		dark = Enum.Material.Metal,
 		lens = Enum.Material.Glass,
 	}
 
@@ -176,6 +177,10 @@ function World.new(show: ShowCore.Show, tuning: typeof(Tuning.T)?): World
 			end
 			if piece.paint == "lens" then
 				p.Reflectance = 0.25
+			elseif piece.name == "Hopper" then
+				-- the hopper is in the team's colour like the jersey, but glossy plastic, not cloth
+				p.Material = Enum.Material.SmoothPlastic
+				p.Reflectance = 0.12
 			end
 			parts[piece.name] = p
 		end
