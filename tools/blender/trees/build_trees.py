@@ -651,6 +651,53 @@ def clear_walks(tb, obj, step=0.25, tol=0.06, reach=0.6):
     return len(moved)
 
 
+def hold_trunk(tb, obj, junction=2.1, over=0.08):
+    """The trunk's climbing promise (check_promises.py TRUNK): its bark stands at the climbing radius all round, but
+    where a bough's own bark meets it (within `junction` of a walk's centre line, which check_promises.py counts
+    apart). D57: with the boughs leaving the trunk at forks staggered up it, the blend's fillet round one bough's
+    collar can spread round the trunk past that reach, the bark there standing out a tenth of a stud or more. Here
+    every bark vertex of the trunk's climb (over the root flare, up to its top), clear of every walk's centre line by
+    `junction` and off its own feet lines, that stands more than `over` outside the climbing radius is drawn in level
+    onto it + `over`. Returns how many vertices moved."""
+    me = obj.data
+    V = np.array([v.co[:] for v in me.vertices], float)
+    R = np.stack([-V[:, 0], V[:, 2], V[:, 1]], axis=1)  # Roblox axes, tree-local
+    P = tb.trunkP
+    y0 = P[0, 1] + max(2.5, 1.2 * float(tb.Rt(0.0)))
+    inside = (R[:, 1] >= y0) & (R[:, 1] <= P[-1, 1])
+    cx, cz = np.interp(R[:, 1], P[:, 1], P[:, 0]), np.interp(R[:, 1], P[:, 1], P[:, 2])
+    rt = tb.Rt(np.interp(R[:, 1], P[:, 1], tb.trunk_s / max(tb.trunkL, 1e-9)))
+    rel = np.stack([R[:, 0] - cx, R[:, 2] - cz], axis=1)
+    dist = np.hypot(rel[:, 0], rel[:, 1])
+    cand = np.nonzero(inside & (dist > rt + over) & (dist < rt + 1.0))[0]
+    if not len(cand):
+        return 0
+    clear = np.ones(len(cand), bool)
+    for rail, _, kind, _, _ in tb.rails:
+        if kind == "trunk" or len(rail) < 2:
+            continue
+        lo, hi = rail.min(0) - junction, rail.max(0) + junction
+        m = np.nonzero(np.all((R[cand] >= lo) & (R[cand] <= hi), axis=1))[0]
+        if len(m):
+            clear[m[tg.seg_dist(R[cand[m]], rail[:-1], rail[1:]).min(1) < junction]] = False
+    for b in tb.boughs:
+        feet = getattr(b.get("limb"), "feet", None)
+        if feet is not None:
+            m = np.nonzero(np.all((R[cand] >= feet.min(0) - 0.1) & (R[cand] <= feet.max(0) + 0.1), axis=1))[0]
+            if len(m):
+                clear[m[tg.seg_dist(R[cand[m]], feet[:-1], feet[1:]).min(1) < 0.03]] = False
+    k = cand[clear]
+    if not len(k):
+        return 0
+    f = (rt[k] + over) / dist[k]
+    R[k, 0] = cx[k] + rel[k, 0] * f
+    R[k, 2] = cz[k] + rel[k, 1] * f
+    Vb = np.stack([-R[:, 0], R[:, 2], R[:, 1]], axis=1)
+    me.vertices.foreach_set("co", Vb.astype(np.float32).ravel())
+    me.update()
+    return int(len(k))
+
+
 def open_knots(tb, obj, pad=0.15, inset=0.04, guard=0.1):
     """A hollow's knothole where a bough leaves the trunk (a shaft's top, onto that bough) lies inside the bough's
     collar: the bough's route runs out through it. Here the mouth is opened: every bark vertex in front of the oval
@@ -790,6 +837,7 @@ def main(argv):
             tb, objs, mats = build_tree_objects(rec, data, cache, opts)
             tb.log["knot_mouth_verts"] = open_knots(tb, objs["Bark"])
             tb.log["feet_cleared_verts"] = clear_walks(tb, objs["Bark"])
+            tb.log["trunk_held_verts"] = hold_trunk(tb, objs["Bark"])
             if not args.retries:
                 break
             rep = promise_check(rec, objs, data["routes"])

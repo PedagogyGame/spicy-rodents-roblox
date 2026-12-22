@@ -94,6 +94,10 @@ CROSS_DEEP = 0.5  # studs: a crossing's wood over the feet no deeper than this .
 CROSS_RUN = 4  # ... for no more samples in a row (0.25 stud each) only warns
 FLARE_FAIL = 0.5  # studs: a root-flare ray off by more than this fails (the squirrel climbs there too)
 COLLAR_MAX = 0.7  # SquirrelVisual.params.collarMax
+# SquirrelVisual.params.collarGap (D56): on a branch's first stretch the game draws the feet from where its feet line
+# stands this far outside the trunk's bark (junctionT), never nearer the trunk: with --clearance-warn those samples
+# stand on trunk bark ("over"), as the samples within TOL of the bark always do
+COLLAR_GAP = 0.3
 
 
 # ---- the game's curve (three.js r160 CatmullRomCurve3, centripetal; Curve.luau) --------------------
@@ -415,11 +419,11 @@ def check_tree(info, parts, routes, clearance_warn=False):
         pushed = m["kind"] == "branch" and bool(cl)
         late = pushed and collar_t(c, cl * SPU) / CLEARANCE_T > COLLAR_MAX
 
-        def under(f):
+        def under(f, gap=0.1):
             """Feet height minus the bark the squirrel stands on at f; "over" while the feet are still
-            over the trunk, None when there is no bark in the column."""
+            over the trunk (within `gap` of its bark), None when there is no bark in the column."""
             i = int(np.argmin(np.abs(TP[:, 1] - f[1])))
-            if TP[0][1] <= f[1] <= TP[-1][1] + 0.5 and math.hypot(f[0] - TP[i][0], f[2] - TP[i][2]) < TR[i] + 0.1:
+            if TP[0][1] <= f[1] <= TP[-1][1] + 0.5 and math.hypot(f[0] - TP[i][0], f[2] - TP[i][2]) < TR[i] + gap:
                 return "over"
             tops = [f[1] + 6.0 - x[0] for x in crossings(bark, f + np.array([0, 6.0, 0]), (0, -1, 0), 12.0) if x[1] < 0]
             if not tops:
@@ -440,7 +444,7 @@ def check_tree(info, parts, routes, clearance_warn=False):
                         over += 1
                     continue
                 f = f0
-            err = under(f)
+            err = under(f, COLLAR_GAP if pushed and t < CLEARANCE_T and clearance_warn else 0.1)
             if err == "over":
                 over += 1
             elif err is not None and -CROSS_DEEP <= err < -TOL and crossing(m, f, err):

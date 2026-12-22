@@ -1065,13 +1065,19 @@ class TreeBuilder:
         area = r_base ** 2 - r_tip ** 2
         give = 0.62 * area * w / max(w.sum(), 1e-9) if len(kids) else np.zeros(0)
         # samples: few on the straight runs, close together through the junction
-        ss = list(adaptive_s(P, tol=0.035, max_step=3.4 if L < 30 else 4.4, upright=True))
+        bend = list(adaptive_s(P, tol=0.035, max_step=3.4 if L < 30 else 4.4, upright=True))
+        ss = list(bend)
         if on_trunk:
             ss += list(np.arange(0.0, zone, 0.48 * rt + 0.1))
         ss = sorted(ss)
+        # (D57: a walk raised to a fork off the height where it comes out of the bark turns there, out of the trunk:
+        # a hard bend just past the bark keeps its rings close too, or the chord across it stands over the feet)
+        s_bark = self.s_out(P, sP, lift) if on_trunk else 0.0
+        bend = set(float(x) for x in bend)
         keep = [ss[0]]
         for s in ss[1:]:
-            if s - keep[-1] > (0.12 if s > zone + 1.0 else 0.3):  # (close where the route bends hard, past the junction)
+            near = s > zone + 1.0 or (float(s) in bend and abs(s - s_bark) < 2.5)
+            if s - keep[-1] > (0.12 if near else 0.3):  # (close where the route bends hard, past the junction)
                 keep.append(s)
         # (the route's end gets a ring of its own: moved onto the end, the last kept ring's chord would cut
         # under a bough that curls at its tip)
